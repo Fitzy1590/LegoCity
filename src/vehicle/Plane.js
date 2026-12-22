@@ -39,6 +39,11 @@ const SPECS = {
   prop: { taxi: 29, air: 39, boost: 54, takeoff: 22, turn: 1.7 },
   jet: { taxi: 47, air: 81, boost: 115, turn: 1.5, climb: 34 },
   airliner: { air: 47, boost: 65, takeoff: 29, turn: 0.85, climb: 16 },
+  // Big and easy: they turn briskly enough for a small child.
+  b737: { air: 52, boost: 74, takeoff: 27, turn: 1.35, climb: 24 },
+  b747: { air: 56, boost: 80, takeoff: 29, turn: 1.2, climb: 20 },
+  a380: { air: 50, boost: 72, takeoff: 29, turn: 1.15, climb: 18 },
+  orion: { air: 44, boost: 62, takeoff: 24, turn: 1.45, climb: 22 },
   seaplane: { air: 44, boost: 61, takeoff: 26, turn: 1.4 },
   // The starfighters take off and fly like the planes.
   xwing: { air: 68, boost: 98, turn: 1.6, climb: 30 },

@@ -4,7 +4,7 @@ import { inJumpLane } from './Jumps.js';
 import { districtAt, hash } from './Layout.js';
 import { nearRail } from './Rail.js';
 
-const KINDS = ['farm', 'zoo', 'paint', 'rocket', 'volcano', 'tunnel'];
+const KINDS = ['zoo', 'farm', 'paint', 'rocket', 'volcano', 'tunnel'];
 
 const free = [];
 for (let i = -11; i <= 10; i++) {

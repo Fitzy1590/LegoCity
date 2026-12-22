@@ -9,8 +9,9 @@ const box = (kit, c, x, y, z, w, h, d) => kit.box(c, x, y, z, w, h, d);
 const eyes = (kit, y = 4.9, z = 0.95) => [-0.35, 0.35].forEach((x) => box(kit, 'black', x, y, z, 0.25, 0.3, 0.1));
 
 // A minifigure: legs, torso, arms and head; `extra` adds what makes each one recognisable.
-function fig(kit, { legs, torso, head = 'yellow', hands = head, extra }) {
-  [-0.55, 0.55].forEach((x) => box(kit, legs, x, 0, 0, 1, 1.8, 1.1));
+export function fig(kit, { legs, torso, head = 'yellow', hands = head, extra }) {
+  kit.legColor = legs;   // the walker (Walker.js) builds its own swinging legs
+  if (!kit.noLegs) [-0.55, 0.55].forEach((x) => box(kit, legs, x, 0, 0, 1, 1.8, 1.1));
   box(kit, torso, 0, 1.8, 0, 2.4, 2.1, 1.3);
   [-1.5, 1.5].forEach((x) => { box(kit, torso, x, 2.1, 0, 0.6, 1.7, 0.8); box(kit, hands, x, 1.6, 0.2, 0.6, 0.6, 0.6); });
   kit.cyl(head, 0, 4.7, 0, 0.95, 1.6);
@@ -47,6 +48,21 @@ export const DRIVERS = {
   builder: (k) => fig(k, { legs: 'blue', torso: 'orange', extra: () => { k.cyl('yellow', 0, 5.7, 0, 1.2, 0.8); box(k, 'lamp', 0, 2.4, 0.7, 2.4, 0.3, 0.1); } }),
 };
 
+// A pet sits behind the driver: body, head, two ears and a tail. Facing +z.
+const animal = (coat, ear, earW, earH, tail) => (k) => {
+  box(k, coat, 0, 0, 0, 1.7, 1.6, 1.8); box(k, coat, 0, 1.5, 0.7, 1.7, 1.5, 1.5); eyes(k, 2.3, 1.5);
+  box(k, 'black', 0, 1.8, 1.5, 0.4, 0.3, 0.2);
+  [-0.55, 0.55].forEach((x) => box(k, ear, x, 3, 0.6, earW, earH, 0.4));
+  box(k, ear, 0, 0.6, -1.2, 0.4, tail, 0.4);
+};
+export const PETS = {
+  none: null,
+  puppy: animal('tan', 'brown', 0.5, 0.8, 1.6),
+  kitten: animal('orange', 'orange', 0.45, 0.6, 2.4),
+  bunny: animal('white', 'white', 0.4, 2, 0.6),
+  dino: animal('lime', 'yellow', 0.3, 0.6, 1.2),
+};
+
 // Stickers are drawn here, so there are no picture files.
 function drawSticker(name) {
   const c = document.createElement('canvas');
@@ -72,10 +88,13 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
+  tractor: [4.8, -3.4, 0.75],
+  bouncy: [9.6, -1.4, 0.75],
   monster: [7.1, -0.6, 0.75],
   eltoro: [7.5, -0.6, 0.75], gravedigger: [7.5, -0.6, 0.75], dalmatian: [7.5, -0.6, 0.75], megalodon: [7.5, -0.6, 0.75], dragon: [7.5, -0.6, 0.75],
   dino: [7.5, -0.6, 0.75], unicorn: [7.5, -0.6, 0.75], sheriff: [7.5, -0.6, 0.75], firemonster: [7.5, -0.6, 0.75], batmobile: [3.2, -0.6, 0.65], heli: [3.4, 6.4, 0.65],
   plane: [7.2, 4.5, 0.75], prop: [5, 1.5, 0.6], seaplane: [7, 2.4, 0.6], jet: [4.6, 3.5, 0.65],
+  b737: [6.2, 10.6, 0.55], b747: [8, 15.6, 0.6], a380: [11.6, 15.4, 0.6], orion: [5.8, 9.4, 0.55],
   airliner: [6.9, 16.4, 0.6], xwing: [4.9, 1.5, 0.65], falcon: [3.8, 4.4, 0.6, 8.6],
   motorbike: [3.8, -1, 0.8],
 };
@@ -83,21 +102,29 @@ const SEATS = {
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  custom: [-1, 0.75], tie: [0, 0.65],
+  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], tie: [0, 0.65],
 };
 
 export function createAccessories(scene) {
   const root = new THREE.Group();
   scene.add(root);
   const driver = new THREE.Group(), decals = new THREE.Group();
-  root.add(driver, decals);
+  const pet = new THREE.Group();
+  root.add(driver, decals, pet);
+  let petAt = 0;
   const textures = new Map(), ray = new THREE.Raycaster();
   const from = new THREE.Vector3(), toward = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
   let sticker = 'none', riding = false, fitted = '', hidden = [];
 
-  function set(who, which) {
+  function set(who, which, animalName = 'none') {
     driver.clear();
+    pet.clear();
+    if (PETS[animalName]) {
+      const kit = createKit();
+      PETS[animalName](kit);
+      kit.build(pet);
+    }
     riding = !!DRIVERS[who];
     if (riding) {
       const kit = createKit();
@@ -175,6 +202,9 @@ export function createAccessories(scene) {
     open(vehicle, SEATS[type]);
     driver.position.set(seat[3] || 0, seat[0], seat[1]);
     driver.scale.setScalar(seat[2]);
+    const back = seat[1] - 3.2, under = probe(vehicle, seat[3] || 0, 60, back, 0, -1, 0);
+    petAt = under ? under.y : seat[0] + 1;
+    pet.position.set(seat[3] || 0, petAt, back);
     return true;
   }
 
@@ -185,6 +215,7 @@ export function createAccessories(scene) {
     root.position.copy(vehicle.position);
     root.quaternion.copy(vehicle.quaternion);
     root.scale.copy(vehicle.scale);
+    pet.position.y = petAt + Math.abs(Math.sin(performance.now() / 260)) * 0.35;   // happy bouncing
   }
   return { set, follow, driver };
 }

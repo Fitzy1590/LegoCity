@@ -131,12 +131,12 @@ export function createGarage(environment) {
   return {
     scene,
     camera,
-    show(type, color, who, sticker) {
+    show(type, color, who, sticker, pet) {
       shown = type;
       buildModel(car, type, color);
-      car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
+      car.scale.setScalar({ b737: 0.8, b747: 0.55, a380: 0.48, orion: 0.65 }[type] || (type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15));   // big ones shrink to fit
       if (BOATS[type]) car.scale.setScalar(Math.min(1.3, 7.5 / BOATS[type].radius));   // ships shrink to fit the turntable
-      extras.set(who, sticker);
+      extras.set(who, sticker, pet);
     },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },

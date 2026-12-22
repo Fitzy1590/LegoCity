@@ -1,4 +1,5 @@
 import { createKit } from '../gfx/Kit.js';
+import { PADS } from './Toys.js';
 
 // The outer city around the start area: a road grid every 60 units with buildings, parks, a dirt
 // arena and a water jump. Everything past INNER is built here.
@@ -83,6 +84,8 @@ export function buildDistrict(scene, { building, tree, lamp, minifig, ground, so
         for (let i = 0; i < 40; i++) kit.brick('brown', cx - 18 + (i * 37) % 36, 0.3, cz - 18 + (i * 23) % 36, 2, 0.5, 2);
         solid(cx, cz + 23, 44, 8, 8).wall = true;
         solid(cx + 23, cz, 8, 44, 8).wall = true;
+      } else if (Object.values(PADS).some((p) => p.x === cx && p.z === cz)) {
+        ground(cz > 0 && cx > 0 ? 0x2f7d4a : 0xb9a06a, cx, cz, 44, 44, 0.3);   // play pads (Toys.js)
       } else if (n % 5 === 0) {
         ground(0x3f9b3f, cx, cz, 42, 42, 0.3);
         [[-12, -12], [12, -10], [0, 4], [-10, 13], [13, 12]].forEach(([dx, dz]) => {

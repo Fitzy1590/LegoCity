@@ -4,12 +4,13 @@ import { note } from '../fx/Sound.js';
 import { speak } from '../fx/Extras.js';
 import { addBoost } from './Jumps.js';
 import { SITES } from './Sites.js';
+import { createZoo } from './Zoo.js';
 
 // The places Luke voted for: farm, animal park, paint splash pools, rocket, volcano jump and echo
 // tunnel. All are built once, and only the ones near the car are drawn.
 const SEEN = 700;
 
-export function createPlaces(scene, { car, world, burst, effects }) {
+export function createPlaces(scene, { car, world, burst, effects, camera, reward }) {
   const animals = [], places = [];
   const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
   const flat = (group, color, x, z, w, d, y) => {
@@ -49,22 +50,7 @@ export function createPlaces(scene, { car, world, burst, effects }) {
     group.add(g);
     animals.push({ g, x, z, hop: 0 });
   };
-  const giraffe = (kit) => {
-    [-2, 2].forEach((u) => [-3, 3].forEach((v) => kit.box('yellow', u, 0, v, 1.4, 8, 1.4)));
-    kit.brick('yellow', 0, 8, 0, 6, 5, 9);
-    for (let i = 0; i < 6; i++) kit.box(i % 2 ? 'orange' : 'yellow', 0, 13 + i * 2.2, 3 + i * 0.4, 2.2, 2.3, 2.2);
-    kit.brick('yellow', 0, 26, 6.6, 3, 2.6, 4.6);
-    [-0.8, 0.8].forEach((u) => { kit.cyl('brown', u, 29.6, 5.4, 0.35, 1.8); kit.box('black', u * 1.9, 27.4, 8, 0.2, 0.7, 0.7); });
-    [[3.1, 10, -2], [-3.1, 11, 1], [3.1, 9, 2]].forEach(([u, y, v]) => kit.box('brown', u, y, v, 0.3, 2, 2));
-  };
-  const elephant = (kit) => {
-    [-3, 3].forEach((u) => [-3.5, 3.5].forEach((v) => kit.box('grey', u, 0, v, 3, 6, 3)));
-    kit.brick('grey', 0, 6, 0, 10, 8, 12);
-    kit.brick('grey', 0, 8, 8, 7, 7, 5);
-    [-5.2, 5.2].forEach((u) => kit.box('grey', u, 8, 7, 3.6, 7, 1));
-    for (let i = 0; i < 5; i++) kit.box('grey', 0, 10 - i * 2, 11 + i * 0.5, 2, 2.2, 2);
-    [-2, 2].forEach((u) => { kit.box('white', u, 7.4, 11.6, 0.8, 0.8, 4); kit.box('black', u, 12.6, 10.6, 0.8, 0.8, 0.3); });
-  };
+  let zooPark = null;
 
   const build = {
     farm(g, x, z) {
@@ -103,19 +89,8 @@ export function createPlaces(scene, { car, world, burst, effects }) {
       }));
     },
     zoo(g, x, z) {
-      flat(g, 0x4a9e45, x, z, 116, 116, 0.14);
-      flat(g, 0xd9b56c, x, z, 116, 16, 0.22);
-      flat(g, 0x2f9be8, x + 26, z + 34, 34, 22, 0.24);
-      fixed(g, (kit) => {
-        for (let u = -54; u <= 54; u += 9) [-10, 10].forEach((v) => kit.box('brown', x + u, 0, z + v, 0.8, 3, 0.8));
-        [-10, 10].forEach((v) => kit.box('brown', x, 2.2, z + v, 109, 0.5, 0.4));
-      });
-      animal(g, x - 36, z + 24, giraffe);
-      animal(g, x - 16, z + 38, giraffe);
-      animal(g, x + 8, z - 30, elephant);
-      animal(g, x + 36, z - 36, elephant);
-      animal(g, x - 34, z - 26, giraffe);
-      animal(g, x + 24, z + 20, elephant);
+      zooPark = createZoo(scene, g, x, z, { fixed, flat, camera, reward });
+      return zooPark.update;
     },
     paint(g, x, z) {
       flat(g, 0xf4f4f4, x, z, 116, 116, 0.14);
@@ -236,6 +211,7 @@ export function createPlaces(scene, { car, world, burst, effects }) {
       p.group.visible = near;
       p.group.userData.loose.forEach((m) => { m.visible = near; });
       if (near) p.tick?.(dt, s);
+      else if (p.kind === 'zoo') zooPark.hide();
     }
     for (const a of animals) {
       a.hop = Math.max(0, a.hop - dt);
@@ -245,6 +221,7 @@ export function createPlaces(scene, { car, world, burst, effects }) {
 
   // The horn: animals nearby jump and call back, and it echoes in the tunnel.
   function horn(s, again) {
+    zooPark?.horn(s);
     let heard = false;
     for (const a of animals) {
       if (Math.hypot(s.x - a.x, s.z - a.z) > 80) continue;
@@ -257,5 +234,5 @@ export function createPlaces(scene, { car, world, burst, effects }) {
 
   // Where STUNT puts the car to visit each place.
   const stops = SITES.map((s) => ({ x: s.x - 92, z: s.z, heading: Math.PI / 2 }));
-  return { update, horn, stops };
+  return { update, horn, stops, zoo: zooPark };
 }
