@@ -53,6 +53,8 @@ import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
+import { createAerial } from './vehicle/Aerial.js';
+import { createHeroModes } from './world/modes/HeroModes.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
@@ -129,7 +131,7 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : horses.riding ? 'JUMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
@@ -155,7 +157,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) { if (horses.near && horses.mount()) label(); else walker.jump(); }
+  else if (walking) { if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -174,6 +176,8 @@ const keep = (key, value) => { try { localStorage.setItem(key, value); } catch {
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 const heroes = createHeroes(scene, walker, burst);
+const aerial = createAerial(scene, walker, heroes);
+let heroModes = null;
 const horses = createHorses(scene, walker);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
@@ -231,6 +235,8 @@ function setWalking(on) {
   } else {
     walker.group.visible = false;
     heroes.hide();
+    aerial.stop();
+    heroModes?.stop();
     horses.hide();
     // Too far to walk back: the vehicle comes to you.
     if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
@@ -247,8 +253,10 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
+  heroModes.stop(true);
   if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
+  if (heroes.power === 'glide') aerial.perch(world, walker.state.x, walker.state.z);   // start up high
 });
 heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
@@ -506,6 +514,12 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Web swinging and cape gliding (vehicle/Aerial.js), from the picker or as modes.
+heroModes = createHeroModes(scene, {
+  world, walker, aerial, heroes, missions,
+  enter: (spot) => { setGarage(false); jumpTo(spot, ''); setWalking(true); walker.start(spot.x, world.groundAt(spot.x, spot.z), spot.z, spot.heading); },
+  leave: () => {},
+});
 // Moon rocket (world/modes/MoonMode.js): it takes over the screen until it is done or left.
 const moon = createMoon({ scene, world, effects, follow, showScene, addGold: (n) => pickups.addGold(n) });
 function leaveMoon() {
@@ -1001,8 +1015,13 @@ const eject = createEject(scene, {
 const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the parachute in
 function stroll(dt, raw, now) {
   eject.update(dt, true);
+  // Sky heroes fly themselves, except on horseback or under a parachute.
+  const flying = heroes.power && !horses.riding && !eject.on;
+  if (!flying) aerial.stop();
   // Floating down under the parachute drifts forward, so left and right steer it.
-  const s = walker.update(dt, eject.on ? { left: input.state.left, right: input.state.right, go: true } : input.state, world);
+  const s = flying ? aerial.update(dt, input.state, world, heroModes.aim)
+    : walker.update(dt, eject.on ? { left: input.state.left, right: input.state.right, go: true } : input.state, world);
+  heroModes.update(s);
   engine(null);
   riders.follow(car.group, car.state.type);
   riders.driver.visible = false;
@@ -1030,7 +1049,8 @@ function stroll(dt, raw, now) {
   const near = horses.near;
   horses.update(dt, world);
   if (near !== horses.near) label();
-  views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
+  if (flying) aerial.camera(raw, camera, world, rig, views.first);
+  else views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first && !horses.riding);
   effects.update(dt, camera);
