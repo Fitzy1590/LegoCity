@@ -14,8 +14,6 @@ import { engine, pop, boom } from '../fx/Engine.js';
 import { sizeOf } from '../vehicle/Scale.js';
 import { showEnd, closeEnd } from '../fx/EndScreen.js';
 
-// Racing sizes: nothing bigger than it was drawn, so six of them fit the road.
-const raceSize = (type) => Math.min(1, sizeOf(type));
 const AT = { x: -14000, z: 0 };
 const HALF = 19;            // half the road width
 const COOLDOWN = 6;
@@ -211,6 +209,18 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   // ---- vehicles: the land ones from the garage, whatever is added there later ----
   const land = () => [...document.querySelectorAll('#garage [data-car]')].map((b) => b.dataset.car).filter((t) => MODELS[t] && !FLIERS[t] && !BOATS[t]);
   const cache = new Map();
+  // Racing sizes: nothing bigger than it was drawn or longer than LONGEST, so the grid never overlaps.
+  const LONGEST = 17, sizes = new Map();
+  function raceSize(type) {
+    if (!sizes.has(type)) {
+      const g = new THREE.Group(), kit = createKit();
+      MODELS[type](kit, undefined, g);
+      kit.build(g);
+      const length = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()).z;
+      sizes.set(type, Math.min(1, sizeOf(type), LONGEST / length));
+    }
+    return sizes.get(type);
+  }
   function model(type, paint) {
     const key = `${type} ${paint}`;
     if (!cache.has(key)) {
