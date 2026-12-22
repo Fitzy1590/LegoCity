@@ -174,18 +174,22 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     return friend;
   }
 
+  // Messages come from outside: a position is used only if every number in it is a real one.
+  const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
+  const sound = (m) => nums([m.x, m.y, m.z, m.h, m.v], 5) && nums(m.q, 4) && nums(m.k, 3) && (m.parked === undefined || nums(m.parked, 4));
+
   function receive(m) {
     if (m.t === 'hello') {
       // Every game makes its own map, so the guest reloads into the host's.
-      if (m.seed !== SEED) {
+      if (m.seed !== SEED && Number.isSafeInteger(m.seed)) {
         const link = new URL(location.href);
-        link.searchParams.set('seed', Number(m.seed));
+        link.searchParams.set('seed', m.seed);
         link.searchParams.set('join', code);
         location.replace(link.href);
         return;
       }
       if (!!m.night !== !!scene.userData.night) toggleNight();
-    } else if (m.t === 's') {
+    } else if (m.t === 's' && sound(m)) {
       theirs().at = m;
       if (!met && !hosting) goTo(m);   // once: a reconnect leaves the guest where they are
       met = true;

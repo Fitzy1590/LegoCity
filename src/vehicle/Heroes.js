@@ -66,7 +66,8 @@ function makeSword(onTop) {
 const SWING_TIME = 0.35, REACH = 7;
 
 export function createHeroes(scene, walker, burst) {
-  const saved = JSON.parse(localStorage.getItem('legocity.hero') || '{}');
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('legocity.hero')) || {}; } catch { /* damaged save: start fresh */ }
   let who = saved.who === 'driver' || HEROES[saved.who] || GIANTS[saved.who] ? saved.who : 'nova';
   let colour = SWORDS[saved.colour] ? saved.colour : 'cyan';
   const held = makeSword(false), view = makeSword(true);

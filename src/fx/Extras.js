@@ -7,7 +7,7 @@ const store = (key, fallback) => { try { return JSON.parse(localStorage.getItem(
 const keep = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ } };
 
 const settings = store('legocity.sound', { music: false, voice: true });
-const stickers = new Set(store('legocity.stickers', []));
+const stickers = new Set([store('legocity.stickers', [])].flat());
 
 export function speak(text) {
   if (!settings.voice || !window.speechSynthesis) return;
