@@ -13,6 +13,7 @@ export const ENGINES = {
   logger: ['race1', 0.6, 1.3, 1.3], flatbed: ['race3', 0.8, 1.7], snowplough: ['growl', 0.7, 1.2], batmobile: ['growl', 1.3, 2.6, 1.1],
   eltoro: ['race0', 1.05, 2.2, 1.3], gravedigger: ['diesel', 0.45, 0.95, 1.3], dalmatian: ['v8', 0.45, 1, 1.3],
   megalodon: ['growl', 0.45, 0.95, 1.3], dragon: ['deep', 0.55, 1.1, 1.3],
+  dino: ['diesel', 0.85, 1.7, 1.3], unicorn: ['sedan', 1.05, 2.1], sheriff: ['race5', 0.7, 1.8, 1.2], firemonster: ['v8', 1, 2, 1.3],
   motorbike: ['moto', 0.5, 1.4], plane: ['prop', 1.1, 1.6], prop: ['buzz', 1, 1.7], seaplane: ['float', 0.85, 1.25],
   jet: ['rocket', 1.5, 2.6], airliner: ['turbo', 0.6, 0.95, 1.2], heli: ['rotor', 1, 1.2, 1.2],
   xwing: ['hover', 1.5, 2.7], tie: ['turbo', 2.2, 3.6, 0.9], falcon: ['deep', 1.8, 2.9],
