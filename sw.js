@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v19';
+const CACHE = 'legocity-v20';
 const SHELL = [
   './src/gfx/LDraw.js',
   './src/world/District.js',
@@ -33,6 +33,8 @@ const SHELL = [
   'https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/MaskPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js',
 ];
 
 self.addEventListener('install', (e) => {

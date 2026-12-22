@@ -51,6 +51,16 @@ export function createEffects(scene) {
   scene.add(beacon);
   let blink = 0;
 
+  // Boost trail in rainbow colours, and purple/cyan neon under the car at night.
+  const bow = ['255,60,90', '255,160,30', '255,230,60', '60,220,110', '40,170,255', '170,90,255']
+    .map((c) => pool([[0, `rgba(${c},0.95)`], [0.5, `rgba(${c},0.55)`], [1, `rgba(${c},0)`]], 14, THREE.NormalBlending));
+  let hue = 0;
+  const neon = [0xb040ff, 0x20e0ff].map((color) => {
+    const light = new THREE.PointLight(color, 0, 30, 1.5);
+    scene.add(light);
+    return light;
+  });
+
   // A short orange light that lights up the street around a blast.
   const flash = new THREE.PointLight(0xffa030, 0, 60, 1.5);
   scene.add(flash);
@@ -77,6 +87,11 @@ export function createEffects(scene) {
     beacon.color.setHex(side ? 0x2060ff : 0xff2030);
     beacon.position.set(car.x, car.y + 8, car.z);
     beacon.intensity = police ? 60 : 0;
+    neon.forEach((light, i) => {
+      const s = i ? 4 : -4;
+      light.position.set(car.x + Math.cos(car.heading) * s, car.y + 1, car.z - Math.sin(car.heading) * s);
+      light.intensity = scene.userData.night ? 28 : 0;
+    });
     trail += dt;
     if (trail < 0.04 || Math.abs(car.speed) < 14 || car.airborne) return;
     trail = 0;
@@ -87,6 +102,7 @@ export function createEffects(scene) {
       for (let i = 0; i < 2; i++) gems[(side + i) % 2](bx + rnd(5), car.y + 3 + rnd(3), bz + rnd(5), rnd(5), 3 + rnd(4), rnd(5), 0.7, 1.5, 0.8, 8);
     }
     if (boosting) {
+      bow[hue++ % bow.length](bx - fx * 2, car.y + 2.5, bz - fz * 2, 0, 0.5, 0, 0.8, 3, 1.2);
       [-2, 2].forEach((side) => flame(bx + fz * side, car.y + 2, bz - fx * side, -fx * 10, rnd(2), -fz * 10, 0.18, 3.2, 0.6));
     }
   }

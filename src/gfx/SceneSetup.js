@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSkyTexture } from './Textures.js';
 import { createBrickMaterial } from './LegoMaterials.js';
@@ -110,6 +111,10 @@ export function createScene(canvas) {
   composer.addPass(new RenderPass(scene, camera));
   const tilt = new ShaderPass(TiltShift);
   composer.addPass(tilt);
+  // Night only: lamps, windows and neon glow.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 0.55);
+  bloom.enabled = false;
+  composer.addPass(bloom);
   composer.addPass(new OutputPass());  // applies sRGB output after the linear pass chain
 
   function resize() {
@@ -131,6 +136,8 @@ export function createScene(canvas) {
   function toggleNight() {
     night = !night;
     scene.background = night ? nightSky : daySky;
+    bloom.enabled = night;
+    scene.userData.night = night;
     scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
     scene.environment = night ? null : env;
     hemi.intensity = night ? 1.3 : 0.5;
