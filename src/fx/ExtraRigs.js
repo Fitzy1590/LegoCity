@@ -1,0 +1,226 @@
+// Moving parts for the actions that only had sparkles before. Same shape as Rigs.js:
+// rig(root, { W, H, L }) builds the parts and returns animate(t, k).
+import { box, cyl, ball, pivot } from './Rigs.js';
+
+const YELLOW = 0xf2cd37, RED = 0xc91a09, BLUE = 0x0055bf, WHITE = 0xf4f4f4, DARK = 0x2b2e33;
+const GREY = 0x9aa0a6, GREEN = 0x287f46, ORANGE = 0xfe8a18, LIME = 0x9bbf2a, PINK = 0xe4509a, PURPLE = 0x8a3fc0, BROWN = 0x6b3f26;
+const sides = [-1, 1];
+
+// A spoiler lifts and two flames roar out of the back.
+const boost = (colour) => (root, { W, H, L }) => {
+  const wing = pivot(root, 0, H * 0.6, -L * 0.42);
+  sides.forEach((s) => box(wing, DARK, [0.6, 3, 0.8], [s * W * 0.3, 0, 0]));
+  box(wing, colour, [W * 0.9, 0.6, 2.6], [0, 1.6, 0]);
+  const flames = sides.map((s) => {
+    const f = pivot(root, s * W * 0.22, 2.6, -L * 0.5);
+    box(f, ORANGE, [1.6, 1.6, 5], [0, 0, -2.5]);
+    box(f, YELLOW, [0.9, 0.9, 7], [0, 0, -3.5]);
+    return f;
+  });
+  return (t, k) => {
+    wing.position.y = H * 0.6 + k * 2.5;
+    wing.rotation.x = -0.4 * k;
+    flames.forEach((f, i) => f.scale.set(1, 1, k * (0.7 + 0.5 * Math.abs(Math.sin(t * 23 + i)))));
+  };
+};
+
+// Wings that unfold and flap.
+const wings = (colour, tip) => (root, { W, H, L }) => {
+  const both = sides.map((s) => {
+    const p = pivot(root, s * W * 0.42, H * 0.65, -L * 0.05);
+    box(p, colour, [7, 0.7, 6], [s * 3.5, 0, 0]);
+    box(p, tip, [5, 0.5, 4], [s * 9, 0, -0.6]);
+    return p;
+  });
+  return (t, k) => both.forEach((p, i) => {
+    p.scale.setScalar(Math.max(0.01, k));
+    p.rotation.z = sides[i] * (0.15 + Math.sin(t * 9) * 0.55 * k);
+  });
+};
+
+// Big jaws at the front that snap open and shut.
+const jaws = (colour) => (root, { W, H, L }) => {
+  const jaw = (up) => {
+    const p = pivot(root, 0, H * 0.35, L * 0.42);
+    box(p, colour, [W * 0.6, 1.2, 6], [0, up * 0.8, 3]);
+    for (let x = -2; x <= 2; x++) box(p, WHITE, [0.8, 1.4, 0.8], [x * W * 0.12, -up * 0.3, 5.4]);
+    return p;
+  };
+  const top = jaw(1), bottom = jaw(-1);
+  return (t, k) => {
+    const open = Math.abs(Math.sin(t * 6)) * 0.6 * k;
+    top.scale.setScalar(Math.max(0.01, k)); bottom.scale.copy(top.scale);
+    top.rotation.x = -open; bottom.rotation.x = open;
+  };
+};
+
+// Flags pop up and wave.
+const flags = (colour, other) => (root, { W, H, L }) => {
+  const poles = sides.map((s) => {
+    const p = pivot(root, s * W * 0.36, H * 0.7, -L * 0.3);
+    box(p, GREY, [0.4, 9, 0.4], [0, 4.5, 0]);
+    const cloth = pivot(p, 0, 7.6, 0);
+    box(cloth, s < 0 ? colour : other, [0.3, 3, 5], [0, 0, -2.5]);
+    return { p, cloth };
+  });
+  return (t, k) => poles.forEach(({ p, cloth }, i) => {
+    p.scale.y = Math.max(0.01, k);
+    p.rotation.z = Math.sin(t * 5 + i * 2) * 0.18 * k;
+    cloth.rotation.y = Math.sin(t * 13 + i) * 0.5;
+  });
+};
+
+export const EXTRA_RIGS = {
+  red: boost(RED), purple: boost(PURPLE), custom: boost(DARK), batmobile: boost(DARK), rocketcar: boost(RED),
+  monster: flags(BLUE, WHITE), gravedigger: wings(WHITE, GREY), dragon: wings(RED, ORANGE), unicorn: wings(PINK, WHITE),
+  megalodon: jaws(BLUE), dino: jaws(GREEN), eltoro(root, { W, H, L }) {   // head down, horns out, pawing
+    const head = pivot(root, 0, H * 0.6, L * 0.4);
+    box(head, DARK, [6, 4, 3], [0, 0, 1.5]);
+    sides.forEach((s) => {
+      box(head, WHITE, [4, 1, 1], [s * 4.6, 1.4, 2]);
+      box(head, WHITE, [1, 3, 1], [s * 6.4, 2.9, 2]);
+    });
+    return (t, k) => { head.scale.setScalar(Math.max(0.01, k)); head.rotation.x = (0.25 + Math.abs(Math.sin(t * 7)) * 0.45) * k; };
+  },
+  dalmatian(root, { W, H, L }) {   // ears flap, tongue out, tail wags
+    const ears = sides.map((s) => {
+      const p = pivot(root, s * W * 0.36, H * 0.92, L * 0.22);
+      box(p, DARK, [1, 4.5, 2.6], [s * 0.6, -2, 0]);
+      return p;
+    });
+    const tongue = pivot(root, 0, H * 0.35, L * 0.47);
+    box(tongue, PINK, [3, 0.5, 4], [0, 0, 2]);
+    const tail = pivot(root, 0, H * 0.6, -L * 0.45);
+    box(tail, WHITE, [1.4, 1.4, 7], [0, 0, -3.5]);
+    box(tail, DARK, [1.6, 1.6, 1.6], [0, 0, -6.5]);
+    return (t, k) => {
+      ears.forEach((p, i) => { p.rotation.z = sides[i] * (0.2 + Math.abs(Math.sin(t * 8)) * 1.1) * k; });
+      tongue.scale.z = Math.max(0.01, k);
+      tongue.rotation.x = 0.35 + Math.sin(t * 12) * 0.15;
+      tail.rotation.y = Math.sin(t * 11) * 0.7 * k;
+      tail.rotation.x = 0.4 * k;
+    };
+  },
+  sheriff(root, { H }) {   // a star badge rises and spins
+    const star = pivot(root, 0, H, -2);
+    cyl(star, GREY, [0.6, 4, 0.6], [0, 1, 0]);
+    const face = pivot(star, 0, 5, 0);
+    for (let i = 0; i < 5; i++) {
+      const arm = pivot(face, 0, 0, 0);
+      arm.rotation.z = (i / 5) * Math.PI * 2;
+      box(arm, YELLOW, [1.5, 3.6, 0.8], [0, 1.8, 0]);
+      ball(arm, YELLOW, 1.2, [0, 3.8, 0]);
+    }
+    ball(face, ORANGE, 2.2, [0, 0, 0]);
+    return (t, k) => { star.scale.setScalar(Math.max(0.01, k)); face.rotation.y = t * 5; };
+  },
+  firemonster(root, { H, L }) {   // the water cannon rises and sweeps side to side
+    const turret = pivot(root, 0, H, L * 0.05);
+    box(turret, DARK, [3, 1.4, 3], [0, 0.4, 0]);
+    const nozzle = pivot(turret, 0, 1.6, 0);
+    cyl(nozzle, RED, [1.6, 7, 1.6], [0, 0, 3.5]).rotation.x = Math.PI / 2;
+    cyl(nozzle, YELLOW, [2.2, 1.4, 2.2], [0, 0, 7.2]).rotation.x = Math.PI / 2;
+    return (t, k) => {
+      turret.position.y = H - 2 + k * 2;
+      turret.rotation.y = Math.sin(t * 3) * 0.8 * k;
+      nozzle.rotation.x = -0.35 * k;
+    };
+  },
+  hotdogcar(root, { H, L }) {   // a mustard bottle tips over and squeezes
+    const bottle = pivot(root, 0, H, -L * 0.2);
+    const body = pivot(bottle, 0, 3, 0);
+    cyl(body, YELLOW, [3.4, 5, 3.4], [0, 0, 0]);
+    cyl(body, RED, [1.2, 1.6, 1.2], [0, 3.2, 0]);
+    return (t, k) => {
+      bottle.scale.setScalar(Math.max(0.01, k));
+      body.rotation.x = 2.1 * Math.min(1, t * 2) * k;
+      body.scale.x = body.scale.z = 1 - Math.abs(Math.sin(t * 9)) * 0.25 * k;
+      bottle.position.z = -L * 0.2 + Math.sin(t * 2.5) * L * 0.2;
+    };
+  },
+  bathcar(root, { W, H, L }) {   // a rubber duck bobs while the shower swings
+    const duck = pivot(root, 0, H * 0.8, 0);
+    ball(duck, YELLOW, 4, [0, 0, 0]);
+    ball(duck, YELLOW, 2.6, [0, 2.4, 1]);
+    box(duck, ORANGE, [1.6, 0.6, 1.4], [0, 2.2, 2.6]);
+    const shower = pivot(root, -W * 0.45, H * 0.5, -L * 0.3);
+    box(shower, GREY, [0.5, 9, 0.5], [0, 4.5, 0]);
+    cyl(shower, GREY, [3.4, 1, 3.4], [2, 9, 0]);
+    return (t, k) => {
+      duck.scale.setScalar(Math.max(0.01, k));
+      duck.position.y = H * 0.8 + Math.abs(Math.sin(t * 5)) * 1.6 * k;
+      duck.rotation.z = Math.sin(t * 4) * 0.25;
+      shower.scale.y = Math.max(0.01, k);
+      shower.rotation.y = Math.sin(t * 3) * 0.7;
+    };
+  },
+  cupcakecar(root, { H }) {   // birthday candles pop up, flicker, and a cherry hops
+    const candles = [-3, 0, 3].map((x, i) => {
+      const p = pivot(root, x, H * 0.75, i === 1 ? -2 : 1);
+      cyl(p, [BLUE, LIME, PURPLE][i], [0.9, 5, 0.9], [0, 2.5, 0]);
+      return { p, flame: ball(p, ORANGE, 1.4, [0, 5.8, 0]) };
+    });
+    const cherry = ball(root, RED, 3, [0, H, -1]);
+    return (t, k) => {
+      candles.forEach(({ p, flame }, i) => {
+        p.scale.y = Math.max(0.01, k);
+        flame.scale.setScalar(1.2 + Math.sin(t * 17 + i * 2) * 0.35);
+      });
+      cherry.position.y = H + 3 + Math.abs(Math.sin(t * 6)) * 4 * k;
+      cherry.visible = k > 0.1;
+    };
+  },
+  snailcar(root, { H, L }) {   // eye stalks stretch up and wave
+    const eyes = sides.map((s) => {
+      const p = pivot(root, s * 1.8, H * 0.5, L * 0.4);
+      cyl(p, LIME, [1, 7, 1], [0, 3.5, 0]);
+      ball(p, WHITE, 2.6, [0, 7.6, 0]);
+      ball(p, DARK, 1.1, [0, 7.8, 1.1]);
+      return p;
+    });
+    return (t, k) => eyes.forEach((p, i) => {
+      p.scale.setScalar(Math.max(0.01, k));
+      p.rotation.z = Math.sin(t * 4 + i * 3) * 0.4;
+      p.rotation.x = Math.sin(t * 3 + i) * 0.3;
+    });
+  },
+  stealth(root, { H }) {   // a radar dish unfolds and turns
+    const mast = pivot(root, 0, H, -3);
+    box(mast, DARK, [0.7, 3, 0.7], [0, 1.5, 0]);
+    const dish = pivot(mast, 0, 3.4, 0);
+    box(dish, GREY, [7, 3, 0.6], [0, 0, 0]);
+    box(dish, 0x35ff5a, [1, 1, 0.8], [0, 0, 0.3]);
+    return (t, k) => { mast.scale.setScalar(Math.max(0.01, k)); dish.rotation.y = t * 6; };
+  },
+  b747: flaps(58, 62), a380: flaps(58, 66),
+  heli(root, { W, L }) {   // the side doors slide back and a crate is lowered
+    const doors = sides.map((s) => box(root, WHITE, [0.4, 5, 4], [s * W * 0.2, 5, 0]));
+    const crate = pivot(root, 0, 3, 0);
+    box(crate, BROWN, [3.4, 3.4, 3.4], [0, 0, 0]);
+    const rope = box(root, GREY, [0.2, 1, 0.2], [0, 3, 0]);
+    return (t, k) => {
+      doors.forEach((d) => { d.position.z = -4.2 * k; });
+      const drop = 9 * k;
+      crate.position.y = 3 - drop;
+      crate.scale.setScalar(Math.max(0.01, k));
+      rope.position.y = 3 - drop / 2;
+      rope.scale.y = Math.max(0.01, drop);
+    };
+  },
+};
+
+// Wing flaps slide down and nav lights blink.
+function flaps(span, length) {
+  return (root) => {
+    const parts = sides.map((s) => {
+      const p = pivot(root, s * span * 0.25, 5, -length * 0.06);
+      box(p, GREY, [span * 0.22, 0.5, 3], [0, 0, -1.5]);
+      return p;
+    });
+    const lamps = sides.map((s) => ball(root, s < 0 ? RED : 0x35ff5a, 2.6, [s * span * 0.49, 6, -length * 0.1]));
+    return (t, k) => {
+      parts.forEach((p) => { p.position.z = -length * 0.06 - k * 3; p.rotation.x = -0.6 * k; });
+      lamps.forEach((l) => { l.visible = k > 0.1 && Math.sin(t * 12) > 0; });
+    };
+  };
+}
