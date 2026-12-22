@@ -171,7 +171,7 @@ export function sailBoat(state, dt, input) {
   else state.speed -= state.speed * Math.min(1, dt * 0.6);
   if (state.speed > cap) state.speed = Math.max(cap, state.speed - b.accel * 2 * dt);
   state.ringTimer = Math.max(0, state.ringTimer - dt);
-  const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  const turn = input.turn || 0;
   const way = state.speed < -1 ? -1 : 1;
   state.heading += turn * (input.steer || 1) * b.turn * way * Math.min(1, 0.35 + Math.abs(state.speed) / 24) * dt;
   state.bank = (state.bank || 0) + (turn * Math.min(1, Math.abs(state.speed) / 30) * (b.turn > 1.5 ? 0.14 : 0.04) - (state.bank || 0)) * Math.min(1, dt * 4);

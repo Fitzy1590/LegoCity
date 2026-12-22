@@ -770,6 +770,7 @@ function loop(now) {
   }
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
+  input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
@@ -991,7 +992,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
-createPad();
+createPad(input);
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
@@ -1025,7 +1026,7 @@ function stroll(dt, raw, now) {
   if (!flying) aerial.stop();
   // Floating down under the parachute drifts forward, so left and right steer it.
   const s = flying ? aerial.update(dt, input.state, world, heroModes.aim)
-    : walker.update(dt, eject.on ? { left: input.state.left, right: input.state.right, go: true } : input.state, world);
+    : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world);
   heroModes.update(s);
   engine(null);
   riders.follow(car.group, car.state.type);

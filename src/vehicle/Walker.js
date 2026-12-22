@@ -139,7 +139,7 @@ export function createWalker(scene) {
       if (input.back) state.halt = true; else if (input.go) state.halt = false;
       state.speed = input.back ? -8 : state.halt ? 0 : input.boost ? 48 : 32;
     }
-    state.heading += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * TURN * dt;
+    state.heading += (input.turn || 0) * TURN * dt;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
     collide(world, running && !state.seat);   // horses never smash

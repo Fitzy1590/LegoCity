@@ -419,7 +419,7 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
   function update(dt, state) {
     const ship = SHIPS[kind];
     const fast = state.boost && !keys.ShiftLeft && !keys.ShiftRight;
-    const turn = (state.left ? 1 : 0) - (state.right ? 1 : 0);
+    const turn = state.turn || 0;
     me.speed += ((fast ? ship.boost : ship.speed) - me.speed) * Math.min(1, dt * 2);
     me.heading += turn * 1.25 * dt;
     const edge = (world.edge || 1090) - 80;

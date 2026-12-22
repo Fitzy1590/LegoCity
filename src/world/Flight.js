@@ -79,7 +79,7 @@ export function createFlight(scene, { world, missions, jumpTo, ride, speak }) {
   // The last leg: unless the child is steering, line up with the runway, and always come down.
   function glide(dt, s, input) {
     const x = Math.max(AIRPORT2.x - 300, Math.min(AIRPORT2.x + 400, s.x + 150));
-    if (!input.left && !input.right) {
+    if (!input.turn) {
       const turn = Math.atan2(x - s.x, AIRPORT2.z - s.z) - s.heading;
       s.heading += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 1.6);
     }

@@ -171,7 +171,7 @@ export function createAerial(scene, walker, heroes) {
 
   // `aim` (a mode's ring or landing spot) steers gently towards it while the player is not steering.
   function fly(dt, input, world, aim) {
-    const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    const turn = input.turn || 0;
     s.heading += turn * TURN * dt;
     const far = aim ? Math.hypot(aim.x - s.x, aim.z - s.z) : 0;
     if (aim && !turn) {
@@ -224,7 +224,7 @@ export function createAerial(scene, walker, heroes) {
       if (s.y - g > 2) { active = s.airborne = true; u = Math.max(14, s.speed); }   // stepped off a roof
       else if (g <= ground(world, s.x, s.z)) walker.update(dt, input, world);
       else {   // on a roof: turn and stroll about
-        s.heading += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * TURN * dt;
+        s.heading += (input.turn || 0) * TURN * dt;
         s.speed = input.go ? 12 : input.back ? -8 : 0;
         s.x += Math.sin(s.heading) * s.speed * dt;
         s.z += Math.cos(s.heading) * s.speed * dt;
@@ -238,7 +238,7 @@ export function createAerial(scene, walker, heroes) {
       s.speed = u;
       group.position.set(s.x, s.y, s.z);
     }
-    const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    const turn = input.turn || 0;
     const tip = !active ? 0 : web ? Math.atan2(web.ahead, web.h - s.y) : power === 'glide' ? clamp(1.25 - s.vy * 0.015, 0.7, 1.9) : clamp(0.4 - s.vy * 0.012, -0.2, 0.9);
     const ease = Math.min(1, dt * 8);
     lean += (tip - lean) * ease;
