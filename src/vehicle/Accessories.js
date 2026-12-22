@@ -101,7 +101,7 @@ const SEATS = {
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  custom: [-1, 0.75], tie: [0, 0.65],
+  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], tie: [0, 0.65],
 };
 
 export function createAccessories(scene) {

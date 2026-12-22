@@ -29,7 +29,36 @@ function pivot(parent, x, y, z) {
 const YELLOW = 0xf2cd37, RED = 0xc91a09, BLUE = 0x0055bf, WHITE = 0xf4f4f4, DARK = 0x2b2e33;
 const GREY = 0x9aa0a6, GREEN = 0x287f46, ORANGE = 0xfe8a18, BROWN = 0x6b3f26, PINK = 0xe4509a, WATER = 0x6fc8ff;
 
+// Two sliding doors on the kerb side, and passengers who step out and back in.
+function doors(root, { L }) {
+  const long = L > 30, spots = long ? [8, -6] : [8, -3];
+  const leaves = spots.flatMap((z) => {
+    box(root, DARK, [0.3, 6.4, 3.6], [4.55, 5.4, z]);
+    return [-1, 1].map((s) => ({ m: box(root, 0x9fd8ff, [0.3, 6.2, 1.7], [4.8, 5.4, z + s * 0.9]), z, s }));
+  });
+  const shirts = [RED, BLUE, GREEN, ORANGE, PINK, YELLOW];
+  const people = shirts.map((c, i) => {
+    const g = pivot(root, 5, 0, spots[i % 2]);
+    g.scale.setScalar(1.3);
+    box(g, BLUE, [1.4, 1.6, 1], [0, 0.8, 0]);
+    box(g, c, [1.8, 2, 1.2], [0, 2.6, 0]);
+    cyl(g, YELLOW, [1.3, 1.2, 1.3], [0, 4.2, 0]);
+    return g;
+  });
+  return (t, k) => {
+    leaves.forEach(({ m, z, s }) => { m.position.z = z + s * (0.9 + 1.6 * k); });
+    people.forEach((g, i) => {
+      // Out to the footpath, a wave, then back aboard.
+      const u = Math.max(0, Math.min(1, (t - 0.5 - i * 0.18) * 1.4, (4.4 - i * 0.1 - t) * 1.4));
+      g.visible = u > 0.02;
+      g.position.set(4.6 + u * (4 + (i % 3) * 2), Math.abs(Math.sin(t * 9 + i)) * 1.2 * u, spots[i % 2] + (Math.floor(i / 2) - 1) * 1.8 * u);
+    });
+  };
+}
+
 export const RIGS = {
+  bus: doors,
+  bendybus: doors,
   // Crane boom over the back with a swinging hook.
   tow(root, { H, L }) {
     const arm = pivot(root, 0, H * 0.8, -L * 0.1);

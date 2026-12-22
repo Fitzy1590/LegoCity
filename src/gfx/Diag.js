@@ -8,6 +8,20 @@ export function createDiag(renderer, target, adaptive) {
   const log = [], errors = [];
   addEventListener('error', (e) => errors.push(`${new Date().toISOString()} ${e.message}`));
 
+  // For freezes: what was last tapped, and whether the page's own code or the graphics held it up.
+  let tapped = 'nothing';
+  const note = (text) => { log.push(`${new Date().toISOString()} ${text}`); if (log.length > 300) log.shift(); };
+  addEventListener('pointerdown', (e) => {
+    const b = e.target.closest?.('button');
+    if (b) tapped = b.dataset.car || b.dataset.action || b.getAttribute('aria-label') || b.textContent.slice(0, 12);
+  }, true);
+  try {
+    new PerformanceObserver((list) => list.getEntries().filter((e) => e.duration > 200).forEach((e) => {
+      const scripts = (e.scripts || []).map((s) => `${s.sourceFunctionName || s.invoker} ${Math.round(s.duration)}ms`);
+      note(`LONG ${Math.round(e.duration)} ms after "${tapped}" | code: ${scripts.join(', ') || 'none'}`);
+    })).observe({ type: 'long-animation-frame' });
+  } catch { /* browser cannot report this */ }
+
   const box = document.createElement('button');
   box.style.cssText = 'position:fixed;left:12px;top:130px;z-index:30;min-height:44px;padding:8px 10px;border:0;'
     + 'border-radius:10px;background:#0F172Ae6;color:#00F2FE;font:700 12px/1.4 "JetBrains Mono",monospace;text-align:left;white-space:pre';
@@ -36,6 +50,10 @@ export function createDiag(renderer, target, adaptive) {
     worst = Math.max(worst, ms);
     if (ms > 50) stalls++;
     const { calls, triangles } = renderer.info.render;
+    if (ms > 200) {
+      const { geometries, textures } = renderer.info.memory;
+      note(`STALL ${Math.round(ms)} ms after "${tapped}" | shaders ${renderer.info.programs.length} geometries ${geometries} textures ${textures}`);
+    }
     renderer.info.reset();
     if (now - since < 1000) return;
     const line = `${Math.round((frames * 1000) / (now - since))} fps  worst ${Math.round(worst)} ms  stalls ${stalls}\n`

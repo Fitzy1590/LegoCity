@@ -266,6 +266,14 @@ export function createVehicle(scene, type = 'red') {
         if (o.userData.springs) o.scale.y = 1 + lift / 4.4;
       }
     }
+    if (state.type === 'bendybus') {
+      // The back half trails the front like a trailer, so it swings round corners after it.
+      let bend = state.heading - (state.tailing ?? state.heading);
+      bend = Math.atan2(Math.sin(bend), Math.cos(bend));
+      bend = Math.max(-0.8, Math.min(0.8, bend - (state.speed / 11) * Math.sin(bend) * dt));
+      state.tailing = state.heading - bend;
+      for (const o of group.children) if (o.userData.trailer) o.rotation.y = -bend;
+    }
     if (state.type === 'motorbike') {   // lean into the bends
       const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
       state.lean = (state.lean || 0) + (want - (state.lean || 0)) * Math.min(1, dt * 6);
@@ -304,7 +312,7 @@ export function createVehicle(scene, type = 'red') {
 
   // Put the car somewhere else, stopped.
   function place(x, z, heading) {
-    Object.assign(state, { bounces: [], squash: 0, x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
+    Object.assign(state, { tailing: heading, bounces: [], squash: 0, x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
     group.position.set(x, 0, z);
     group.quaternion.identity();
     group.rotation.y = heading;

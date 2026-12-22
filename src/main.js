@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { primeModels } from './vehicle/Models.js';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
@@ -44,6 +45,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { endOpen } from './fx/EndScreen.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -67,7 +69,7 @@ const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
-const CHASE_BACK = 62, CHASE_UP = 58, LOOK_AHEAD = 14;
+const CHASE_BACK = 62, CHASE_UP = 50, LOOK_AHEAD = 14;
 const target = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const lookAt = new THREE.Vector3();
@@ -292,7 +294,14 @@ const weather = createWeather(scene, world, burst, document.getElementById('rain
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
-const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
+// Game modes borrow a vehicle; calling what this returns gives the player's own back.
+function ride(type) {
+  setWalking(false);
+  car.setType(type, paint[type]);
+  label();
+  return () => { car.setType(picked, paint[picked]); label(); };
+}
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -377,6 +386,7 @@ function loop(now) {
       ocean.group.visible = true;   // so going to sea doesn't stall either
       warm();
       ocean.group.visible = false;
+      primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
@@ -386,7 +396,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden) {
+  if (!settings.hidden || !sliders.panel.hidden || endOpen()) {   // menu, sliders or end screen: the game waits
     engine(null);
     if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
       aim(car.state, 0);
