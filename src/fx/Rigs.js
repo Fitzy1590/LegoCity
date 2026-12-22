@@ -56,7 +56,104 @@ function doors(root, { L }) {
   };
 }
 
+// Presents float down on parachutes, one after another.
+function gifts(root) {
+  const colors = [RED, BLUE, GREEN, PINK, ORANGE, YELLOW, RED, BLUE];
+  const drops = colors.map((c, i) => {
+    const g = pivot(root, 0, 0, 0);
+    box(g, c, [3, 3, 3], [0, 0, 0]);
+    box(g, WHITE, [3.2, 0.6, 3.2], [0, 0, 0]);
+    part(g, coneGeometry, colors[(i + 3) % 8], [6.5, 2.6, 6.5], [0, 5.4, 0]);
+    [-1.6, 1.6].forEach((x) => box(g, GREY, [0.15, 3.6, 0.15], [x, 2.9, 0]));
+    return g;
+  });
+  return (t) => drops.forEach((g, i) => {
+    const u = t - i * 0.45;
+    g.visible = u > 0;
+    g.position.set((i % 2 ? 1 : -1) * (3 + (i % 3) * 2) + Math.sin(u * 3 + i) * 1.5, -2 - u * 7, -8 - u * 12);
+  });
+}
+// A big searchlight sweeping the ground below.
+function search(root) {
+  const lamp = pivot(root, 0, 3, 6);
+  const beam = part(lamp, coneGeometry, YELLOW, [22, 46, 22], [0, -23, 0]);
+  beam.material = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.35, depthWrite: false });
+  ball(lamp, WHITE, 3, [0, 0, 0]);
+  return (t, k) => {
+    lamp.scale.setScalar(k);
+    lamp.rotation.set(Math.sin(t * 1.7) * 0.6 - 0.3, 0, Math.sin(t * 2.6) * 0.7);
+  };
+}
+
+// Rings of anti-gravity light spreading out.
+function pulse(root) {
+  const geometry = new THREE.TorusGeometry(1, 0.05, 6, 40).rotateX(Math.PI / 2);
+  const rings = [0, 1, 2].map(() => {
+    const m = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, depthWrite: false }));
+    root.add(m);
+    return m;
+  });
+  return (t) => rings.forEach((m, i) => {
+    const u = (t * 0.9 + i / 3) % 1;
+    m.scale.setScalar(6 + u * 45);
+    m.position.y = 1 + u * 6;
+    m.material.opacity = 1 - u;
+  });
+}
+
+// Three ducklings waddle along behind.
+function ducklings(root, { L }) {
+  const brood = [0, 1, 2].map(() => {
+    const g = pivot(root, 0, 0, 0);
+    box(g, YELLOW, [2.8, 2.4, 3.4], [0, 1.8, 0]);
+    box(g, YELLOW, [2.2, 2.2, 2.2], [0, 4, 1]);
+    box(g, ORANGE, [1.4, 0.6, 1.2], [0, 3.8, 2.5]);
+    [-0.7, 0.7].forEach((x) => box(g, ORANGE, [0.6, 0.8, 0.8], [x, 0.4, 0]));
+    return g;
+  });
+  return (t, k) => brood.forEach((g, i) => {
+    g.scale.setScalar(k * 1.3);
+    g.position.set(Math.sin(t * 6 + i * 2) * 0.8, Math.abs(Math.sin(t * 9 + i)) * 0.9, -L / 2 - 5 - i * 6);
+    g.rotation.z = Math.sin(t * 9 + i) * 0.2;
+  });
+}
+// The skin peels back in four strips.
+function peel(root, { H, L }) {
+  const strips = [0, 1, 2, 3].map((i) => {
+    const turn = pivot(root, 0, H * 0.75, -1);
+    turn.rotation.y = i * Math.PI / 2 + Math.PI / 4;
+    const flap = pivot(turn, 0, 0, 1.5);
+    box(flap, YELLOW, [3, L * 0.5, 0.7], [0, L * 0.25, 0]);
+    box(flap, 0xfff6c8, [2.4, L * 0.48, 0.4], [0, L * 0.25, -0.5]);
+    return flap;
+  });
+  return (t, k) => strips.forEach((f, i) => { f.scale.setScalar(k); f.rotation.x = 1.9 * k + Math.sin(t * 7 + i) * 0.2; });
+}
+// Huge jaws over the bonnet, snapping.
+function jaws(root, { W, H, L }) {
+  const hinge = pivot(root, 0, H * 0.6, L * 0.12);
+  const jaw = (up) => {
+    const g = pivot(hinge, 0, 0, 0);
+    box(g, BLUE, [W * 0.9, 1.4, L * 0.45], [0, up * 0.7, L * 0.22]);
+    for (let x = -3; x <= 3; x += 1.5) part(g, coneGeometry, WHITE, [1.4, 2.4, 1.4], [x * W / 9, -up * 1, L * 0.42]).rotation.x = up > 0 ? Math.PI : 0;
+    return g;
+  };
+  const top = jaw(1), bottom = jaw(-1);
+  return (t, k) => {
+    const open = Math.abs(Math.sin(t * 5)) * 0.65 * k;
+    top.rotation.x = -open;
+    bottom.rotation.x = open * 0.5;
+    hinge.scale.setScalar(k);
+  };
+}
+
 export const RIGS = {
+  duckcar: ducklings,
+  bananacar: peel,
+  sharkcar: jaws,
+  lunar: pulse,
+  b737: gifts,
+  orion: search,
   bus: doors,
   bendybus: doors,
   // Crane boom over the back with a swinging hook.
@@ -290,24 +387,20 @@ export const RIGS = {
       g.position.set(Math.sin(t * 5) * 0.25 * i, H * 0.8 + i * 3.8 + (1 - u) * 14, -L * 0.22);
     });
   },
-  // A round hay bale is made and rolls out behind.
-  tractor(root, { W, L }) {
-    const baler = pivot(root, 0, 3.4, -L * 0.5 - 3);
-    box(baler, RED, [W * 0.8, 4.4, 4], [0, 0.6, 0]);
-    const bales = [0, 1, 2].map(() => {
+  // Hay bales fly out of the front scoop.
+  tractor(root, { L }) {
+    const bales = [0, 1, 2, 3].map(() => {
       const g = pivot(root, 0, 3, 0);
-      cyl(g, 0xf2cd37, [6, 5, 6], [0, 0, 0]).rotation.z = Math.PI / 2;
-      [-1.4, 1.4].forEach((x) => cyl(g, 0xc98a40, [6.2, 0.5, 6.2], [x, 0, 0]).rotation.z = Math.PI / 2);
+      cyl(g, 0xf2cd37, [5, 4.4, 5], [0, 0, 0]).rotation.z = Math.PI / 2;
+      [-1.3, 1.3].forEach((x) => cyl(g, 0xc98a40, [5.2, 0.5, 5.2], [x, 0, 0]).rotation.z = Math.PI / 2);
       return g;
     });
-    return (t, k) => {
-      baler.scale.setScalar(k);
-      bales.forEach((g, i) => {
-        const u = t - 0.4 - i * 0.8;
-        g.visible = u > 0;
-        g.position.z = -L * 0.5 - 5 - u * 9;
-        g.rotation.x = -u * 4;
-      });
-    };
+    return (t) => bales.forEach((g, i) => {
+      const u = t - i * 0.55;
+      g.visible = u > 0;
+      const air = Math.max(0, 3 + u * 26 - u * u * 24);
+      g.position.set((i % 2 ? 1 : -1) * u * 2, Math.max(2.5, air), L / 2 + 2 + Math.max(0, u) * 26);
+      g.rotation.x = u * 7;
+    });
   },
 };

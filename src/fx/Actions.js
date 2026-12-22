@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FX } from './Sound.js';
 import { RIGS } from './Rigs.js';
+import { createAbilities } from './Abilities.js';
 import { createHitch } from '../world/Hitch.js';
 
 // The ACTION button: every vehicle has its own trick, with a sound and an animation.
@@ -44,6 +45,31 @@ ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0
 ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
 ['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
+const JET_COLOURS = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
+ACTIONS.b737 = { label: 'GIFTS', sound: 'jingle', time: 5 };
+ACTIONS.b747 = { label: 'RAINBOW', sound: 'nitro', time: 4, spray: { from: [0, 0.3, -0.8], v: [16, 0, -34], wide: 3, both: true, colors: JET_COLOURS, shape: 'ball', rate: 60, size: 2.6, gravity: 0 } };
+ACTIONS.a380 = { label: 'PARTY', sound: 'jingle', time: 3.5, spray: { from: [0, 0.7, 0], v: [34, 14, 0], wide: 30, both: true, colors: JET_COLOURS, shape: 'cube', rate: 55, size: 2, gravity: 14 } };
+ACTIONS.orion = { label: 'SEARCH', sound: 'beeper', time: 5 };
+// Spec vehicles. second: a label for the other round button.
+Object.assign(ACTIONS, {
+  rescue: { label: 'BOMB', second: 'WINCH', sound: 'water', time: 1.5, bomb: true },
+  lunar: { label: 'FLOAT', sound: 'laser', time: 3, float: true },
+  stealth: { label: 'CLOAK', sound: 'snow', time: 4, cloak: true, spray: { from: [0, 0.3, -0.6], v: [14, 6, -10], both: true, wide: 16, colors: [0x6c6e68, 0x9aa0a6, 0x4a4f57], shape: 'ball', rate: 70, size: 3.4, gravity: -5 } },
+});
+ACTIONS.icecream.slick = true;
+ACTIONS.icecream.time = 4;
+Object.assign(ACTIONS.tractor, { reach: { at: 24, r: 14 }, shake: 0 });
+// The silly cars.
+Object.assign(ACTIONS, {
+  duckcar: { label: 'QUACK', sound: 'quack', time: 5 },
+  bananacar: { label: 'PEEL', sound: 'boing', time: 4 },
+  hotdogcar: { label: 'SAUCE', sound: 'water', time: 3, spray: { from: [0, 1.2, 0], v: [26, 30, 0], both: true, colors: [0xc91a09, 0xf2cd37], shape: 'ball', rate: 45, size: 1.8 } },
+  rocketcar: { label: 'BLAST', sound: 'nitro', time: 3, boost: true, shake: 0.04, spray: { from: [0, 0.5, -1.3], v: [0, 2, -40], colors: [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a], shape: 'ball', rate: 100, size: 2.4, gravity: -8 } },
+  sharkcar: { label: 'CHOMP', sound: 'water', time: 3.5 },
+  bathcar: { label: 'BUBBLES', sound: 'water', time: 4, spray: { from: [0, 0.8, 0], v: [0, 12, 0], wide: 22, colors: [0xffffff, 0xbfe8ff, 0xffd6f0], shape: 'ball', rate: 45, size: 2.2, gravity: -6 } },
+  cupcakecar: { label: 'SPRINKLE', sound: 'jingle', time: 4, spray: { from: [0, 1.1, 0], v: [0, 34, 0], wide: 28, colors: [0xe4509a, 0x2f9be8, 0xf2cd37, 0x9bbf2a, 0xfe8a18], shape: 'log', rate: 40, size: 1.1 } },
+  snailcar: { label: 'SLIME', sound: 'gravel', time: 4, spray: { from: [0, 0.1, -1.1], v: [0, 2, -3], wide: 4, colors: [0x9bbf2a, 0xc6f06a], shape: 'ball', rate: 30, size: 2.6 } },
+});
 ACTIONS.motorbike = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.5 };
 
 // The monster truck series: each one does its own party trick.
@@ -114,10 +140,21 @@ export function createActions(scene, traffic) {
   const hitch = createHitch();
   let towed = null;   // the traffic car on the hook
 
+  // Water bombs splash a ring of drops.
+  const abilities = createAbilities(scene, traffic, (x, y, z) => {
+    for (let i = 0; i < 70; i++) {
+      const a = Math.random() * Math.PI * 2, out = 8 + Math.random() * 30;
+      pools.ball.parts.push({ p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(Math.cos(a) * out, 14 + Math.random() * 26, Math.sin(a) * out),
+        life: 1.3, spin: 0, size: 1.4 + Math.random() * 2, color: i % 3 ? 0x2f9be8 : 0xd8f3ff, gravity: 55 });
+    }
+    pools.ball.parts.splice(0, Math.max(0, pools.ball.parts.length - MAX));
+  });
+
   let run = null;   // { type, def, t, height, emit, rig }
   const box = new THREE.Box3(), size = new THREE.Vector3();
   const stop = () => {
     run?.rig?.root.removeFromParent();
+    abilities.uncloak();
     run = null; bar.visible = false; glow.intensity = 0;
   };
   function release() {
@@ -151,6 +188,9 @@ export function createActions(scene, traffic) {
       run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * 0.5 + 2 };
     }
     FX[def.sound](def.time);
+    if (def.bomb) abilities.drop(car.state);
+    if (def.cloak) abilities.cloak(car);
+    if (def.float) traffic.float(car.state.x, car.state.z);
     if (def.hop && !car.state.airborne) Object.assign(car.state, { airborne: true, vy: def.hop, airtime: 0, y: car.state.y + 0.5 });
   }
 
@@ -179,6 +219,8 @@ export function createActions(scene, traffic) {
     if (towed && car.state.type !== 'tow') release();
     if (run && run.type !== car.state.type) stop();
     hitch.update(dt, car.state);
+    abilities.update(dt, car);
+    if (run?.def.slick) abilities.slick(dt, car.state);
     if (run) {
       const { def } = run;
       run.t += dt;
@@ -271,5 +313,7 @@ export function createActions(scene, traffic) {
     }
   }
 
-  return { trigger, update, reach, tyres, get towing() { return !!towed; } };
+  const second = (car) => { if (ACTIONS[car.state.type]?.second) { abilities.winch(car.state); FX.beeper(0.8); } };
+
+  return { trigger, second, abilities, update, reach, tyres, get towing() { return !!towed; } };
 }
