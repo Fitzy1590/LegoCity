@@ -1,6 +1,16 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v85';
+const CACHE = 'legocity-v88';
 const SHELL = [
+  './assets/thumbs/crane.webp',
+  './assets/thumbs/steamroller.webp',
+  './assets/thumbs/combine.webp',
+  './assets/thumbs/sweeper.webp',
+  './assets/thumbs/groomer.webp',
+  './assets/thumbs/forklift.webp',
+  './assets/thumbs/miningtruck.webp',
+  './assets/thumbs/transporter.webp',
+  './src/vehicle/Machines.js',
+  './src/fx/MachineActions.js',
   './assets/thumbs/a380.webp',
   './assets/thumbs/airliner.webp',
   './assets/thumbs/ambulance.webp',
@@ -79,17 +89,10 @@ const SHELL = [
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',
-<<<<<<< HEAD
-  './src/world/Traffic.js',
-  './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
-  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
-=======
   './src/world/Traffic.js', './src/world/KartRace.js',
-  './src/world/Missions.js', './src/world/modes/FireEngineMode.js',
-  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'zoo', 'kart'].map((n) => `./assets/missions/${n}.jpg`),
+  './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
->>>>>>> origin/main
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',

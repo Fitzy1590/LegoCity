@@ -93,7 +93,8 @@ export function createTraffic(scene, lanes) {
     car.mesh.visible = true;
     car.mesh.position.set(spot.x, 0.3, spot.z);
     car.mesh.rotation.set(0, spot.heading, 0);
-    car.parked = car.float = car.spin = 0;
+    car.parked = car.float = car.spin = car.flat = 0;
+    car.mesh.scale.setScalar(SCALE);
   }
 
   const cars = KINDS.map(([type, color]) => {
@@ -146,8 +147,16 @@ export function createTraffic(scene, lanes) {
   // Spin any car standing on something slippery.
   function slip(x, z, r) {
     for (const car of cars) {
-      if (car.wait <= 0 && !car.towed && !car.float && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) car.spin = 1.2;
+      if (car.wait <= 0 && !car.towed && !car.float && !car.flat && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) car.spin = 1.2;
     }
+  }
+  // Steamroller: flatten the nearest few cars; they pop back up after a while.
+  function squash(x, z) {
+    const far = (c) => Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z);
+    cars.filter((c) => c.wait <= 0 && !c.towed).sort((a, b) => far(a) - far(b)).slice(0, 3).forEach((c, i) => {
+      if (far(c) > 30) c.mesh.position.set(x + (i - 1) * 9, 0.3, z + 20);
+      c.flat = 4;
+    });
   }
   // Anti-gravity: the four nearest cars drift up and settle back unharmed. Far ones come over first.
   function float(x, z) {
@@ -168,6 +177,11 @@ export function createTraffic(scene, lanes) {
         continue;
       }
       if (car.towed) continue;
+      if (car.flat > 0) {
+        car.flat = Math.max(0, car.flat - dt);
+        car.mesh.scale.y = SCALE * (car.flat > 0.4 ? 0.16 : 1 - car.flat * 2);
+        continue;
+      }
       if (car.float > 0) {
         car.float = Math.max(0, car.float - dt);
         const age = 4 - car.float;
@@ -201,5 +215,5 @@ export function createTraffic(scene, lanes) {
     }
   }
 
-  return { update, strike, wreck, grab, drop, slip, float, cars };
+  return { update, strike, wreck, grab, drop, slip, float, squash, cars };
 }
