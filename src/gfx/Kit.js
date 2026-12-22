@@ -71,6 +71,10 @@ export function createKit() {
     }
     cyl('grey', x, y, z, r * 0.55, width + 0.3, 'x');
     cyl('dark', x, y, z, r * 0.25, width + 0.6, 'x');
+    for (let i = 0; i < 5; i++) {   // spokes on both faces of the rim
+      const a = (i / 5) * Math.PI * 2;
+      add('b', unitBox(), 'white', x, y + Math.cos(a) * r * 0.36, z + Math.sin(a) * r * 0.36, width + 0.42, r * 0.36, r * 0.11, a);
+    }
   }
 
   function build(parent) {
