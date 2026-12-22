@@ -18,6 +18,7 @@ import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createPads } from './world/Pads.js';
+import { createSky } from './world/Sky.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
 import { createBoat } from './vehicle/Boat.js';
@@ -27,6 +28,7 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
+import { createMissions } from './world/Missions.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -167,11 +169,13 @@ function say(text) {
 const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 const pads = createPads(scene, world);
+const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
+const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 
 let last = performance.now();
 function loop(now) {
@@ -212,9 +216,11 @@ function loop(now) {
   world.city.update(s.x, s.z);
   pickups.update(dt, car);
   pads.update(dt, car);
+  sky.update(dt, s);
   train.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
+  missions.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is

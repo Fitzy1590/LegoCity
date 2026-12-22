@@ -155,5 +155,11 @@ export function createPickups(scene, fixedLoops, say) {
     }
   }
 
-  return { update, add, drop };
+  // Gold earned elsewhere (in the sky) goes on the same counter.
+  function addGold(n) {
+    count += n;
+    counter.textContent = count;
+  }
+
+  return { update, add, drop, addGold };
 }
