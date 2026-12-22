@@ -51,6 +51,11 @@ const SPECS = {
   xwing: { air: 68, boost: 98, turn: 1.6, climb: 30 },
   tie: { air: 72, boost: 102, turn: 1.8, climb: 30 },
   falcon: { air: 60, boost: 89, turn: 1.3, climb: 26 },
+  fighter: { taxi: 45, air: 76, boost: 110, turn: 1.7, climb: 32 },
+  twinjet: { taxi: 44, air: 80, boost: 116, turn: 1.45, climb: 30 },
+  swingwing: { taxi: 46, air: 70, boost: 122, turn: 1.55, climb: 28 },
+  stealthjet: { taxi: 42, air: 74, boost: 104, turn: 1.8, climb: 30 },
+  bomber: { taxi: 34, air: 50, boost: 72, takeoff: 28, turn: 0.95, climb: 18 },
 };
 export const PLANES = Object.keys(SPECS);
 
@@ -136,4 +141,4 @@ export function flyHeli(s, dt, input, world) {
   s.pitch = (s.pitch || 0) + ((s.airborne ? s.speed / 260 : 0) - (s.pitch || 0)) * ease;
 }
 
-export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli };
+export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli, gunship: flyHeli };

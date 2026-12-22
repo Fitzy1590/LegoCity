@@ -100,7 +100,6 @@ Object.assign(ACTIONS, {
   tug: { label: 'STEAM', sound: 'engine', time: 3, shake: 0.03, spray: puff([0, 1.1, -0.5], [4, 18, -4], [0xffffff, 0xd9d9d9], 'ball', 30, 3, -6) },
   fishing: { label: 'FISH', reach: { at: -22, r: 14 }, sound: 'water', time: 2.5, spray: puff([0, 0.5, -1.4], [12, 30, -6], [0xfe8a18, 0x7fd0ff, 0x9bbf2a, 0xe4509a], 'log', 24, 2.2, 55) },
   fireboat: { label: 'WATER', reach: { at: 36, r: 16 }, sound: 'water', time: 4, spray: puff([0, 1, 0.6], [6, 30, 45], WATER, 'ball', 120, 1.8, 55) },
-  pirate: { label: 'CANNON', reach: { at: 0, r: 42 }, sound: 'gravel', time: 1.2, shake: 0.05, spray: { from: [0, 0.2, 0], v: [80, 10, 0], both: true, colors: [0x16171a], shape: 'ball', rate: 8, size: 3.4, gravity: 22, wide: 14 } },
   cargoship: { label: 'CRATES', sound: 'beeper', time: 2.5, spray: puff([0, 1, 0], [34, 22, 0], [0xc91a09, 0xf2cd37, 0x287f46, 0x0055bf], 'cube', 14, 4, 55) },
   cruise: { label: 'FIREWORKS', sound: 'jingle', time: 4, spray: puff([0, 1.2, 0], [26, 70, 0], RAINBOW, 'cube', 80, 2, 34) },
 });
@@ -108,7 +107,11 @@ Object.assign(ACTIONS, {
 Object.assign(ACTIONS, MACHINE_ACTIONS);
 Object.assign(RIGS, MACHINE_RIGS);
 
-ACTIONS.tank = { label: 'CANNON', reach: { at: 26, r: 12 }, sound: 'gravel', time: 0.7, tilt: -0.07, spray: puff([0, 0.7, 1.7], [8, 4, 60], [0xfff3b0, 0xfe8a18, 0x9aa0a6], 'ball', 60, 1.6, 0) };
+// Guns are held, not triggered: fx/Arsenal.js fires them. These rows only name the button.
+for (const [type, label] of [['tank', 'CANNON'], ['jeep', 'PAINT'], ['rockettruck', 'ROCKETS'], ['armoured', 'WATER'], ['amphib', 'BUBBLES'], ['fighter', 'DARTS'], ['gunship', 'STUDS'], ['lighttank', 'POP GUN'], ['heavytank', 'BIG BOOM'], ['rockettank', 'ROCKETS'], ['aatank', 'FLAK'], ['twinjet', 'MISSILES'], ['swingwing', 'STAR SPRAY'], ['stealthjet', 'ZAP'], ['bomber', 'BOMBS'], ['pirate', 'CANNON'], ['battleship', 'BIG GUNS']]) {
+  ACTIONS[type] = { label, sound: 'engine', time: 0.1 };
+}
+ACTIONS.stealthjet.second = ACTIONS.bomber.second = 'CLOAK';
 
 const MAX = 320;
 

@@ -19,11 +19,15 @@ const SIZES = {
   forklift: [3.8, 19, 12], miningtruck: [13, 21, 22], transporter: [18, 26, 15],
   plane: [12, 21], prop: [8.3, 14], seaplane: [10, 19], jet: [16, 21], airliner: [37, 37], b737: [39, 38], b747: [71, 58],
   a380: [73, 58], orion: [36, 33], heli: [12, 28], rescue: [14, 28], xwing: [13, 20], tie: [9, 14], falcon: [35, 20],
+  tank: [8, 22, 15], lighttank: [5.5, 15.5, 13], heavytank: [10, 27.5, 18], rockettank: [7.5, 19, 15], aatank: [7, 17.5, 14],
+  jeep: [4, 16.5], rockettruck: [7.5, 21, 14], armoured: [7, 18.5, 15], amphib: [9, 22, 15],
+  fighter: [15, 26], twinjet: [19, 26.5], swingwing: [19, 26], stealthjet: [17, 25], bomber: [21, 32], gunship: [14, 27],
 };
 
 const WIDTHS = { bus: 12, bendybus: 12, woolies: 11, digger: 7, fire: 9, tipper: 11, mixer: 11, tanker: 11, tow: 11, garbage: 6, dozer: 10, icecream: 12,
   ambulance: 11, logger: 6, flatbed: 6, snowplough: 8, tractor: 12, crane: 12, steamroller: 12, combine: 16, sweeper: 10, groomer: 13,
-  forklift: 10, miningtruck: 16, transporter: 11 };
+  forklift: 10, miningtruck: 16, transporter: 11,
+  tank: 12.6, lighttank: 10.4, heavytank: 15.4, rockettank: 12.8, aatank: 12.4, rockettruck: 11.4, armoured: 12.2, amphib: 12.6 };
 
 // How much to enlarge (or shrink) a model so it is the right size next to the others.
 export function sizeOf(type) {
