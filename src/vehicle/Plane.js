@@ -51,10 +51,11 @@ export const PLANES = Object.keys(SPECS);
 export function fly(s, dt, input, world) {
   const spec = { ...BASE, ...SPECS[s.type] };
   const flying = s.y > 0.05;
-  const boost = input.go && input.boost;
+  const boost = input.boost;
+  const go = input.go || boost;
   const cap = boost ? spec.boost : flying ? spec.air : spec.taxi;
   const floor = flying ? spec.air * 0.55 : 0;   // never stalls in the air
-  if (input.go) s.speed = Math.min(cap, s.speed + (boost ? 50 : 24) * dt);
+  if (go) s.speed = Math.min(cap, s.speed + (boost ? 90 : 24) * dt);
   else if (flying) s.speed += (floor - s.speed) * Math.min(1, dt * 0.4);
   else if (input.back) s.speed = Math.max(-14, s.speed - 40 * dt);
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
@@ -75,7 +76,7 @@ export function fly(s, dt, input, world) {
   const ground = world.groundAt(s.x, s.z);
   let climb = 0;
   if (input.back && flying) climb = -DIVE;
-  else if (input.go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
+  else if (go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
   s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   if (landed) s.speed = Math.min(s.speed, spec.taxi);
@@ -89,8 +90,8 @@ export function fly(s, dt, input, world) {
 
 // Helicopter: GO flies forward and climbs, let go to hover, hold the down arrow to land.
 export function flyHeli(s, dt, input, world) {
-  const boost = input.go && input.boost;
-  const want = input.go ? (boost ? 60 : 36) : input.back && s.y < 0.5 ? -10 : 0;
+  const boost = input.boost;
+  const want = boost ? 75 : input.go ? 36 : input.back && s.y < 0.5 ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
   s.heading += turn * 1.6 * dt;
@@ -100,7 +101,7 @@ export function flyHeli(s, dt, input, world) {
   s.x = Math.max(-edge, Math.min(edge, s.x));
   s.z = Math.max(-edge, Math.min(edge, s.z));
   const ground = world.groundAt(s.x, s.z);
-  const climb = input.back ? -22 : input.go && s.y < ceiling(world) ? 18 : 0;
+  const climb = input.back ? -22 : (input.go || boost) && s.y < ceiling(world) ? 18 : 0;
   s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;
   const ease = Math.min(1, dt * 4);

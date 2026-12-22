@@ -5,6 +5,7 @@ import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
+import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
 import { buildPlace, placeAt } from './Town.js';
 import { createFarCity } from './FarCity.js';
 
@@ -509,7 +510,7 @@ export function createCity(scene, colliders) {
     const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
     for (let d = -40; d <= 140; d += 10) {
       const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;
-      if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || !onRoad(x, z, alongX)) return null;
+      if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || !onRoad(x, z, alongX) || nearRail(x, z, 14)) return null;
     }
     const kit = makeKit(), before = scene.children.length;
     const ramp = addBoost(kit, cx - (alongX ? way * 8 : 0), cz - (alongX ? 0 : way * 8), alongX ? [way, 0] : [0, way]);
@@ -560,16 +561,17 @@ export function createCity(scene, colliders) {
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
       }
       if (railway) return;
-      if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
+      if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40) && !railBlocked(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
-        if (inJumpLane(px, pz, w, d)) return;
+        if (inJumpLane(px, pz, w, d) || railBlocked(px, pz, w, d)) return;
         draw();
         solid(px, pz, w, d, top);
       });
     }));
     kit.build();
     const boost = boostFor(i, j);
-    const chunk = { x: cx, z: cz, meshes: scene.children.slice(before), solids: colliders.slice(first), loop: null, boost };
+    const rail = buildRail(scene, i, j);
+    const chunk = { x: cx, z: cz, meshes: scene.children.slice(before), solids: colliders.slice(first), loop: null, boost, rail };
     if ((i + j) % 2 === 0) chunk.loop = loopRound(i * CHUNK, j * CHUNK);
     if (chunk.loop) { lanes.push(chunk.loop); lanes.version++; }
     chunks.set(`${i},${j}`, chunk);
@@ -585,6 +587,8 @@ export function createCity(scene, colliders) {
     for (let k = colliders.length - 1; k >= 0; k--) if (gone.has(colliders[k])) colliders.splice(k, 1);
     if (chunk.loop) { lanes.splice(lanes.indexOf(chunk.loop), 1); lanes.version++; }
     BOOSTS.delete(chunk.boost);
+    chunk.rail?.jumps.forEach((r) => BOOSTS.delete(r));
+    chunk.rail?.crossings.forEach((c) => liveCrossings.delete(c));
     chunks.delete(key);
     version++;
   }
@@ -678,7 +682,7 @@ export function createCity(scene, colliders) {
         for (let k = -r; k <= r; k++) {
           if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
           const bx = centre(x) + i * 60, bz = centre(z) + k * 60, d = Math.hypot(bx - x, bz - z);
-          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
+          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || railBlocked(bx, bz, 34, 30) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
           near = d;
           best = { x: bx, z: bz };
         }

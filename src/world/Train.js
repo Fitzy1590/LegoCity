@@ -13,7 +13,7 @@ function onTrack(d) {
   return [[u, RAIL, Math.PI / 2], [RAIL, -u, Math.PI], [-u, -RAIL, -Math.PI / 2], [-RAIL, u, 0]][k];
 }
 
-function carriage(kit, i) {
+export function carriage(kit, i) {
   kit.box('dark', 0, 1.4, 0, 7, 1.2, 15);
   [-5, 5].forEach((z) => [-3, 3].forEach((x) => kit.cyl('black', x, 1.3, z, 1.3, 1.2, 'x')));
   if (i === 0) {
