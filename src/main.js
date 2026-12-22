@@ -93,12 +93,15 @@ function label() {
   const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second));
+  const second = !walking && ACTIONS[car.state.type]?.second;
+  document.querySelector('[data-action="missile"]').textContent = second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE';
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
   if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
+input.on('missile', (down) => { if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
@@ -198,6 +201,14 @@ const replay = createReplay(document.getElementById('replay'), car, camera, effe
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
+// Vehicle buttons show a small picture (made by tools/thumbs.js); the word stays if it is missing.
+garageUI.querySelectorAll('[data-car]').forEach((b) => {
+  const img = Object.assign(new Image(), { alt: '', loading: 'lazy', src: `./assets/thumbs/${b.dataset.car}.webp` });
+  img.onerror = () => { img.remove(); b.classList.remove('pic'); };
+  if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent);
+  b.classList.add('pic');
+  b.replaceChildren(img);
+});
 const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
@@ -583,7 +594,7 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((PLANES.includes(s.type) || s.type === 'heli') && s.y > 8) {
+  } else if ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
