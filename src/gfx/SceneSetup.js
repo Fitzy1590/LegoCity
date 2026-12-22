@@ -45,7 +45,11 @@ const TiltShift = {
       }
       vec4 blurred = sum / total;
       vec4 sharp = texture2D(tDiffuse, vUv);
-      gl_FragColor = mix(sharp, blurred, clamp(amount, 0.0, 1.0));
+      vec4 c = mix(sharp, blurred, clamp(amount, 0.0, 1.0));
+      // Warm, punchy grade to match the mock screenshots.
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = max(mix(vec3(lum), c.rgb, 1.22), 0.0) * vec3(1.02, 1.0, 0.98);
+      gl_FragColor = c;
     }`,
 };
 

@@ -59,6 +59,16 @@ function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
         const wy = door ? y : y + 1.4;
         const wh = door ? 4.8 : 3.4;
         at(u, 0.15, wy, trim === 'white' && L === 0 ? 'dark' : 'white', 3.4, wh + 0.5, 0.3);
+        if (!door && L > 0) {
+          // Lintel with a keystone, plus shutters or a flower box on alternate floors.
+          at(u, 0.55, wy + wh + 0.35, trim, 3.8, 0.45, 0.7);
+          at(u, 0.75, wy + wh + 0.35, awning, 0.7, 0.7, 0.6);
+          if (L % 2) [-2.05, 2.05].forEach((s) => at(u + s, 0.25, wy + 0.25, awning, 0.6, wh, 0.35));
+          else {
+            at(u, 0.95, wy, 'brown', 3, 0.6, 0.8);
+            [-1, 0, 1].forEach((s) => at(u + s, 0.95, wy + 0.6, s ? 'green' : awning, 0.8, 0.6, 0.7));
+          }
+        }
         at(u, 0.35, wy + 0.25, door ? 'brown' : (L === 0 ? 'lamp' : 'glass'), 2.6, wh, 0.3);
         if (!door) {
           at(u, 0.55, wy + 0.25, 'white', 0.2, wh, 0.2);
@@ -66,6 +76,8 @@ function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
         }
       }
       if (L === 0) {
+        at(0, 0.45, y + H - 1.6, 'dark', fw - 1, 1.1, 0.4);                     // shop sign band
+        for (let u = -fw / 2 + 3; u < fw / 2 - 2; u += 2.4) at(u, 0.75, y + H - 1.35, u % 4.8 ? 'white' : awning, 1.4, 0.6, 0.3);
         for (let u = -fw / 2 + 1; u < fw / 2; u += 2) {
           at(u, 1.2, y + 5.2, Math.round((u + fw / 2) / 2) % 2 ? 'white' : awning, 2, 0.6, 2.4);
         }
@@ -73,6 +85,7 @@ function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
         at(-fw / 2 + 0.6, 0.2, y, trim, 1.2, H - 0.8, 1);
         at(fw / 2 - 0.6, 0.2, y, trim, 1.2, H - 0.8, 1);
       }
+      for (let u = -fw / 2 + 1; u < fw / 2; u += 1.8) at(u, 0.75, y + H - 1.35, trim, 0.8, 0.55, 0.5);   // cornice teeth
     });
   }
   // Roof: studded deck, parapet and a pitched crown.
@@ -82,6 +95,15 @@ function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
   kit.box(trim, cx, top, cz - d / 2, w + 1.2, 2.2, 1);
   kit.box(trim, cx + w / 2, top, cz, 1, 2.2, d);
   kit.box(trim, cx - w / 2, top, cz, 1, 2.2, d);
+  // Corner posts with caps, and chimneys.
+  [-1, 1].forEach((sx) => [-1, 1].forEach((sz) => {
+    kit.box(wall, cx + sx * w / 2, top, cz + sz * d / 2, 1.8, 3.2, 1.8);
+    kit.box('white', cx + sx * w / 2, top + 3.2, cz + sz * d / 2, 2.2, 0.5, 2.2);
+  }));
+  [-1, 1].forEach((s) => {
+    kit.box('brick', cx + s * (w / 2 - 2.5), top + 1.2, cz - d / 2 + 2.5, 1.8, 3.6, 1.8);
+    kit.box('dark', cx + s * (w / 2 - 2.5), top + 4.8, cz - d / 2 + 2.5, 2.2, 0.5, 2.2);
+  });
   if (storeys > 2) {
     for (let i = 0; i < 3; i++) kit.brick(roof, cx, top + 1.2 + i * 1.6, cz, w - 8 - i * 4, 1.6, d - 8 - i * 4);
   } else {

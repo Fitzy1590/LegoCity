@@ -108,6 +108,7 @@ const MODELS = { red: sports, monster, police, fire, digger, garbage };
 const LDRAW = {
   // The sports set is black; the hero car is painted red.
   red: ['sports', 0, { 0: 0xc91a09, 2: 0xc91a09 }],
+  purple: ['sports', 0, { 0: 0x8a3fc0, 2: 0x8a3fc0 }],
   police: ['police', -Math.PI / 2], fire: ['fire', Math.PI / 2], digger: ['digger', 0],
   garbage: ['garbage', -Math.PI / 2], dozer: ['dozer', 0], snowplough: ['snowplough', 0],
   logger: ['logger', 0], flatbed: ['flatbed', 0],
@@ -116,7 +117,7 @@ const LDRAW = {
 // Builds the named model into group. color overrides the body colour (used for parked cars).
 export function buildModel(group, type, color) {
   const kit = createKit();
-  (MODELS[type] || sports)(kit, color);
+  (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined));
   kit.build(group);
   const real = LDRAW[type];
   const token = (group.userData.token = Symbol());

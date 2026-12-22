@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // Procedural canvas textures: stud baseplates and a sky gradient. No image files.
 
 // One tile = one stud pitch (8 world units). Use with texture.repeat = size / 8.
-export function createStudTexture(baseHex, tile = 512) {
+export function createStudTexture(baseHex, tile = 1024) {
   const c = document.createElement('canvas');
   c.width = c.height = tile;
   const g = c.getContext('2d');
@@ -37,7 +37,9 @@ export function createStudTexture(baseHex, tile = 512) {
 // Sky gradient with soft clouds, used as scene.background.
 export function createSkyTexture(top = '#5fb0f0', bottom = '#fff1d0') {
   const c = document.createElement('canvas');
-  const w = (c.width = 2048), h = (c.height = 1024);
+  // 4096-wide sky on devices with memory to spare.
+  const big = (navigator.deviceMemory || 4) >= 8;
+  const w = (c.width = big ? 4096 : 2048), h = (c.height = w / 2);
   const g = c.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, h);
   grd.addColorStop(0, top);
