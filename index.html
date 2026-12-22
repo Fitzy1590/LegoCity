@@ -30,7 +30,7 @@
     .pad.drivepad { right: max(12px, env(safe-area-inset-right)); grid-template-columns: auto auto; }
     button.arrow { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; background: #0055BF; }
     button.arrow[data-action="right"] { background: #C91A09; }
-    button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: 16px; color: #1B1D22; }
+    button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: min(16px, 3.8vw); color: #1B1D22; }
     [data-action="horn"] { background: #F2CD37; }
     [data-action="boost"] { background: #F59E0B; }
     #controls button.trick { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 14px; background: #00B8C4; }
@@ -51,8 +51,8 @@
     #garage { background: rgba(15,23,42,.92); border-radius: 22px 22px 0 0; padding-top: 10px; box-sizing: border-box; }
     #garage .cars { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 48px; align-content: start; gap: 6px; width: 100%; max-width: 520px; height: 156px; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
-    #garage .tabs { width: 100%; max-width: 520px; gap: 3px; }
-    #garage .tabs .tab { flex: 1 0 auto; min-width: 0; padding: 0 2px; font-size: 10px; }
+    #garage div.tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 520px; gap: 6px; }
+    #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
     #garage .map { height: 214px; }
     #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
     #garage .map[hidden] { display: none; }
@@ -157,6 +157,8 @@
       #garage .paints { grid-template-columns: repeat(10, minmax(0, 44px)); gap: 4px; justify-content: center; width: 100%; }
       button.swatch { height: 44px; }
       #garage .cars { height: 150px; grid-auto-rows: 46px; }
+      #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+      #garage .tabs .tab { font-size: 9px; }
       #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 10px; }
       button.block { width: 80px; height: 60px; font-size: 14px; }
       button.block svg { width: 28px; height: 24px; }

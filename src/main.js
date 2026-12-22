@@ -47,6 +47,7 @@ import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
+import { createKart } from './world/KartRace.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -89,7 +90,9 @@ function bark() {
 }
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  actionButton.textContent = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  actionButton.textContent = text;
+  actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
 }
 input.on('horn', (down) => {
@@ -99,7 +102,8 @@ input.on('horn', (down) => {
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
-  if (walking) walker.jump();
+  if (kart.active) kart.ability();
+  else if (walking) walker.jump();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
 const weapons = createWeapons(scene, {
@@ -128,6 +132,7 @@ menuView.addEventListener('click', toggleView);
 function setWalking(on) {
   if (on) dogfight.stop();
   if (on === walking) return;
+  if (on) kart.stop();
   replay.cancel();
   slowMo.stop();
   const s = car.state, w = walker.state;
@@ -224,7 +229,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) { dogfight.stop(); closeEnd(); setWalking(false); }
+  if (open) { dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -313,6 +318,7 @@ window.addEventListener('zoo-complete', () => showEnd({
 }));
 function jumpTo(at, name) {
   dogfight.stop();
+  kart.stop();
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
@@ -380,6 +386,22 @@ const dogfight = createDogfight(scene, {
 missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
 // Picking anything from the mode menu ends a battle that is still running.
 document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
+// Kart race (world/KartRace.js), picked from the mode menu.
+const kart = createKart(scene, {
+  car, effects, camera, actions, views, follow, riders, boosters, input,
+  paintOf: (type) => paint[type],
+  onChoose: () => missions.open(),
+  onStart() {
+    if (!garageUI.hidden) setGarage(false);
+    setWalking(false);
+    replay.cancel();
+    slowMo.stop();
+  },
+  onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
+});
+missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.start());
+// Picking anything from the mode menu ends a race that is still running.
+document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -402,9 +424,9 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 150) {
-      ocean.group.visible = true;   // so going to sea doesn't stall either
+      ocean.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm();
-      ocean.group.visible = false;
+      ocean.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
@@ -418,6 +440,13 @@ function loop(now) {
   if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
     engine(null);
     update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (kart.active) {
+    kart.update(raw);
+    update();
+    extras.frame();
     requestAnimationFrame(loop);
     return;
   }
@@ -572,7 +601,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * view * (view > 1 ? 1.2 : 1), s.z - fz * CHASE_BACK * view);
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.35), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
