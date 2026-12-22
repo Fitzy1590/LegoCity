@@ -124,7 +124,11 @@ function setGarage(open) {
 }
 if (saved.car) car.setType(picked, paint[picked]);
 label();
-document.getElementById('menu').addEventListener('click', () => setGarage(garageUI.hidden));
+// The three-lines menu holds every setting. The game waits while it is open.
+const settings = document.getElementById('settings');
+document.getElementById('menu').addEventListener('click', () => { settings.hidden = false; });
+settings.addEventListener('click', (e) => { if (e.target.closest('button')) settings.hidden = true; });
+document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
@@ -218,6 +222,12 @@ function loop(now) {
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
     garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (!settings.hidden) {
+    engine(null);
     update();
     requestAnimationFrame(loop);
     return;

@@ -1,24 +1,30 @@
+import { Group } from 'three';
 import { createKit } from '../gfx/Kit.js';
 
 // More things to fly, small and big, plus the motorbike. Same conventions as the other
 // models: face +z, ground at y 0.
 
-// Spinning-look propeller: a red hub with two crossed blades.
-function prop(kit, x, y, z, r) {
-  kit.cyl('red', x, y, z, r * 0.22, 1.2, 'z');
-  kit.box('grey', x, y - 0.3, z + 0.7, r * 2, 0.6, 0.3);
-  kit.box('grey', x, y - r, z + 0.7, 0.6, r * 2, 0.3);
+// A propeller: a red hub with two crossed blades. The vehicle turns anything marked userData.spin.
+export function prop(group, x, y, z, r) {
+  const kit = createKit(), g = new Group();
+  kit.cyl('red', 0, 0, 0, r * 0.22, 1.2, 'z');
+  kit.box('grey', 0, -0.3, 0.7, r * 2, 0.6, 0.3);
+  kit.box('grey', 0, -r, 0.7, 0.6, r * 2, 0.3);
+  kit.build(g);
+  g.position.set(x, y, z);
+  g.userData.spin = 'z';
+  group.add(g);
 }
 
 // Little high-wing propeller plane.
-export function propPlane(kit, color = 'yellow') {
+export function propPlane(kit, color = 'yellow', group) {
   kit.box(color, 0, 3, -0.5, 4, 3.8, 10);
   kit.box(color, 0, 3.4, -6.5, 2.4, 2.4, 3);
   kit.box('glass', 0, 6.8, 1.5, 3.6, 1.8, 3.4);
   kit.brick(color, 0, 8.6, 1, 18, 0.8, 4);
   kit.brick(color, 0, 5, -7.4, 8, 0.6, 2.4);
   kit.box('red', 0, 5.6, -7.6, 0.8, 4, 2.4);
-  prop(kit, 0, 4.9, 4.8, 3.2);
+  prop(group, 0, 4.9, 4.8, 3.2);
   [-2.8, 2.8].forEach((x) => { kit.box('dark', x, 1.4, 1.5, 0.5, 2, 0.5); kit.wheel(x, 1.4, 1.5, 1.4, 1); });
   kit.wheel(0, 0.9, -6, 0.9, 0.7);
   kit.box('dark', 0, 1.2, -6, 0.4, 2.4, 0.4);
@@ -68,7 +74,7 @@ export function airliner(kit, color = 'white') {
 }
 
 // Seaplane: high wing on two floats.
-export function seaplane(kit, color = 'orange') {
+export function seaplane(kit, color = 'orange', group) {
   [-4, 4].forEach((x) => {
     kit.box('white', x, 0, 0, 2.6, 2, 15);
     kit.box('red', x, 0.3, 8, 2, 1.4, 1.6);
@@ -81,7 +87,7 @@ export function seaplane(kit, color = 'orange') {
   kit.brick(color, 0, 10.4, 1.5, 24, 0.8, 4.4);
   kit.brick('white', 0, 7, -9.2, 9, 0.6, 2.6);
   kit.box('white', 0, 7.4, -9.4, 0.8, 4.4, 2.6);
-  prop(kit, 0, 6.6, 5.8, 3.4);
+  prop(group, 0, 6.6, 5.8, 3.4);
 }
 
 export function motorbike(kit, color = 'red', group) {
