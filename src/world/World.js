@@ -9,6 +9,7 @@ import { createCity } from './City.js';
 import { EDGE } from './Layout.js';
 import { trex } from './Trex.js';
 import { createJumps, rampAt } from './Jumps.js';
+import { height, hill, lift } from './Mountains.js';
 
 // LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
 // furniture, parked cars, a yellow ramp, a loop-de-loop, and a bridge over the pond.
@@ -316,6 +317,8 @@ export function createWorld(scene) {
     .forEach((car) => park(...car));
 
   function groundAt(x, z) {
+    const peak = height(x, z);
+    if (peak) return peak;
     const big = rampAt(x, z);
     if (big) return big.y;
     const jump = jumpGround(x, z);
@@ -331,5 +334,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
+  return { colliders, groundAt, hill, lift, lanes: city.lanes, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
 }

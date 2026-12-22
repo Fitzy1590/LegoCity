@@ -3,6 +3,8 @@ import { primeModels } from './vehicle/Models.js';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
+import { createMountains } from './world/Mountains.js';
+import { MOUNTAINS, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
@@ -73,6 +75,7 @@ document.querySelector('[aria-label="Night"]').addEventListener('click', toggleN
 const input = createInput(document);
 createTilt(document.getElementById('tilt'), input.steer);
 const world = createWorld(scene);
+const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
@@ -353,7 +356,8 @@ addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controll
 // The menu's map: tap anywhere on it to be put on the nearest road there.
 const map = createMap(document.getElementById('map'), car, (x, z) => {
   setGarage(false);
-  jumpTo(world.roadPoint(x, z), '');
+  // No roads in the mountains: arrive at the foot of them, facing the peaks.
+  jumpTo(inMountains(x, z) ? { x: MOUNTAINS.x, z: MOUNTAINS.z + MOUNTAINS.r - 20, heading: Math.PI } : world.roadPoint(x, z), '');
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
 let nextStop = 0;
@@ -849,6 +853,7 @@ function loop(now) {
   effects.update(dt, camera);
   follow(target);
 
+  mountains.update(dt, s, camera);
   update();
   extras.frame();
   requestAnimationFrame(loop);
@@ -913,6 +918,7 @@ function stroll(dt, raw, now) {
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);
   follow(walker.group.position);
+  mountains.update(dt, walker.state, camera);
 }
 
 if ('serviceWorker' in navigator) {
