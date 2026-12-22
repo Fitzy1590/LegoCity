@@ -124,7 +124,6 @@ window.addEventListener('pointermove', (e) => {
 
 // STUNT button: hop to the run-up of the next big jump.
 let nextJump = 0;
-const stuntName = document.getElementById('stunt-name');
 document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[nextJump];
   nextJump = (nextJump + 1) % JUMPS.length;
@@ -139,14 +138,11 @@ function jumpTo(at, name) {
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
   say(name);
 }
+// Spoken only: no pop-up text over the game.
 function say(text) {
   speak(text.toLowerCase());
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
-  stuntName.textContent = text;
-  stuntName.hidden = false;
-  clearTimeout(stuntName.timer);
-  stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
 }
 const pickups = createPickups(scene, world.lanes, say);
 const extras = createExtras(canvas, say);
