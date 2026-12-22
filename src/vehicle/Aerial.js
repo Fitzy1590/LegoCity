@@ -195,6 +195,7 @@ export function createAerial(scene, walker, heroes) {
     rope(dt, world);
     if (s.y > CEILING) { s.y = CEILING; s.vy = Math.min(0, s.vy); }
     walls(world, from);
+    s.y = Math.max(s.y, ground(world, s.x, s.z));   // rising hillsides carry the hero up
     const g = floor(world, Math.max(from, s.y));
     if (s.y > g || s.vy > 0) return;
     s.y = g;

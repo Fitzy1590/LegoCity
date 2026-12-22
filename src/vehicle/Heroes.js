@@ -164,6 +164,7 @@ export function createHeroes(scene, walker, burst) {
     get power() { return HEROES[who]?.power; },
     use(id) { const was = who; who = id; colour = HEROES[id]?.colour || colour; save(); return was; },
     get giant() { return GIANTS[who]; },
+    person() { if (GIANTS[who]) { who = 'driver'; save(); } },   // giants don't ride
     step: giants.update,
     roar: () => GIANTS[who] && giants.roar(GIANTS[who]),
     hide: () => { view.visible = false; giants.clear(); },

@@ -4,6 +4,7 @@ Usage: python tools/bake_ldraw.py <dir holding lib/ldraw and omr/*.mpd>
 Parts: https://library.ldraw.org/library/updates/complete.zip
 Models: https://library.ldraw.org/library/omr/<set>-1.mpd
 Writes assets/models/<name>.bin.gz (gzipped int16 xyz, LDU * 2) and assets/models/index.json.
+Then run tools/simplify_models.mjs.
 """
 import gzip, json, math, os, re, sys
 import numpy as np
@@ -181,7 +182,7 @@ def main():
     open('assets/models/CREDITS.md', 'w', encoding='utf-8').write(
         '# Model credits\n\nBuilt from the LDraw parts library and Official Model Repository (ldraw.org), '
         'redistributed under CCAL 2.0 (Creative Commons Attribution). See CAlicense.txt and CAreadme.txt.\n'
-        'Changes: converted to triangle meshes, studs simplified, hidden underside detail removed.\n\n'
+        'Changes: converted to triangle meshes, studs simplified, hidden underside detail removed, meshes simplified.\n\n'
         + '\n'.join(authors) + '\n')
     for doc in ('CAlicense.txt', 'CAreadme.txt'):
         open('assets/models/' + doc, 'wb').write(open(os.path.join(lib, doc), 'rb').read())
