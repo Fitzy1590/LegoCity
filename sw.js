@@ -6,7 +6,7 @@ const SHELL = [
     .map((n) => `./assets/sounds/${n}.ogg`),
   './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
-  './src/world/District.js',
+  './src/world/District.js', './src/world/Targets.js',
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',

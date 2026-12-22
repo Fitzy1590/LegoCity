@@ -7,18 +7,18 @@ import { FX } from './Sound.js';
 
 const WATER = [0x7fd0ff, 0x2f9be8, 0xd8f3ff];
 export const ACTIONS = {
-  red: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.3, -1], v: [0, 3, -22], colors: [0xfff3b0, 0xff7a12, 0xe0300a], shape: 'cube', gravity: 0 } },
+  red: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.3, -1], v: [0, 3, -22], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'cube', gravity: 0, rate: 70 } },
   monster: { label: 'JUMP', sound: 'engine', time: 1.2, hop: 48, spray: { from: [0, 0.1, 0], v: [0, 8, 0], wide: 16, colors: [0xd9cdb8, 0x8a6a4a], shape: 'ball' } },
   woolies: { label: 'DELIVER', sound: 'beeper', time: 3, spray: { from: [0, 0.7, -1], v: [0, 16, -14], colors: [0xc91a09, 0xf2cd37, 0x9bbf2a, 0xfe8a18, 0xf4f4f4], shape: 'ball', rate: 14, size: 1.7 } },
-  digger: { label: 'DIG', sound: 'gravel', time: 3, tilt: 0.14, spray: { from: [0, 0.2, 1.1], v: [0, 30, -6], colors: [0x6b3f26, 0x8a5a30, 0x4a4f57], shape: 'cube', size: 1.5 } },
-  fire: { label: 'WATER', sound: 'water', time: 4, spray: { from: [0, 1, 0.4], v: [0, 20, 42], colors: WATER, shape: 'ball', rate: 90, wide: 3, size: 1.5 } },
+  digger: { label: 'DIG', reach: { at: 12, r: 10 }, sound: 'gravel', time: 3, tilt: 0.14, spray: { from: [0, 0.2, 1.1], v: [0, 30, -6], colors: [0x6b3f26, 0x8a5a30, 0x4a4f57], shape: 'cube', size: 1.5 } },
+  fire: { label: 'WATER', reach: { at: 22, r: 12 }, sound: 'water', time: 4, spray: { from: [0, 1, 0.4], v: [0, 20, 42], colors: WATER, shape: 'ball', rate: 90, wide: 3, size: 1.5 } },
   police: { label: 'SIREN', sound: 'siren', time: 6, lights: [0xff2030, 0x2060ff] },
   tipper: { label: 'TIP', sound: 'gravel', time: 3, tilt: -0.22, spray: { from: [0, 0.6, -1], v: [0, 6, -12], colors: [0x6b3f26, 0x4a4f57, 0x8a5a30], shape: 'cube', rate: 40, size: 1.6 } },
   mixer: { label: 'POUR', sound: 'gravel', time: 3.5, shake: 0.05, spray: { from: [0, 0.6, -1], v: [0, 2, -9], colors: [0x9aa0a6, 0xb9bdc0, 0x7d838a], shape: 'ball', rate: 40, size: 2, wide: 3 } },
   tanker: { label: 'SPRAY', sound: 'water', time: 4, spray: { from: [0, 0.3, -0.4], v: [30, 8, 0], both: true, colors: WATER, shape: 'ball', rate: 90, size: 1.3 } },
   tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040], tilt: 0.06 },
-  garbage: { label: 'BINS', sound: 'gravel', time: 2.5, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
-  dozer: { label: 'PUSH', sound: 'engine', time: 3, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
+  garbage: { label: 'BINS', reach: { at: -18, r: 11 }, sound: 'gravel', time: 2.5, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
+  dozer: { label: 'PUSH', reach: { at: 10, r: 10 }, sound: 'engine', time: 3, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
   icecream: { label: 'SCOOPS', sound: 'jingle', time: 2.5, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
   ambulance: { label: 'SIREN', sound: 'heehaw', time: 6, lights: [0xff2030, 0xf4f4f4] },
   logger: { label: 'LOGS', sound: 'gravel', time: 2.5, tilt: -0.1, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
@@ -63,6 +63,7 @@ export function createActions(scene) {
     cube: new THREE.BoxGeometry(1, 1, 1),
     ball: new THREE.IcosahedronGeometry(0.6, 1),
     log: new THREE.CylinderGeometry(0.35, 0.35, 2.4, 10).rotateZ(Math.PI / 2),
+    tyre: new THREE.TorusGeometry(0.7, 0.35, 8, 14),
   };
   const dummy = new THREE.Object3D(), color = new THREE.Color();
   const pools = {};
@@ -179,5 +180,22 @@ export function createActions(scene) {
     }
   }
 
-  return { trigger, update };
+  // Where the running trick is knocking things away, or null.
+  function reach(s) {
+    const r = run?.def.reach;
+    return r && { x: s.x + Math.sin(s.heading) * r.at, z: s.z + Math.cos(s.heading) * r.at, r: r.r };
+  }
+
+  // Loose wheels bouncing away from a crash.
+  function tyres(x, y, z) {
+    const { parts } = pools.tyre;
+    for (let i = 0; i < 6 && parts.length < 36; i++) {
+      parts.push({
+        p: new THREE.Vector3(x, y + 3, z), v: new THREE.Vector3((Math.random() - 0.5) * 40, 18 + Math.random() * 22, (Math.random() - 0.5) * 40),
+        life: 1.8, spin: Math.random() * 6, size: 2, color: 0x1b1d22, gravity: 55,
+      });
+    }
+  }
+
+  return { trigger, update, reach, tyres };
 }
