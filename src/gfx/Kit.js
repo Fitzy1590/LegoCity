@@ -9,7 +9,7 @@ const geos = new Map();
 const geo = (key, make) => geos.get(key) || geos.set(key, make()).get(key);
 const unitBox = () => geo('box', () => new THREE.BoxGeometry(1, 1, 1));
 const unitCyl = () => geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14));
-const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 10));
+const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 8));
 
 export function createKit() {
   const batches = new Map();
@@ -63,7 +63,7 @@ export function createKit() {
     batches.forEach((b) => {
       const mesh = new THREE.InstancedMesh(b.geometry, createBrickMaterial(b.color), b.list.length);
       b.list.forEach((mx, i) => mesh.setMatrixAt(i, mx));
-      mesh.castShadow = true;
+      mesh.castShadow = b.geometry !== unitStud();   // stud shadows are invisible and cost a full pass
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       parent.add(mesh);

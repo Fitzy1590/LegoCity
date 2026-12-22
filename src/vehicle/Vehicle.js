@@ -45,13 +45,22 @@ export function createVehicle(scene, type = 'red') {
 
   function collide(colliders) {
     state.crashed = 0;
-    for (const c of colliders) {
+    for (let i = colliders.length - 1; i >= 0; i--) {
+      const c = colliders[i];
       if (state.y >= c.top) continue;
       const nx = Math.max(c.minX, Math.min(state.x, c.maxX));
       const nz = Math.max(c.minZ, Math.min(state.z, c.maxZ));
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
       if (d2 >= RADIUS * RADIUS) continue;
+      if (!c.wall && world.smash) {
+        // Everything but the city wall breaks, so the car never gets stuck.
+        world.smash(c, state);
+        colliders.splice(i, 1);
+        state.crashed = Math.max(state.crashed, Math.abs(state.speed));
+        state.speed *= 0.85;
+        continue;
+      }
       if (d2 > 1e-6) {
         const d = Math.sqrt(d2);
         const push = RADIUS - d;
@@ -113,7 +122,7 @@ export function createVehicle(scene, type = 'red') {
 
   let world = null;
 
-  // input: { left, right, go, back, boost, horn } booleans. world: { colliders, groundAt, slopeAt, loop, ring }.
+  // input: { left, right, go, back, boost, horn } booleans. world: { colliders, groundAt, loop, ring }.
   function update(dt, input, w) {
     world = w;
     state.loopEntered = false;
@@ -177,8 +186,9 @@ export function createVehicle(scene, type = 'red') {
       state.vy = state.launchVy;
       state.airtime = 0;
     } else {
+      // Launch speed is the real climb rate, so ramps work from either side.
+      state.launchVy = Math.min((g - state.y) / dt, Math.abs(state.speed) * 0.5);
       state.y = g;
-      state.launchVy = state.speed * w.slopeAt(state.x, state.z);
     }
 
     group.position.set(state.x, state.y, state.z);

@@ -108,8 +108,8 @@ const MODELS = { red: sports, monster, police, fire, digger, garbage };
 const LDRAW = {
   // The sports set is black; the hero car is painted red.
   red: ['sports', 0, { 0: 0xc91a09, 2: 0xc91a09 }],
-  police: ['police', 0], fire: ['fire', 0], digger: ['digger', 0],
-  garbage: ['garbage', 0], dozer: ['dozer', 0], mixer: ['mixer', 0], snowplough: ['snowplough', 0],
+  police: ['police', -Math.PI / 2], fire: ['fire', Math.PI / 2], digger: ['digger', 0],
+  garbage: ['garbage', -Math.PI / 2], dozer: ['dozer', 0], snowplough: ['snowplough', 0],
   logger: ['logger', 0], flatbed: ['flatbed', 0],
 };
 

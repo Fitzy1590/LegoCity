@@ -1,6 +1,6 @@
 // Touch buttons and keyboard map to one shared input state.
 // createInput(target) returns { state, on(event, fn), dispose() }.
-// state: { left, right, go, horn } booleans.
+// state: { left, right, go, back, horn, boost } booleans.
 
 const KEY_MAP = {
   KeyA: 'left', ArrowLeft: 'left',
@@ -11,7 +11,7 @@ const KEY_MAP = {
   ShiftLeft: 'boost', ShiftRight: 'boost',
 };
 
-const BUTTONS = ['go', 'left', 'right', 'horn', 'boost'];
+const BUTTONS = ['go', 'back', 'left', 'right', 'horn', 'boost'];
 
 export function createInput(target = document) {
   const state = { left: false, right: false, go: false, back: false, horn: false, boost: false };
@@ -39,6 +39,9 @@ export function createInput(target = document) {
   const keyUp = (e) => onKey(e, false);
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
+
+  // Android long-press menus cancel a held button, so there are none.
+  window.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Touch and mouse buttons: elements with data-action="go|left|right|horn".
   const pressHandlers = [];

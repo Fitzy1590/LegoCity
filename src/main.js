@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
+import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
 import { showComic } from './fx/ComicText.js';
@@ -18,6 +19,7 @@ const input = createInput(document);
 const world = createWorld(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
+world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 
 // Garage turntable: a grey disc under the car, shown only while the garage is open.
@@ -87,13 +89,14 @@ function loop(now) {
   } else {
     s = car.update(dt, input.state, world);
   }
-  burst.update(dt);
+  burst.update(dt, inGarage ? null : car.state);
   stunts.update(now / 1000);
 
   if (s.crashed > CRASH_SPEED) {
     burst.spawn(s.x, s.y + 6, s.z, s.crashed);
     showComic('crash');
-    bulletUntil = now + BULLET_MS;
+    // Slow motion at most every 8 s, or ploughing through a street would crawl.
+    if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
   }
   if (s.landedAir > AIR_TIME) showComic('air');
   // Crossing the finish line: confetti burst and a WIN popup.

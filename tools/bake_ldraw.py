@@ -15,7 +15,7 @@ MODELS = {
     'sports': ('75892', '75892 - car.ldr', []), 'police': ('7236', None, []),
     'fire': ('4208', '4208 - car.ldr', []), 'garbage': ('4432', None, ['container complete']),
     'digger': ('7248', '7248 - digger.ldr', []), 'dozer': ('7685', '7685 - dozer.ldr', []),
-    'mixer': ('5610', '5610 - mixer.ldr', []), 'flatbed': ('60017', '60017 - flatbed.ldr', []),
+    'flatbed': ('60017', '60017 - flatbed.ldr', []),
     'snowplough': ('60083', '60083 - truck.ldr', []), 'logger': ('60059', '60059 - truck.ldr', []),
 }
 # Underside studs and tubes are never seen from outside; studs are replaced by a light 8-sided one.

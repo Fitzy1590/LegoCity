@@ -3,6 +3,7 @@ import { createStudTexture } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
+import { buildDistrict, jumpGround } from './District.js';
 
 // LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
 // furniture, parked cars, a yellow ramp, a loop-de-loop, and a bridge over the pond.
@@ -148,7 +149,7 @@ function finishLine(kit, x, z) {
 export function createWorld(scene) {
   const colliders = [];
   const solid = (x, z, w, d, top) =>
-    colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top });
+    colliders[colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top }) - 1];
 
   const ground = (color, x, z, w, d, y, h = 1) => {
     const tex = createStudTexture(color);
@@ -160,7 +161,8 @@ export function createWorld(scene) {
     m.receiveShadow = true;
     scene.add(m);
   };
-  ground(0xb9bdc0, 0, 0, 260, 260, 0);
+  buildDistrict(scene, { building, tree, lamp, ground, solid });
+  ground(0xb9bdc0, 0, 0, 224, 224, 0);
   // Grass verges and the green park by the start.
   [[-37, 36, 6, 30], [37, -36, 6, 30], [0, -112, 200, 16], [0, 112, 200, 16]]
     .forEach(([x, z, w, d]) => ground(0x3f9b3f, x, z, w, d, 0.15));
@@ -197,12 +199,13 @@ export function createWorld(scene) {
   BUILDINGS.forEach((b, i) => {
     const [x, z, w, d, storeys] = b;
     const name = sets[i];
-    solid(x, z, w, d, name ? 34 : storeys * 7 + 2);
+    const c = solid(x, z, w, d, name ? 34 : storeys * 7 + 2);
     if (!name) return building(kit, b);
     const own = createKit(), g = new THREE.Group();
     building(own, b);
     own.build(g);
     scene.add(g);
+    c.obj = g;
     loadModel(name, w, d, z > 0 ? Math.PI : 0).then((mesh) => {
       g.clear();
       mesh.position.set(x, 0.3, z);
@@ -214,10 +217,10 @@ export function createWorld(scene) {
     [20, -110], [70, -110], [-70, 110], [20, 110], [70, 110], [110, -30], [110, 30], [-110, 0]]
     .forEach(([x, z]) => { tree(kit, x, z); solid(x, z, 3, 3, 10); });
   [[-10, -10], [10, -10], [-10, 10], [10, 10], [-10, 50], [10, -50], [-50, 10], [50, -10], [-70, 70], [70, -70], [50, 50], [-50, -50]]
-    .forEach(([x, z]) => lamp(kit, x, z));
+    .forEach(([x, z]) => { lamp(kit, x, z); solid(x, z, 2, 2, 10); });
   [[-11, 16, 'red'], [11, 34, 'green'], [-11, -36, 'orange'], [36, 10, 'blue'], [-34, 10, 'red'], [-70, 14, 'lime'],
     [70, -46, 'orange'], [14, -11, 'purple'], [-44, 46, 'red'], [44, 46, 'white']]
-    .forEach(([x, z, c]) => minifig(kit, x, z, c));
+    .forEach(([x, z, c]) => { minifig(kit, x, z, c); solid(x, z, 2, 2, 6); });
 
   // Ramp: studded yellow wedge with blue sides.
   const steps = 16, len = (RAMP.maxZ - RAMP.minZ) / steps, w = RAMP.maxX - RAMP.minX;
@@ -259,8 +262,8 @@ export function createWorld(scene) {
   kit.build(scene);
 
   // Parked cars: solid, so driving into one bursts bricks.
-  [['garbage', undefined, -30, -4.5, 90], ['fire', undefined, 30, 4.5, -90], ['mixer', undefined, -60, 30, 0],
-    ['police', undefined, 60, -30, 180], ['monster', 'red', 22, 60, 90], ['flatbed', undefined, -28, 60, 90], ['dozer', undefined, 4.5, -36, 0]]
+  [['garbage', undefined, -30, -4.5, 90], ['fire', undefined, 30, 4.5, -90], ['logger', undefined, -60, 30, 0],
+    ['police', undefined, 60, -30, 180], ['monster', 'red', 22, 71, 90], ['flatbed', undefined, -28, 49, 90], ['dozer', undefined, 4.5, -36, 0]]
     .forEach(([type, color, x, z, deg]) => {
       const g = new THREE.Group();
       buildModel(g, type, color);
@@ -268,10 +271,12 @@ export function createWorld(scene) {
       g.rotation.y = (deg * Math.PI) / 180;
       scene.add(g);
       const side = Math.abs(deg) === 90;
-      solid(x, z, side ? 15 : 9, side ? 9 : 15, 7);
+      solid(x, z, side ? 15 : 9, side ? 9 : 15, 7).obj = g;
     });
 
   function groundAt(x, z) {
+    const jump = jumpGround(x, z);
+    if (jump) return jump.y;
     if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return (z - RAMP.minZ) * RAMP_SLOPE;
     if (Math.abs(z - BRIDGE.z) <= BRIDGE.halfW) {
       if (x >= BRIDGE.x0 && x < BRIDGE.x1) return (x - BRIDGE.x0) * BRIDGE_UP;
@@ -281,14 +286,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  function slopeAt(x, z) {
-    if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return RAMP_SLOPE;
-    if (Math.abs(z - BRIDGE.z) <= BRIDGE.halfW) {
-      if (x >= BRIDGE.x0 && x < BRIDGE.x1) return BRIDGE_UP;
-      if (x > BRIDGE.x2 && x <= BRIDGE.x3) return -BRIDGE_UP;
-    }
-    return 0;
-  }
-
-  return { colliders, groundAt, slopeAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 } };
+  return { colliders, groundAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 } };
 }
