@@ -63,6 +63,9 @@
     #side button { width: 52px; height: 52px; }
     #snap { font-size: 11px; }
     #music.off { opacity: .55; text-decoration: line-through; }
+    #rain.off { opacity: .55; }
+    #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
+    #rain-tint[hidden] { display: none; }
     #book { color: #b98900; } #book.new { background: #F2CD37; color: #1B1D22; }
     .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.94); color: #fff; }
     .sheet[hidden] { display: none; }
@@ -81,6 +84,7 @@
 </head>
 <body>
   <canvas id="scene" aria-label="LEGO City scene"></canvas>
+  <div id="rain-tint" hidden></div>
   <button class="btn" id="replay" aria-label="Slow motion replay" hidden>&#9654; REPLAY</button>
   <div id="hud-top">
     <button class="btn small" id="menu" aria-label="Garage" title="Garage">&#9776;</button>
@@ -89,6 +93,7 @@
   </div>
   <div id="side">
     <button class="btn small" id="music" aria-label="Music">&#9835;</button>
+    <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
     <button class="btn small" id="snap" aria-label="Take a photo">PHOTO</button>
     <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
   </div>
