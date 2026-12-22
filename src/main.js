@@ -150,7 +150,7 @@ const weapons = createWeapons(scene, {
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
-const heroes = createHeroes(scene, walker);
+const heroes = createHeroes(scene, walker, burst);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
