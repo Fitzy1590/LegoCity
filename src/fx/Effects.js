@@ -1,3 +1,5 @@
+import { districtAt } from '../world/Layout.js';
+import { hill } from '../world/Mountains.js';
 import { BOATS } from '../vehicle/Boats.js';
 import { boom } from './Engine.js';
 import * as THREE from 'three';
@@ -140,7 +142,9 @@ export function createEffects(scene) {
       glow.position.set(car.x + Math.cos(car.heading) * side, car.y + 0.5, car.z - Math.sin(car.heading) * side);
       glow.rotation.y = car.heading;
     });
-    lamp.intensity = night ? 90 : 0;
+    const white = night && (districtAt(car.x, car.z) === 'snow' || hill(car.x, car.z)?.snow);   // snow throws the light back
+    lamp.intensity = night ? (white ? 22 : 90) : 0;
+    neon.forEach(({ glow }) => { glow.material.opacity = white ? 0.35 : 1; });
     lamp.position.set(car.x, car.y + 34, car.z);
     lamp.target.position.set(car.x + Math.sin(car.heading) * 8, car.y, car.z + Math.cos(car.heading) * 8);
     trail += dt;

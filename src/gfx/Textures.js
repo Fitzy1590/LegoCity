@@ -77,6 +77,8 @@ function noiseTexture(size = 128) {
   return noise;
 }
 
+export const groundNoise = () => noiseTexture();
+
 // Patchiness laid over a ground material by world position, so grass, sand, snow and tarmac are not
 // one flat colour and the stud tiles stop looking stamped out. patch = broad shading, grain = speckle.
 export function groundDetail(material, patch = 0.42, grain = 0.18) {
