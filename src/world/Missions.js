@@ -4,21 +4,22 @@ import { createColorMaterial } from '../gfx/LegoMaterials.js';
 import { MODELS } from '../vehicle/Models.js';
 import { note } from '../fx/Sound.js';
 
-// Play missions, the follow-me arrows that lead to them, and the smash boards.
-// Nothing can be failed and nothing is timed. Places are picked from world.lanes (closed loops of
+// Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
+// nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
 // [x, z] road centres), so this works on any map.
 
 const BOARDS = 20;
-// [menu name, spoken instruction]; each has a picture in assets/missions/
+const GATES = 5;   // boards to smash in the boards mission
+// name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
-  fire: ['FIRE', 'Fire! Follow the arrows.'],
-  police: ['POLICE', 'Catch the robber!'],
-  delivery: ['PARCELS', 'Deliver the parcels.'],
-  taxi: ['TAXI', 'Someone needs a ride.'],
-  pigs: ['PIGS', 'The pigs got out! Find them.'],
-  build: ['BUILD', 'Take the bricks to the building site.'],
-  boards: ['BOARDS', 'Smash the purple boards!'],
-  race: ['RACE', 'Ready for a race?'],
+  fire: ['FIRE', 'Fire! Follow the arrow.', 60, 'PUT OUT THE FIRE'],
+  police: ['POLICE', 'Catch the robber!', 75, 'CATCH THE ROBBER'],
+  delivery: ['PARCELS', 'Deliver the parcels.', 100, 'DELIVER PARCELS'],
+  taxi: ['TAXI', 'Someone needs a ride.', 90, 'PICK UP THE RIDER'],
+  pigs: ['PIGS', 'The pigs got out! Find them.', 100, 'FIND THE PIGS'],
+  build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
+  boards: ['BOARDS', 'Smash the purple boards!', 90, 'SMASH BOARDS'],
+  race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
 // Points every 20 units along every road.
@@ -34,7 +35,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -86,20 +87,45 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
     return g;
   }
 
-  // ---- follow-me arrows and the beacon over the target ----
-  const chevron = new THREE.ConeGeometry(2.4, 4, 3).rotateX(Math.PI / 2).scale(1, 0.25, 1);
-  const green = new THREE.MeshBasicMaterial({ color: 0x39ff88 });
-  const arrows = [0, 1, 2, 3].map(() => {
+  // ---- markers: arrows on the road, a beacon on the target and a pointer at the screen edge ----
+  const chevron = new THREE.ConeGeometry(3.4, 5.5, 3).rotateX(Math.PI / 2).scale(1, 0.25, 1);
+  const green = new THREE.MeshBasicMaterial({ color: 0x39ff88, depthTest: false, transparent: true, opacity: 0.9 });
+  const arrows = [0, 1, 2].map(() => {
     const m = new THREE.Mesh(chevron, green);
     m.visible = false;
+    m.renderOrder = 9;   // seen even behind buildings
     scene.add(m);
     return m;
   });
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 90, 16, 1, true).translate(0, 45, 0),
-    new THREE.MeshBasicMaterial({ color: 0x39ff88, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: 0x39ff88, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
   beacon.visible = false;
   scene.add(beacon);
   let target = null;
+  const pointer = document.getElementById('pointer');
+  const seen = new THREE.Vector3();
+
+  // The pointer sits over the target when it is in view, else on the edge of the screen towards it.
+  function point(s) {
+    pointer.hidden = !target;
+    if (!target) return;
+    const w = innerWidth, h = innerHeight, tall = h >= w;
+    const x0 = tall ? 34 : 150, x1 = tall ? w - 100 : w - 270, y0 = tall ? 260 : 130, y1 = tall ? h - 300 : h - 150;
+    seen.set(target.x, 8, target.z).applyMatrix4(camera.matrixWorldInverse);
+    const behind = seen.z > -1;
+    seen.applyMatrix4(camera.projectionMatrix);
+    let x = ((seen.x + 1) / 2) * w, y = ((1 - seen.y) / 2) * h, angle = Math.PI;
+    if (behind || x < x0 || x > x1 || y < y0 || y > y1) {
+      // Which way to steer, measured from the way the car faces (up = straight on).
+      angle = s.heading - Math.atan2(target.x - s.x, target.z - s.z);
+      const dx = Math.sin(angle), dy = -Math.cos(angle);
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const reach = Math.min((x1 - x0) / 2 / Math.abs(dx || 1e-6), (y1 - y0) / 2 / Math.abs(dy || 1e-6));
+      x = cx + dx * reach;
+      y = cy + dy * reach;
+    }
+    pointer.style.transform = `translate(${x - 28}px, ${y - 28}px) rotate(${angle}rad)`;
+  }
 
   function guide(s, t) {
     beacon.visible = !!target;
@@ -107,41 +133,71 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
     if (target) beacon.position.set(target.x, 0, target.z);
     const a = target ? Math.atan2(target.x - s.x, target.z - s.z) : 0;
     arrows.forEach((m, i) => {
-      const d = 13 + ((i * 7 + t * 14) % 28);
+      const d = 13 + ((i * 9 + t * 14) % 27);
       m.visible = !!target && d < away - 4;
       m.position.set(s.x + Math.sin(a) * d, s.y + 1.2, s.z + Math.cos(a) * d);
       m.rotation.y = a;
     });
+    point(s);
   }
 
-  // ---- banner ----
-  // A picture of the mission, with a dot for each step. No words.
-  const banner = document.getElementById('mission');
-  const label = document.getElementById('mission-text');
+  // ---- the objective card (top left) and the stars at the end ----
+  const card = document.getElementById('mission');
+  const goal = document.getElementById('mission-goal');
+  const tally = document.getElementById('mission-count');
+  const bar = document.getElementById('mission-bar');
+  const secs = document.getElementById('mission-secs');
+  const result = document.getElementById('result');
+  const pictureOf = (id) => `assets/missions/${id}.jpg`;
   let icon = '';   // the running mission's id
-  const picture = (id, name) => Object.assign(new Image(), { src: `assets/missions/${id}.jpg`, alt: name });
-  const show = (done = 0, of = 0) => { label.replaceChildren(picture(icon, LIST[icon][0]), '●'.repeat(done) + '○'.repeat(of - done)); banner.hidden = false; };
+  let got = 0, of = 1, left = 0, limit = 1;
+  // One dot for each step: full = done, empty = still to do.
+  const show = (done = 0, total = 1) => {
+    got = done;
+    of = total;
+    tally.textContent = '●'.repeat(done) + '○'.repeat(total - done);
+  };
+  function tick(dt) {
+    left = Math.max(0, left - dt);
+    bar.style.width = `${(left / limit) * 100}%`;
+    bar.style.background = left < limit * 0.25 ? '#F59E0B' : '#10B981';
+    secs.textContent = Math.ceil(left);
+  }
+  function finish(stars) {
+    card.hidden = true;
+    target = null;
+    document.getElementById('result-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    document.getElementById('result-pic').src = pictureOf(icon);
+    result.hidden = false;
+    linger = 15;   // then back to free driving by itself
+  }
 
   const ding = () => [659, 880].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
 
   // ---- the missions: each start() returns an update(dt, s) ----
-  let run = null, ending = 0, clock = 0;
+  let run = null, clock = 0, over = false, holding = false, linger = 0;
 
   function stop() {
     props.forEach((g) => scene.remove(g));
     props = [];
     target = null;
     run = null;
-    ending = 0;
-    banner.hidden = true;
+    over = holding = false;
+    card.hidden = result.hidden = true;
   }
   function done(id, words) {
-    target = null;
+    over = true;
     speak(words);
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.16, 'triangle', 0.13));
     award(id);
-    run = () => {};
-    ending = 5;
+    show(of, of);
+    finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1);
+  }
+  function timeUp() {
+    over = true;
+    speak('Good try! Play again?');
+    [523, 659, 784].forEach((f, i) => note(f, i * 0.14, 0.18, 'triangle', 0.12));
+    finish(got > 0 ? 2 : 1);
   }
   const near = (s, p, r = 11) => s.y < 12 && Math.hypot(p.x - s.x, p.z - s.z) < r;
 
@@ -233,6 +289,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
       const rider = group(at.x, at.z);
       figure(rider, 0xe4509a);
       target = pick;
+      show(0, 2);
       let dest = null;
       return (dt, car) => {
         if (!dest) {
@@ -240,6 +297,8 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
           if (!near(car, pick)) return;
           rider.visible = false;
           dest = spot(car, 110, 200);
+          goal.textContent = 'DRIVE THEM HERE';
+          show(1, 2);
           target = dest;
           ding();
           speak('Now follow the arrows.');
@@ -298,6 +357,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
       for (let i = 0; i < 12; i++) box(pile, [0xc91a09, 0x0055bf, 0xf2cd37][i % 3], (i % 3) * 3 - 3, Math.floor(i / 6) * 1.6, (Math.floor(i / 3) % 2) * 3, 2.8, 1.5, 2.8);
       let floor = 0, loaded = false, yard;
       const fetch = (from) => {
+        goal.textContent = 'FETCH BRICKS';
         yard = spot(from, 50, 110);
         const p = beside(yard, 9);
         pile.position.set(p.x, 0, p.z);
@@ -316,6 +376,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
           pile.visible = false;
           target = site;
           ding();
+          goal.textContent = 'TAKE THEM BACK';
           if (!floor) speak('Now take them back.');
         } else if (loaded && near(car, site, 18)) {
           const y = 0.6 + floor * 4;
@@ -334,12 +395,25 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
       };
     },
     boards(s) {
-      show();
-      label.append(String(smashed.size));
-      return () => {
-        const left = boards.filter((b) => b.g.visible);
-        const d = (b) => Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z);
-        target = left.length ? left.reduce((a, b) => (d(b) < d(a) ? b : a)).g.position : null;
+      const set = [];
+      let from = s;
+      for (let i = 0; i < GATES; i++) {
+        const p = spot(from, 45, 80, (q) => set.every((o) => Math.hypot(q.x - o.position.x, q.z - o.position.z) > 35));
+        set.push(boardAt(p));
+        from = p;
+      }
+      let count = 0;
+      show(0, GATES);
+      return (dt, car) => {
+        for (const g of set) {
+          if (!g.visible || !hit(car, g)) continue;
+          g.visible = false;
+          shatter(car, g.position);
+          show(++count, GATES);
+        }
+        const next = set.find((g) => g.visible);
+        target = next ? next.position : null;
+        if (!next) done('boards', 'All smashed.');
       };
     },
     race(s) {
@@ -364,7 +438,8 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
       target = end;
       let t = -3.5, beeps = 3;
       return (dt, car) => {
-        if (t < 0) {
+        holding = t < 0;
+        if (holding) {
           car.speed = 0;
           if (beeps && t > -beeps) {
             speak(['one', 'two', 'three'][beeps - 1]);
@@ -389,26 +464,31 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
   let smashed;
   try { smashed = new Set(JSON.parse(localStorage.getItem('legocity.boards')) || []); } catch { smashed = new Set(); }
   const purple = 0x8a3fc0;
-  const home = roads().filter((p) => { const d = Math.hypot(p.x, p.z); return d > 50 && d < 420; });
-  const boards = Array.from({ length: BOARDS }, (_, i) => {
-    const p = home[Math.floor(((i + 0.5) / BOARDS) * home.length)];
-    const g = group(p.x, p.z, Math.atan2(p.ux, p.uz), 1, true);
+  function boardAt(p, keep) {
+    const g = group(p.x, p.z, Math.atan2(p.ux, p.uz), 1, keep);
     [-3.6, 3.6].forEach((x) => box(g, 0x9aa0a6, x, 0, 0, 0.6, 3, 0.6));
     box(g, purple, 0, 2.4, 0, 9, 4.4, 0.8);
     box(g, 0xf2cd37, 0, 3.6, 0, 2.2, 2, 1);
+    return g;
+  }
+  const hit = (s, g) => s.y <= 9 && Math.abs(g.position.x - s.x) <= 7 && Math.abs(g.position.z - s.z) <= 7;
+  function shatter(s, p) {
+    burst.shatter(Array.from({ length: 16 }, (_, n) => ({ x: p.x + (n % 4) * 2 - 3, y: 3 + Math.floor(n / 4), z: p.z, w: 1.6, h: 1, d: 1, color: n % 3 ? purple : 0xf2cd37 })),
+      Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
+    ding();
+  }
+  const home = roads().filter((p) => { const d = Math.hypot(p.x, p.z); return d > 50 && d < 420; });
+  const boards = Array.from({ length: BOARDS }, (_, i) => {
+    const g = boardAt(home[Math.floor(((i + 0.5) / BOARDS) * home.length)], true);
     g.visible = !smashed.has(i);
     return { g, i };
   });
   function hitBoards(s) {
     for (const b of boards) {
-      const p = b.g.position;
-      if (!b.g.visible || s.y > 9 || Math.abs(p.x - s.x) > 7 || Math.abs(p.z - s.z) > 7) continue;
+      if (!b.g.visible || !hit(s, b.g)) continue;
       b.g.visible = false;
       smashed.add(b.i);
-      burst.shatter(Array.from({ length: 16 }, (_, n) => ({ x: p.x + (n % 4) * 2 - 3, y: 3 + Math.floor(n / 4), z: p.z, w: 1.6, h: 1, d: 1, color: n % 3 ? purple : 0xf2cd37 })),
-        Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
-      ding();
-      if (run && icon === 'boards') label.lastChild.textContent = String(smashed.size);
+      shatter(s, b.g.position);
       if (smashed.size >= 5) award('boards');
       if (smashed.size === BOARDS) {   // all found: put them back for another go
         smashed.clear();
@@ -420,9 +500,15 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
 
   function start(id, s) {
     stop();
-    const [, words] = LIST[id];
+    const [, words, seconds, what] = LIST[id];
     icon = id;
+    left = limit = seconds;
+    holding = id === 'race';
+    goal.textContent = what;
+    document.getElementById('mission-pic').src = pictureOf(id);
     show();
+    tick(0);
+    card.hidden = false;
     speak(words);
     run = START[id](s);
   }
@@ -434,18 +520,26 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
   document.getElementById('play-list').replaceChildren(...Object.entries(LIST).map(([id, [name]]) => {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.append(picture(id, ''));
+    b.append(Object.assign(new Image(), { src: pictureOf(id), alt: '' }));
     b.setAttribute('aria-label', name);
     b.addEventListener('click', () => { sheet.hidden = true; if (player) start(id, player); });
     return b;
   }));
   document.getElementById('mission-stop').addEventListener('click', stop);
+  document.getElementById('result-ok').addEventListener('click', stop);
+  document.getElementById('result-again').addEventListener('click', () => { if (player) start(icon, player); });
 
   function update(dt, s) {
     player = s;
     clock += dt;
-    if (run) run(dt, s);
-    if (ending && (ending -= dt) <= 0) stop();
+    if (run && !over) {
+      run(dt, s);
+      if (!over && !holding) {
+        tick(dt);
+        if (!left) timeUp();
+      }
+    }
+    if (over && (linger -= dt) <= 0) stop();
     hitBoards(s);
     guide(s, clock);
   }

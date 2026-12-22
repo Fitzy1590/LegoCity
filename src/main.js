@@ -189,7 +189,7 @@ const weather = createWeather(scene, world, burst, document.getElementById('rain
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
-const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo });
 
 let last = performance.now();
 function loop(now) {
