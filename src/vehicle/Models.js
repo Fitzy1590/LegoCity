@@ -1,3 +1,6 @@
+import { MACHINES } from './Machines.js';
+import { rescue, lunar, stealth } from './Rescue.js';
+import { FUN } from './Fun.js';
 import { b737, b747, a380, orion } from './Jets.js';
 import { bus, bendybus } from './Bus.js';
 import { bouncy } from './Bouncy.js';
@@ -114,7 +117,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
+export const MODELS = { ...MACHINES, rescue, lunar, stealth, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {

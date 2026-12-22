@@ -18,13 +18,14 @@ export function createWalker(scene) {
   };
   let legs = [], stride = 0, wearing = '';
 
-  function dress(who) {
+  // `draw` builds a hero (vehicle/Heroes.js); without it, `who` names a garage driver.
+  function dress(who, draw) {
     if (who === wearing) return;
     wearing = who;
     group.clear();
     const kit = createKit();
     kit.noLegs = true;
-    (DRIVERS[who] || PLAIN)(kit);
+    (draw || DRIVERS[who] || PLAIN)(kit);
     kit.build(group);
     // Legs are separate so they can swing from the hip. R2-D2 has none and just waddles.
     legs = !kit.legColor ? [] : [-0.55, 0.55].map((x) => {
@@ -35,6 +36,36 @@ export function createWalker(scene) {
       group.add(leg);
       return leg;
     });
+    xray();
+  }
+
+  // Wherever something stands in front of the figure, a copy shows through it, so it is never lost.
+  // The copy draws after the city and before the figure, only where the city is nearer the camera.
+  function xray() {
+    const meshes = [];
+    group.traverse((o) => { if (o.isInstancedMesh) meshes.push(o); });
+    for (const m of meshes) {
+      const ghost = new THREE.InstancedMesh(m.geometry, new THREE.MeshBasicMaterial({ color: m.material.color, depthFunc: THREE.GreaterDepth, depthWrite: false }), m.count);
+      ghost.instanceMatrix = m.instanceMatrix;
+      ghost.instanceColor = m.instanceColor;
+      ghost.frustumCulled = false;
+      ghost.renderOrder = 1;
+      m.renderOrder = 2;
+      m.parent.add(ghost);
+    }
+  }
+
+  // The first clear spot beside, behind or ahead of the vehicle.
+  function clearSpot(s, world) {
+    const side = [Math.cos(s.heading), -Math.sin(s.heading)], ahead = [Math.sin(s.heading), Math.cos(s.heading)];
+    for (const far of [8, 12, 17, 24]) {
+      for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+        const x = s.x + (side[0] * a + ahead[0] * b) * far, z = s.z + (side[1] * a + ahead[1] * b) * far;
+        const hit = world.colliders.some((c) => c.top > 1 && x > c.minX - RADIUS - 1 && x < c.maxX + RADIUS + 1 && z > c.minZ - RADIUS - 1 && z < c.maxZ + RADIUS + 1);
+        if (!hit && !world.isWater?.(x, z)) return { x, z };
+      }
+    }
+    return { x: s.x, z: s.z };
   }
 
   function start(x, y, z, heading) {
@@ -101,5 +132,5 @@ export function createWalker(scene) {
     return state;
   }
 
-  return { group, state, dress, start, jump, update };
+  return { group, state, dress, start, jump, update, clearSpot };
 }

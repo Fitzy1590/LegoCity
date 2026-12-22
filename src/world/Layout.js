@@ -18,6 +18,10 @@ const whole = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
 
 export const AIRPORT = { x: whole(-1, 1) * SITE, z: (random() < 0.5 ? -1 : 1) * whole(1, 2) * SITE };
 
+// The flight mode's far airport: beyond the jump squares, on the other side of the start. From
+// hash(), not random(), so a saved seed keeps the rest of its map.
+export const AIRPORT2 = { x: (Math.floor(hash(3, 5) * 5) - 2) * SITE, z: -Math.sign(AIRPORT.z) * 4 * SITE };
+
 const cells = [];
 for (let i = -3; i <= 3; i++)
   for (let j = -3; j <= 3; j++) {
@@ -58,7 +62,7 @@ export function townNear(x, z) {
 }
 
 export function districtAt(x, z) {
-  if (Math.abs(z - AIRPORT.z) < 215 && Math.abs(x - AIRPORT.x) < 545) return 'airport';
+  if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
   const city = Math.hypot(x - CITY.x, z - CITY.z);

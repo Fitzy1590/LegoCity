@@ -6,6 +6,10 @@ import { note } from '../fx/Sound.js';
 import { SPRINGS } from './Party.js';
 import { showEnd } from '../fx/EndScreen.js';
 import { startFire } from './modes/FireEngineMode.js';
+import { startGarbage } from './modes/GarbageTruckMode.js';
+import { startPolice } from './modes/PoliceChaseMode.js';
+import { startPizza } from './modes/PizzaMode.js';
+import { startDemolition } from './modes/DemolitionMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -16,12 +20,14 @@ const GATES = 5;   // boards to smash in the boards mission
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
   fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
-  police: ['POLICE', 'Catch the robber!', 90, 'CATCH THE ROBBER'],
-  delivery: ['PARCELS', 'Deliver the parcels.', 130, 'DELIVER PARCELS'],
+  police: ['POLICE', 'Catch the robber! Bump the black car.', 120, 'CATCH THE ROBBER'],
+  garbage: ['RUBBISH', 'Pick up the bricks with your rubbish truck.', 240, 'PICK UP BRICKS'],
+  delivery: ['PIZZA', 'Pizza time! Follow the arrow and toss the pizza.', 90, 'DELIVER PIZZAS'],
   taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
   pigs: ['PIGS', 'The pigs got out! Find them.', 130, 'FIND THE PIGS'],
   build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
   boards: ['BOARDS', 'Smash the purple boards!', 150, 'SMASH BOARDS'],
+  demolish: ['DEMOLITION', 'Swing the wrecking ball and knock the towers down!', 150, 'SMASH THE TOWERS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -38,7 +44,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave, claim, release }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -114,7 +120,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     if (!target) return;
     const w = innerWidth, h = innerHeight, tall = h >= w;
     const x0 = tall ? 34 : 150, x1 = tall ? w - 100 : w - 270, y0 = tall ? 260 : 130, y1 = tall ? h - 300 : h - 150;
-    seen.set(target.x, 8, target.z).applyMatrix4(camera.matrixWorldInverse);
+    seen.set(target.x, target.y ?? 8, target.z).applyMatrix4(camera.matrixWorldInverse);
     const behind = seen.z > -1;
     seen.applyMatrix4(camera.projectionMatrix);
     let x = ((seen.x + 1) / 2) * w, y = ((1 - seen.y) / 2) * h, angle = Math.PI;
@@ -191,6 +197,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     card.hidden = true;
     gauge(null);
     lit(false);
+    release();
     giveBack?.();
     giveBack = null;
   }
@@ -224,73 +231,28 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const action = document.querySelector('[data-action="action"]');
   const lit = (on) => action.classList.toggle('hint', on);
 
-  // Modes that need a vehicle put the player in it, on the nearest road, and give theirs back after.
+  // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
+  // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger' };
   let giveBack = null;
-  function ride_(type, s) {
-    const at = world.roadPoint(s.x, s.z);
+  function mount(type, s) {
     giveBack = ride(type);
-    jumpTo(at, type);
-    return s;
+    jumpTo(world.roadPoint(s.x, s.z), type || 'road');
   }
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
+    claim,
     target: (t) => { target = t; },
     goal: (text) => { goal.textContent = text; },
   };
 
   const START = {
-    fire: (s) => startFire(ctx, ride_('fire', s)),
-    police(s) {
-      const first = spot(s, 45, 70);
-      const robber = vehicle('red', 'black', first.x, first.z, Math.atan2(first.ux, first.uz));
-      figure(robber, 0x1b1d22, 0, -4);
-      // Follow the loop the robber started on.
-      const loop = world.lanes.find((l) => l.some(([x, z], i) => {
-        const [nx, nz] = l[(i + 1) % l.length];
-        return Math.abs(Math.hypot(first.x - x, first.z - z) + Math.hypot(nx - first.x, nz - first.z) - Math.hypot(nx - x, nz - z)) < 0.1;
-      })) || world.lanes[0];
-      let next = 0, best = Infinity;
-      loop.forEach(([x, z], i) => {
-        const d = Math.hypot(x - first.x, z - first.z);
-        if ((x - first.x) * first.ux + (z - first.z) * first.uz > 1 && d < best) { best = d; next = i; }
-      });
-      target = robber.position;
-      return (dt, car) => {
-        const [x, z] = loop[next], dx = x - robber.position.x, dz = z - robber.position.z, d = Math.hypot(dx, dz);
-        if (d < 2) next = (next + 1) % loop.length;
-        else {
-          robber.position.x += (dx / d) * 17 * dt;
-          robber.position.z += (dz / d) * 17 * dt;
-          robber.rotation.y = Math.atan2(dx, dz);
-        }
-        if (near(car, robber.position, 10)) {
-          car.speed *= 0.3;
-          done('police', 'You caught him.');
-        }
-      };
-    },
-    delivery(s) {
-      let left = 3, drop;
-      const next = (from) => {
-        drop = spot(from);
-        const at = beside(drop, 12);
-        figure(group(at.x, at.z), 0xfe8a18);
-        target = drop;
-        show(3 - left, 3);
-      };
-      next(s);
-      return (dt, car) => {
-        if (!near(car, drop)) return;
-        const at = beside(drop, 9);
-        const parcel = group(at.x, at.z);
-        box(parcel, 0xc98a40, 0, 0, 0, 4, 3, 4);
-        box(parcel, 0xc91a09, 0, 0, 0, 0.8, 3.1, 4.1);
-        ding();
-        if (--left === 0) return done('delivery', 'All delivered.');
-        next(car);
-      };
-    },
+    fire: (s) => startFire(ctx, s),
+    police: (s) => startPolice(ctx, s),
+    garbage: (s) => startGarbage(ctx, s),
+    delivery: (s) => startPizza(ctx, s),
+    demolish: (s) => startDemolition(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);
@@ -533,6 +495,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     tick(0);
     card.hidden = false;
     speak(words);
+    mount(NEEDS[id], s);
     run = START[id](s);
   }
 
@@ -541,20 +504,29 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
-  // The mode chooser. Other game modes join it with addMode().
+  // The mode chooser: the big modes first. Other game modes join them with addMode().
   const list = document.getElementById('play-list');
-  function tile(name, src, pick) {
+  function tile(name, src, pick, before = null) {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.append(Object.assign(new Image(), { src, alt: '' }));
+    b.append(Object.assign(new Image(), { src, alt: '' }), name);
     b.setAttribute('aria-label', name);
-    b.addEventListener('click', () => { sheet.hidden = true; if (player) pick(); });
-    list.append(b);
+    b.addEventListener('click', () => {
+      sheet.hidden = true;
+      if (!player) return;
+      leave();   // out of the garage
+      pick();
+    });
+    list.insertBefore(b, before);
+    return b;
   }
   list.replaceChildren();
-  Object.entries(LIST).forEach(([id, [name]]) => tile(name, pictureOf(id), () => start(id, player)));
+  const tiles = {};
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+    tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
+  }
   // A mode of your own: its name, a picture, and what to run when it is picked.
-  const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); });
+  const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); }, tiles.delivery);
   document.getElementById('mission-stop').addEventListener('click', stop);
 
   function update(dt, s) {
@@ -571,5 +543,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     guide(s, clock);
   }
 
-  return { update, start, open, stop, addMode };   // stop() is back to free roam
+  const aim = (t) => { target = t; };   // a mode outside this file borrows the arrows and pointer
+  return { update, start, open, stop, addMode, aim };   // stop() is back to free roam
 }

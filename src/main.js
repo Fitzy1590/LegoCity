@@ -42,12 +42,15 @@ import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
+import { createHeroes } from './vehicle/Heroes.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
+import { createFlight } from './world/Flight.js';
+import { createKart } from './world/KartRace.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -88,21 +91,32 @@ function bark() {
   const calls = { puppy: [380, 320], kitten: [900, 700], bunny: [1300, 1500], dino: [220, 160] }[kind];
   calls?.forEach((f, i) => note(f, 0.25 + i * 0.16, 0.12, 'sawtooth', 0.09, f * 0.7));
 }
+// A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
+const claimed = {};
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const mine = walking ? {} : claimed;
+  const text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
+  const second = !walking && ACTIONS[car.state.type]?.second;
+  document.querySelector('[data-action="missile"]').textContent = mine.missile?.text || (second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE');
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
   if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
+input.on('missile', (down) => {
+  if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
+  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+});
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
-  if (walking) walker.jump();
+  if (kart.active) kart.ability();
+  else if (walking) walker.jump();
+  else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
 let enemies = null;   // made once the sticker and gold counters exist
@@ -115,11 +129,14 @@ const weapons = createWeapons(scene, {
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
+const heroes = createHeroes(scene, walker);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
 const menuView = document.getElementById('to-view');
 function toggleView() {
+  replay.cancel();
+  if (!garageUI.hidden) setGarage(false);   // from the garage, go straight to the new view
   const first = views.toggle();
   viewButton.classList.toggle('lit', first);
   menuView.classList.toggle('lit', first);
@@ -129,22 +146,41 @@ viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
 function setWalking(on) {
   if (on) dogfight.stop();
+  if (on) flight.stop();
   if (on === walking) return;
+  if (on) kart.stop();
   replay.cancel();
   slowMo.stop();
   const s = car.state, w = walker.state;
   walking = on;
+  views.snap();   // the camera cuts straight to the new view, no glide
   if (on) {
-    // Step out beside the vehicle. It waits on the ground; a pilot floats down.
-    const x = s.x + Math.cos(s.heading) * 8, z = s.z - Math.sin(s.heading) * 8;
-    walker.dress(driver);
-    walker.start(x, s.y, z, s.heading);
-    car.place(s.x, s.z, s.heading);
-    s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    // In the air, on water, at sea or driving the train: get off at the nearest road. A boat stays afloat.
+    const sea = inOcean(s.x, s.z);
+    if (sea || s.loop || !car.group.visible || world.isWater?.(s.x, s.z) || s.y - world.groundAt(s.x, s.z) > 3) {
+      const from = sea ? ashore || { x: 0, z: 60 } : s;
+      const out = world.roadPoint(from.x, from.z) || { x: 0, z: 60, heading: 0 };
+      if (BOATS[s.type]) walker.ashore = out;
+      else car.place(out.x, out.z, out.heading);
+      car.group.visible = true;
+    }
+    const at = BOATS[s.type] && walker.ashore ? walker.ashore : s;
+    s.y = car.group.position.y = at === s ? world.groundAt(s.x, s.z) : s.y;
+    // Step out into clear space by the vehicle. It waits on the ground; a pilot floats down.
+    const { x, z } = walker.clearSpot(at, world);
+    walker.ashore = null;
+    heroes.dress(driver);
+    walker.start(x, world.groundAt(x, z), z, at.heading);
+    if (at === s) {
+      car.place(s.x, s.z, s.heading);
+      s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    }
+    world.city.warp(x, z);
   } else {
     walker.group.visible = false;
+    heroes.hide();
     // Too far to walk back: the vehicle comes to you.
-    if (Math.hypot(s.x - w.x, s.z - w.z) > 25) car.place(w.x, w.z, w.heading);
+    if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
   }
   walkButton.classList.toggle('lit', on);
@@ -152,6 +188,18 @@ function setWalking(on) {
   label();
 }
 walkButton.addEventListener('click', () => setWalking(false));
+// Heroes: chosen from the menu; the swing button is only there on foot.
+const heroSheet = document.getElementById('heroes');
+document.getElementById('to-heroes').addEventListener('click', () => { heroSheet.hidden = false; });
+document.getElementById('hero-go').addEventListener('click', () => {
+  heroSheet.hidden = true;
+  if (!garageUI.hidden) setGarage(false);
+  if (walking) heroes.dress(driver);
+  else setWalking(true);
+});
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
+addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
   setWalking(true);
@@ -166,6 +214,14 @@ const replay = createReplay(document.getElementById('replay'), car, camera, effe
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
+// Vehicle buttons show a small picture (made by tools/thumbs.js); the word stays if it is missing.
+garageUI.querySelectorAll('[data-car]').forEach((b) => {
+  const img = Object.assign(new Image(), { alt: '', loading: 'lazy', src: `./assets/thumbs/${b.dataset.car}.webp` });
+  img.onerror = () => { img.remove(); b.classList.remove('pic'); };
+  if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent);
+  b.classList.add('pic');
+  b.replaceChildren(img);
+});
 const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
@@ -197,7 +253,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) { dogfight.stop(); closeEnd(); setWalking(false); }
+  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -285,7 +341,9 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  flight.stop();
   dogfight.stop();
+  kart.stop();
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
@@ -326,12 +384,25 @@ const extras = createExtras(canvas);
 // Game modes borrow a vehicle; calling what this returns gives the player's own back.
 function ride(type) {
   setWalking(false);
-  car.setType(type, paint[type]);
+  const atSea = (t) => BOATS[t] || FLIERS[t];
+  const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
+  car.setType(use, paint[use]);
   label();
-  return () => { car.setType(picked, paint[picked]); label(); };
+  return () => {
+    car.setType(picked, paint[picked]);
+    label();
+    if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
+  };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
+  claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
+  release: () => { delete claimed.action; delete claimed.missile; label(); },
+});
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Passenger plane trip (world/Flight.js): the home airport to the far one.
+const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
+missions.addMode('FLY', 'assets/missions/flight.jpg', flight.choose);
+document.getElementById('play-list').addEventListener('click', () => flight.stop(), true);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -364,6 +435,22 @@ const dogfight = createDogfight(scene, {
 missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
 // Picking anything from the mode menu ends a battle that is still running.
 document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
+// Kart race (world/KartRace.js), picked from the mode menu.
+const kart = createKart(scene, {
+  car, effects, camera, actions, views, follow, riders, boosters, input,
+  paintOf: (type) => paint[type],
+  onChoose: () => missions.open(),
+  onStart() {
+    if (!garageUI.hidden) setGarage(false);
+    setWalking(false);
+    replay.cancel();
+    slowMo.stop();
+  },
+  onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
+});
+missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.start());
+// Picking anything from the mode menu ends a race that is still running.
+document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -386,10 +473,9 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 150) {
-      ocean.group.visible = true;   // so going to sea doesn't stall either
-      seaLife.group.visible = true;
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm();
-      ocean.group.visible = seaLife.group.visible = false;
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
@@ -400,9 +486,17 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
     engine(null);
     update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (walking || dogfight.on || kart.active) enemies.clear();
+  if (kart.active) {
+    kart.update(raw);
+    update();
+    extras.frame();
     requestAnimationFrame(loop);
     return;
   }
@@ -418,7 +512,6 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (walking || dogfight.on) enemies.clear();
   if (walking) {
     stroll(dt, raw, now);
     update();
@@ -452,7 +545,7 @@ function loop(now) {
     pop();
   }
   // Baddies only in free roam: never in a mode or a mission.
-  const roaming = !dogfight.on && !dogfight.picking && document.getElementById('mission').hidden;
+  const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
   enemies.update(dt, s, foesOn && roaming, s.type === 'pirate' && !!shot);
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
@@ -475,6 +568,7 @@ function loop(now) {
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
+  flight.update(dt, s, input.state);
   targets.update(dt, s);
   toys.update(dt, s);
   pals.update(dt, s);
@@ -548,12 +642,14 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((PLANES.includes(s.type) || s.type === 'heli') && s.y > 8) {
-    // Flying: follow from behind and a little above, looking well ahead over the city.
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+    // Flying (and the whole flight trip, as airliners fill a phone screen up close): follow from
+    // behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    desired.set(s.x - fx * 62, s.y + 34, s.z - fz * 62);
+    const out = flight.on ? 1.6 : 1;
+    desired.set(s.x - fx * 62 * out, s.y + 34 * out, s.z - fz * 62 * out);
     lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
@@ -584,7 +680,7 @@ function loop(now) {
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
   else {
-    camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
+    camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4))));   // the plane is fast: stay with it
     camera.lookAt(lookAt);
   }
   effects.update(dt, camera);
@@ -624,6 +720,7 @@ function stroll(dt, raw, now) {
   views.lens();
   views.walk(raw, s, world.colliders);
   walker.group.visible = !views.first;
+  heroes.update(raw, camera, views.first);
   effects.update(dt, camera);
   follow(walker.group.position);
 }
