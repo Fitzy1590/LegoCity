@@ -153,6 +153,12 @@ export function createWalker(scene) {
       if (state.y <= g && state.vy <= 0) Object.assign(state, { y: g, vy: 0, airborne: false, landedAir: 1 });
     } else state.y = g;
 
+    step(dt);
+    return state;
+  }
+
+  // Swing the legs and place the figure.
+  function step(dt) {
     const before = Math.sin(stride);
     stride += Math.abs(state.speed) * dt * (size ? 0.25 : 0.7);
     const swing = state.speed && !state.airborne ? Math.sin(stride) * (size ? 0.5 : 0.8) : 0;
@@ -163,8 +169,13 @@ export function createWalker(scene) {
     });
     group.position.set(state.x, state.y + state.seat + Math.abs(swing) * (size ? 1.2 : state.seat ? 0.6 : 0.25), state.z);
     group.rotation.set(0, state.heading, legs.length ? 0 : swing * 0.15);
-    return state;
   }
 
-  return { group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
+  // The other player's figure (net/Multiplayer.js): put where they are.
+  function pose(at, dt) {
+    Object.assign(state, at);
+    step(dt);
+  }
+
+  return { pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
 }

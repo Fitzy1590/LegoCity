@@ -181,7 +181,12 @@ export function createRailway(scene, effects, { car, world }) {
     rest = 6;
   }
 
-  const where = (d) => points[Math.floor((((d % LAP) + LAP) % LAP) / STEP) % points.length];
+  // Glide between the track points: snapping to them made the train shudder along.
+  const where = (d) => {
+    const f = (((d % LAP) + LAP) % LAP) / STEP, i = Math.floor(f) % points.length, u = f % 1;
+    const [ax, az, ah] = points[i], [bx, bz, bh] = points[(i + 1) % points.length];
+    return [ax + (bx - ax) * u, az + (bz - az) * u, ah + Math.atan2(Math.sin(bh - ah), Math.cos(bh - ah)) * u];
+  };
   let d = 0, time = 0, toot = 0, hurt = 0;
   function update(dt, s, input = {}) {
     d += SPEED * dt;
