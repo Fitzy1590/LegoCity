@@ -183,7 +183,7 @@ export function createZoo(scene, group, x, z, { fixed, flat }) {
   const buttons = document.createElement('div');
   buttons.id = 'zoo';
   buttons.hidden = true;
-  buttons.style.cssText = 'position:fixed;left:0;right:0;bottom:38%;display:flex;justify-content:center;gap:24px;z-index:6;pointer-events:none';
+  buttons.style.cssText = 'position:fixed;left:16px;bottom:130px;display:flex;flex-direction:column;gap:12px;z-index:6;pointer-events:none';
   for (const [what, icon] of Object.entries(ICONS)) {
     const b = document.createElement('button');
     b.dataset.zoo = what;
@@ -194,6 +194,7 @@ export function createZoo(scene, group, x, z, { fixed, flat }) {
     buttons.append(b);
   }
   document.body.append(buttons);
+  document.head.insertAdjacentHTML('beforeend', '<style>#zoo[hidden]{display:none!important}</style>');   // the flex box must still hide
 
   let near = null, shown = null, clock = 0, what = '';
   function call(a, why) {
