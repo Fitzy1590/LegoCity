@@ -12,6 +12,7 @@ import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
+import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
@@ -159,12 +160,14 @@ function loop(now) {
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
+    engine(car.state);
     garage.update(raw, canvas.clientWidth / canvas.clientHeight);
     update();
     requestAnimationFrame(loop);
     return;
   }
   if (replay.play(raw)) {
+    engine(null);
     follow(car.group.position);
     update();
     requestAnimationFrame(loop);
@@ -173,6 +176,7 @@ function loop(now) {
   if (helper) steerHelp(car.state, dt, input.state);
   const s = car.update(dt, input.state, world);
   let blast;
+  engine(s, input.state);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
   burst.update(dt, car.state);
@@ -216,7 +220,7 @@ function loop(now) {
   });
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
-  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
+  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }
   lastX = s.x;
   if (s.jump) slowMo.stop();   // big flights are already floaty
   else if (s.landedAir > MEGA_AIR && s.landedAir < 2) slowMo.start(BULLET_MS);
