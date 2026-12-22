@@ -46,6 +46,21 @@ export const DRIVERS = {
   builder: (k) => fig(k, { legs: 'blue', torso: 'orange', extra: () => { k.cyl('yellow', 0, 5.7, 0, 1.2, 0.8); box(k, 'lamp', 0, 2.4, 0.7, 2.4, 0.3, 0.1); } }),
 };
 
+// A pet sits behind the driver: body, head, two ears and a tail. Facing +z.
+const animal = (coat, ear, earW, earH, tail) => (k) => {
+  box(k, coat, 0, 0, 0, 1.7, 1.6, 1.8); box(k, coat, 0, 1.5, 0.7, 1.7, 1.5, 1.5); eyes(k, 2.3, 1.5);
+  box(k, 'black', 0, 1.8, 1.5, 0.4, 0.3, 0.2);
+  [-0.55, 0.55].forEach((x) => box(k, ear, x, 3, 0.6, earW, earH, 0.4));
+  box(k, ear, 0, 0.6, -1.2, 0.4, tail, 0.4);
+};
+export const PETS = {
+  none: null,
+  puppy: animal('tan', 'brown', 0.5, 0.8, 1.6),
+  kitten: animal('orange', 'orange', 0.45, 0.6, 2.4),
+  bunny: animal('white', 'white', 0.4, 2, 0.6),
+  dino: animal('lime', 'yellow', 0.3, 0.6, 1.2),
+};
+
 // Stickers are drawn here, so there are no picture files.
 function drawSticker(name) {
   const c = document.createElement('canvas');
@@ -89,14 +104,22 @@ export function createAccessories(scene) {
   const root = new THREE.Group();
   scene.add(root);
   const driver = new THREE.Group(), decals = new THREE.Group();
-  root.add(driver, decals);
+  const pet = new THREE.Group();
+  root.add(driver, decals, pet);
+  let petAt = 0;
   const textures = new Map(), ray = new THREE.Raycaster();
   const from = new THREE.Vector3(), toward = new THREE.Vector3(), matrix = new THREE.Matrix4();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
   let sticker = 'none', riding = false, fitted = '', hidden = [];
 
-  function set(who, which) {
+  function set(who, which, animalName = 'none') {
     driver.clear();
+    pet.clear();
+    if (PETS[animalName]) {
+      const kit = createKit();
+      PETS[animalName](kit);
+      kit.build(pet);
+    }
     riding = !!DRIVERS[who];
     if (riding) {
       const kit = createKit();
@@ -174,6 +197,9 @@ export function createAccessories(scene) {
     open(vehicle, SEATS[type]);
     driver.position.set(seat[3] || 0, seat[0], seat[1]);
     driver.scale.setScalar(seat[2]);
+    const back = seat[1] - 3.2, under = probe(vehicle, seat[3] || 0, 60, back, 0, -1, 0);
+    petAt = under ? under.y : seat[0] + 1;
+    pet.position.set(seat[3] || 0, petAt, back);
     return true;
   }
 
@@ -184,6 +210,7 @@ export function createAccessories(scene) {
     root.position.copy(vehicle.position);
     root.quaternion.copy(vehicle.quaternion);
     root.scale.copy(vehicle.scale);
+    pet.position.y = petAt + Math.abs(Math.sin(performance.now() / 260)) * 0.35;   // happy bouncing
   }
   return { set, follow, driver };
 }

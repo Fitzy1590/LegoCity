@@ -130,11 +130,11 @@ export function createGarage(environment) {
   return {
     scene,
     camera,
-    show(type, color, who, sticker) {
+    show(type, color, who, sticker, pet) {
       shown = type;
       buildModel(car, type, color);
       car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
-      extras.set(who, sticker);
+      extras.set(who, sticker, pet);
     },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },
