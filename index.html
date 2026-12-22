@@ -159,7 +159,7 @@
     #garage .parts[hidden], #garage .cars[hidden] { display: none; }
       /* Phone held sideways: buttons sit beside the view and never over each other. */
     @media (orientation: landscape) and (max-height: 520px) {
-      #side { grid-template-columns: repeat(5, 88px); gap: 10px; }
+      #side { grid-template-columns: repeat(6, 88px); gap: 10px; }
       #side button { width: 88px; height: 84px; }
       #settings { gap: 10px; padding: 10px; }
       #tuning { align-items: flex-end; justify-content: center; }
@@ -217,6 +217,7 @@
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
+      <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
