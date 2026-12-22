@@ -1,13 +1,11 @@
 import * as THREE from 'three';
 import { createColorMaterial } from '../gfx/LegoMaterials.js';
-import { buildModel } from '../vehicle/Models.js';
 
 // Celebrations and toys: balloons and stars on jumps, confetti and a gold trophy at the finish
-// line, two rival cars lapping the ring road, and spring pads that bounce the car.
+// line, and spring pads that bounce the car.
 
 export const SPRINGS = [{ x: 60, z: 24 }, { x: -44, z: 0 }];
 const COLORS = [0xc91a09, 0xf2cd37, 0x0055bf, 0x287f46, 0x8a3fc0, 0xfe8a18];
-const HALF = 60;   // the ring road the rivals drive: a square of this half size
 
 function starShape() {
   const s = new THREE.Shape();
@@ -16,13 +14,6 @@ function starShape() {
     s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
   }
   return new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false });
-}
-
-// A point on the square ring road, d units along it, with the heading there.
-function onRing(d) {
-  const side = 2 * HALF, t = ((d % (4 * side)) + 4 * side) % (4 * side);
-  const k = Math.floor(t / side), u = (t % side) - HALF;
-  return [[u, HALF, Math.PI / 2], [HALF, -u, Math.PI], [-u, -HALF, -Math.PI / 2], [-HALF, u, 0]][k];
 }
 
 export function createParty(scene, finish) {
@@ -97,15 +88,6 @@ export function createParty(scene, finish) {
     scene.add(gun);
   });
 
-  // Rivals.
-  const rivals = [['fire', undefined, 120], ['monster', 'blue', 330]].map(([type, c, d]) => {
-    const g = new THREE.Group();
-    buildModel(g, type, c);
-    g.scale.setScalar(0.75);
-    scene.add(g);
-    return { g, d };
-  });
-
   // Spring pads: two steel coils under a yellow plate that leaps when driven over.
   const helix = new THREE.CatmullRomCurve3(Array.from({ length: 97 }, (_, i) =>
     new THREE.Vector3(Math.cos(i * Math.PI / 8) * 1.6, i / 96, Math.sin(i * Math.PI / 8) * 1.6)));
@@ -155,12 +137,6 @@ export function createParty(scene, finish) {
     });
     if (falling) bits.instanceMatrix.needsUpdate = true;
     trophy.rotation.y = time;
-    rivals.forEach((r) => {
-      r.d += 24 * dt;
-      const [x, z, heading] = onRing(r.d);
-      r.g.position.set(x, 0.3, z);
-      r.g.rotation.y = heading;
-    });
     for (const p of pads) {
       p.t += dt;
       const h = 1.1 + 9 * Math.max(0, Math.sin(p.t * 9)) * Math.exp(-3 * p.t);

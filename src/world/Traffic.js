@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createKit } from '../gfx/Kit.js';
+import { MODELS } from '../vehicle/Models.js';
+
+// Cars and trucks that drive the streets and burst into their own bricks when hit.
+// lanes: closed loops of [x, z] road-centre corners (from the world); traffic keeps left.
+
+const KINDS = [['red', 'yellow'], ['red', 'blue'], ['red', 'white'], ['monster', 'red'], ['tipper', 'orange'],
+  ['mixer', 'purple'], ['tanker', 'red'], ['icecream', 'pink'], ['ambulance', 'white'], ['tow', 'lime']];
+const SPEED = 16, KEEP_LEFT = 4, SCALE = 0.7;
+const HIT = 9;          // centre distance that counts as a collision
+const RESPAWN = 5;      // seconds before a wrecked car is replaced
+const FAR = 230;        // beyond this from the player a car is moved closer
+
+// A kit vehicle baked into one mesh (one draw call), plus the list of bricks it breaks into.
+function bake(type, color, material) {
+  const kit = createKit(), group = new THREE.Group();
+  MODELS[type](kit, color, group);
+  kit.build(group);
+  const geometries = [], parts = [], m = new THREE.Matrix4();
+  for (const o of group.children) {
+    if (!o.isInstancedMesh) continue;
+    const c = o.material.color;
+    for (let i = 0; i < o.count; i++) {
+      o.getMatrixAt(i, m);
+      const g = o.geometry.clone().applyMatrix4(m);
+      g.deleteAttribute('uv');
+      const colors = new Float32Array(g.attributes.position.count * 3);
+      for (let v = 0; v < colors.length; v += 3) colors.set([c.r, c.g, c.b], v);
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometries.push(g);
+      const e = m.elements;
+      if (o.geometry.parameters?.radiusTop !== 0.62) parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex() });
+    }
+  }
+  const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
+  mesh.castShadow = true;
+  mesh.scale.setScalar(SCALE);
+  geometries.forEach((g) => g.dispose());
+  return { mesh, parts };
+}
+
+export function createTraffic(scene, lanes) {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 });
+  // Every loop as a list of straight stretches.
+  const roads = lanes.map((points) => {
+    let length = 0;
+    const legs = points.map(([x, z], i) => {
+      const [nx, nz] = points[(i + 1) % points.length];
+      const leg = { x, z, dx: nx - x, dz: nz - z, len: Math.hypot(nx - x, nz - z), start: length };
+      length += leg.len;
+      return leg;
+    });
+    return { legs, length };
+  });
+
+  function place(road, d, out) {
+    d = ((d % road.length) + road.length) % road.length;
+    const leg = road.legs.findLast((l) => l.start <= d);
+    const t = (d - leg.start) / leg.len, ux = leg.dx / leg.len, uz = leg.dz / leg.len;
+    out.x = leg.x + leg.dx * t + uz * KEEP_LEFT;
+    out.z = leg.z + leg.dz * t - ux * KEEP_LEFT;
+    out.heading = Math.atan2(ux, uz);
+    return out;
+  }
+
+  const spot = {};
+  // Put a car on a road somewhere in view distance of the player, but not on top of them.
+  function respawn(car, player) {
+    for (let tries = 0; tries < 60; tries++) {
+      car.road = roads[Math.floor(Math.random() * roads.length)];
+      car.d = Math.random() * car.road.length;
+      place(car.road, car.d, spot);
+      const away = Math.hypot(spot.x - player.x, spot.z - player.z);
+      if (away > 55 && away < 150) break;
+    }
+    car.wait = 0;
+    car.mesh.visible = true;
+    car.mesh.position.set(spot.x, 0.3, spot.z);
+    car.mesh.rotation.y = spot.heading;
+  }
+
+  const cars = KINDS.map(([type, color]) => {
+    const car = { ...bake(type, color, material), road: null, d: 0, wait: 0 };
+    scene.add(car.mesh);
+    respawn(car, { x: 0, z: 0 });
+    return car;
+  });
+
+  // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
+  function update(dt, player, onHit) {
+    for (const car of cars) {
+      if (car.wait > 0) {
+        car.wait -= dt;
+        if (car.wait <= 0) respawn(car, player);
+        continue;
+      }
+      car.d += SPEED * dt;
+      place(car.road, car.d, spot);
+      const p = car.mesh.position, ease = Math.min(1, dt * 6);   // rounds off the corners
+      p.x += (spot.x - p.x) * ease;
+      p.z += (spot.z - p.z) * ease;
+      const turn = Math.atan2(Math.sin(spot.heading - car.mesh.rotation.y), Math.cos(spot.heading - car.mesh.rotation.y));
+      car.mesh.rotation.y += turn * ease;
+      const away = Math.hypot(p.x - player.x, p.z - player.z);
+      if (away > FAR) respawn(car, player);
+      else if (away < HIT && player.y < 7) {
+        car.wait = RESPAWN;
+        car.mesh.visible = false;
+        car.mesh.updateMatrixWorld();
+        const v = new THREE.Vector3();
+        const step = Math.max(1, car.parts.length / 30);
+        const pieces = [];
+        for (let i = 0; i < car.parts.length; i += step) {
+          const part = car.parts[Math.floor(i)];
+          v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
+          pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
+        }
+        onHit(p.x, p.y, p.z, pieces);
+      }
+    }
+  }
+
+  return { update, cars };
+}

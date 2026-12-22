@@ -105,7 +105,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-const MODELS = { red: sports, monster, police, fire, digger, garbage, ...TRUCKS };
+export const MODELS = { red: sports, monster, police, fire, digger, garbage, ...TRUCKS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
