@@ -19,6 +19,10 @@ import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createTrailers } from './world/Trailers.js';
+import { createDive } from './world/Dive.js';
+import { createMud } from './fx/Mud.js';
+import { createInstall } from './fx/Install.js';
 import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
 import { createBoosters } from './fx/Boosters.js';
@@ -106,9 +110,11 @@ function bark() {
 // A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
 const claimed = {};
 function beep() { horn(car.state.type); bark(); }
+let afloat = false;   // a land vehicle floating: the trick button is DIVE
 function label() {
   const mine = walking ? {} : claimed;
-  const text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  if (!mine.action && afloat && !walking && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) text = 'DIVE';
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
@@ -129,7 +135,9 @@ input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
+  else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
+  else if (afloat && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) setDive(true);   // boats keep their own tricks
   else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
 });
 let enemies = null;   // made once the sticker and gold counters exist
@@ -265,6 +273,7 @@ function choose() {
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
 function setGarage(open) {
+  setDive(false);
   replay.cancel();
   if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
@@ -354,6 +363,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();
   dogfight.stop();
@@ -522,6 +532,18 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
+const trailers = createTrailers(scene, world);
+const mud = createMud(scene, world, burst, { splash: () => FX.water(2) });
+const dive = createDive({ addGold: pickups.addGold });
+createInstall(document.getElementById('side'));
+// Under water the trick button is UP.
+function setDive(on) {
+  if (on === dive.on) return;
+  if (on) dive.start(); else dive.stop();
+  document.body.classList.toggle('diving', on);
+  showScene(on ? dive.scene : scene, on ? dive.camera : camera);
+  if (on) actionButton.textContent = 'UP'; else label();
+}
 
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
 function aim(s, raw) {
@@ -606,6 +628,7 @@ function loop(now) {
       warm();
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
+      renderer.compile(dive.scene, dive.camera);   // no freeze on the first dive
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
@@ -637,6 +660,13 @@ function loop(now) {
     return;
   }
   if (walking || dogfight.on || kart.active) enemies.clear();
+  if (dive.on) {
+    engine(null);
+    dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
   if (kart.active) {
     kart.update(raw);
     update();
@@ -682,7 +712,8 @@ function loop(now) {
   if (towing !== actions.towing) label();
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
-  boat.update(dt, car, world);
+  const floating = boat.update(dt, car, world);
+  if (floating !== afloat) { afloat = floating; label(); }
   arsenal.update(dt, car, input.state.action && !walking);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
@@ -700,6 +731,8 @@ function loop(now) {
     pop();
   }
   const washing = wash.update(dt, s);
+  mud.update(dt, car, washing, floating);
+  trailers.update(car);
   if (washing === 'in') FX.water(3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
