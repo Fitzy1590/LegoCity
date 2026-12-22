@@ -206,7 +206,7 @@ function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
   if (on === walking) return;
-  if (on) kart.stop();
+  if (on) { kart.stop(); setDive(false); leaveMoon(); }   // nothing else may keep the screen
   replay.cancel();
   slowMo.stop();
   const s = car.state, w = walker.state;
@@ -329,7 +329,7 @@ function choose() {
 function setGarage(open) {
   setDive(false);
   replay.cancel();
-  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
+  if (open) { missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -789,7 +789,6 @@ function loop(now) {
     const beside = panel.left > W * 0.2;
     garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
     update();
-    requestAnimationFrame(loop);
     return;
   }
   if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
@@ -800,7 +799,6 @@ function loop(now) {
       camera.lookAt(lookAt);
     }
     update();
-    requestAnimationFrame(loop);
     return;
   }
   if (moon.phase) {
@@ -810,7 +808,6 @@ function loop(now) {
     moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
     update();
     extras.frame();
-    requestAnimationFrame(loop);
     return;
   }
   if (walking || dogfight.on || kart.active) enemies.clear();
@@ -818,14 +815,12 @@ function loop(now) {
     engine(null);
     dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
     update();
-    requestAnimationFrame(loop);
     return;
   }
   if (kart.active) {
     kart.update(raw);
     update();
     extras.frame();
-    requestAnimationFrame(loop);
     return;
   }
   if (dogfight.on) {
@@ -837,14 +832,12 @@ function loop(now) {
     weather.update(dt, { x: eye.x, y: eye.y, z: eye.z, heading: camHeading, speed: 0, type: 'jet' });
     update();
     extras.frame();
-    requestAnimationFrame(loop);
     return;
   }
   if (walking) {
     stroll(dt, raw, now);
     update();
     extras.frame();
-    requestAnimationFrame(loop);
     return;
   }
   if (replay.play(raw)) {
@@ -853,7 +846,6 @@ function loop(now) {
     riders.follow(car.group, car.state.type);
     follow(car.group.position);
     update();
-    requestAnimationFrame(loop);
     return;
   }
   eject.update(dt, false);
@@ -991,11 +983,16 @@ function loop(now) {
   mountains.update(dt, s, camera);
   update();
   extras.frame();
-  requestAnimationFrame(loop);
 }
 createPad(input);
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
-requestAnimationFrame(loop);
+requestAnimationFrame(tick);
+
+// The next frame is asked for first, so one failed frame cannot freeze the game.
+function tick(now) {
+  requestAnimationFrame(tick);
+  loop(now);
+}
 
 // One frame on foot: the city carries on around the walker, and the vehicle waits.
 // Out of a flying plane (world/Eject.js): on foot in mid air, without moving to a road first.
