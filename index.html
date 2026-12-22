@@ -75,7 +75,15 @@
     button.wide-btn.close { background: #4A4F57; }
     #sticker-list { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; }
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
-    body.in-garage #side { display: none; }
+    body.in-garage #side, body.in-garage #mission { display: none; }
+    #side #play { font-size: 24px; background: #287F46; color: #fff; }
+    #mission { position: fixed; top: 176px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 800 18px/1 system-ui, sans-serif; }
+    #mission[hidden] { display: none; }
+    #mission button { width: 44px; height: 44px; font-size: 20px; }
+    #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
+    button.tile { height: 88px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; }
+    button.tile img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+    #mission-text { display: flex; align-items: center; gap: 6px; } #mission-text img { height: 40px; border-radius: 8px; }
     #garage .tabs, #garage .parts { display: flex; gap: 8px; }
     button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
@@ -92,10 +100,17 @@
     <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
   </div>
   <div id="side">
+    <button class="btn small" id="play" aria-label="Play a mission">&#9654;</button>
     <button class="btn small" id="music" aria-label="Music">&#9835;</button>
     <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
     <button class="btn small" id="snap" aria-label="Take a photo">PHOTO</button>
     <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+  </div>
+  <div id="mission" hidden><span id="mission-text"></span><button class="btn small" id="mission-stop" aria-label="Stop mission">&#10005;</button></div>
+  <div id="play-sheet" class="sheet" hidden>
+    <h2>LET'S PLAY</h2>
+    <div id="play-list"></div>
+    <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="stickers" class="sheet" hidden>
     <h2>MY STICKERS</h2>
