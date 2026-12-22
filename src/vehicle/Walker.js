@@ -133,7 +133,7 @@ export function createWalker(scene) {
     state.landedAir = 0;
     const walk = size?.walk ?? WALK, run = (size?.run ?? RUN) * (state.charge ? 2 : 1);
     state.speed = state.charge ? run : input.go ? (running ? run : walk) : input.back ? -walk * 0.6 : 0;
-    state.heading += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * TURN * dt;
+    state.heading += (input.turn || 0) * TURN * dt;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
     collide(world, running);

@@ -25,7 +25,7 @@ body.padded #zoo { display: none !important; }
 body.padnav :is(button, a, input, canvas):focus { outline: 6px solid #00F2FE !important; outline-offset: 3px; }
 `;
 
-export function createPad() {
+export function createPad(input) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
   const $ = (s) => document.querySelector(s);
   const canvas = $('#scene'), garage = $('#garage');
@@ -116,6 +116,9 @@ export function createPad() {
     }
     const hit = (i) => down[i] && !before[i];
     const root = pads.length || fingers.size ? overlay() : null;
+    // The stick steers by how far it is pushed.
+    const push = root ? 0 : Math.max(0, Math.abs(x) - 0.15) / 0.85;
+    input.stick(push && -Math.sign(x) * Math.min(1, push) ** 1.5);
     const turn = pads.map((p) => p.axes[2] || 0).find((v) => Math.abs(v) > 0.25);
     if (root === garage && turn) dispatchEvent(new CustomEvent('garage-stick', { detail: turn }));
     if (root) {
@@ -129,8 +132,6 @@ export function createPad() {
     } else {
       for (const i of locked) if (!down[i]) locked.delete(i);
       down.forEach((v, i) => { if (v && !locked.has(i)) HOLD[i]?.forEach((c) => want.add(c)); });
-      if (x < -DEAD) want.add('KeyA');
-      if (x > DEAD) want.add('KeyD');
       if (y < -0.7) want.add('KeyW');
       if (y > 0.7) want.add('KeyS');
       for (const f of fingers.values()) {
@@ -154,6 +155,7 @@ export function createPad() {
   addEventListener('gamepaddisconnected', () => {
     if ([...navigator.getGamepads()].some(Boolean)) return;
     auto = false;
+    input.stick(0);
     paint();
   });
 

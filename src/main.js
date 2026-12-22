@@ -639,6 +639,7 @@ function loop(now) {
   }
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
+  input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
@@ -856,7 +857,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
-createPad();
+createPad(input);
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 

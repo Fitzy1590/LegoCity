@@ -83,7 +83,7 @@ export function fly(s, dt, input, world) {
   else if (input.back) s.speed = Math.max(-14, s.speed - 40 * dt);
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
 
-  const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  const turn = input.turn || 0;
   s.heading += turn * (input.steer || 1) * (flying ? spec.turn : 2 * Math.min(1, Math.abs(s.speed) / 20) * Math.sign(s.speed)) * dt;
 
   // Past the edge of the map it turns itself for home.
@@ -122,7 +122,7 @@ export function flyHeli(s, dt, input, world) {
   const boost = input.boost;
   const want = boost ? 64 : input.go ? 31 : input.back && s.y < 0.5 ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
-  const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  const turn = input.turn || 0;
   s.heading += turn * (input.steer || 1) * 1.6 * dt;
   s.x += Math.sin(s.heading) * s.speed * dt;
   s.z += Math.cos(s.heading) * s.speed * dt;
