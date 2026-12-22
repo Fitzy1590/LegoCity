@@ -11,12 +11,14 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-import { horn } from './fx/Sound.js';
+import { horn, FX } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createPads } from './world/Pads.js';
+import { createBoat } from './vehicle/Boat.js';
+import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
@@ -78,6 +80,8 @@ let helper = saved.helper !== false;   // on until switched off
 let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
+const boat = createBoat(scene);
+const wash = createCarWash(scene);
 riders.set(driver, sticker);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
@@ -159,9 +163,8 @@ function jumpTo(at, name) {
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
   say(name);
 }
-// Spoken only: no pop-up text over the game.
+// No pop-up words and no cheering: these events only earn stickers. The voice is for missions.
 function say(text) {
-  speak(text.toLowerCase());
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
 }
@@ -170,7 +173,7 @@ const pickups = createPickups(scene, world.city.fixedLoops, say);
 const pads = createPads(scene, world);
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
-const extras = createExtras(canvas, say);
+const extras = createExtras(canvas);
 
 let last = performance.now();
 function loop(now) {
@@ -199,6 +202,10 @@ function loop(now) {
   let blast;
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
+  boat.update(dt, car, world);
+  const washing = wash.update(dt, s);
+  if (washing === 'in') FX.water(3);
+  if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
@@ -220,7 +227,6 @@ function loop(now) {
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
-    speak('Wow! Great jump!');
     award('jump');
   }
   // Arena: the wheels throw up clumps of dirt.
