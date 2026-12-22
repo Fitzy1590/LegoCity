@@ -9,7 +9,7 @@ function audio() {
 }
 
 // One note: pitches sound together. at and dur in seconds; to = pitch to slide to.
-function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0) {
+export function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0) {
   const a = audio(), t = a.currentTime + at;
   for (const f of [].concat(pitches)) {
     const osc = a.createOscillator(), gain = a.createGain();

@@ -5,7 +5,7 @@ import { JUMPS, apex, inJumpLane, local } from './Jumps.js';
 
 // The big outer city: districts built in 120-unit chunks as the car gets near, plus the airport and
 // landmarks. Everything goes straight into the scene so it can all be smashed.
-export const EDGE = 780;
+export const EDGE = 1110;
 const CORE = 240;          // District.js owns everything inside this half size
 const CHUNK = 120;
 const SHOW = 440;          // chunks further than this from the car are hidden
@@ -15,6 +15,10 @@ const hash = (x, z) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453)
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
 function districtAt(x, z) {
+  if (z > 780) return 'snow';
+  if (z < -780) return 'forest';
+  if (x > 780) return 'fair';
+  if (x < -780) return 'canyon';
   if (z > 260 && z < 700 && Math.abs(x) < 540) return 'airport';
   if (x < -600 && Math.abs(z) < 270) return 'sea';
   if (x < -270 && Math.abs(z) < 270) return 'harbour';
@@ -26,7 +30,8 @@ function districtAt(x, z) {
   return 'suburb';
 }
 
-const GROUND = { sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a };
+const GROUND = { sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+  snow: 0xeef4fa, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
 function tower(kit, x, z, w, d, floors, wall, trim) {
@@ -84,6 +89,28 @@ function harbour(kit, x, z, r, put) {
   });
 }
 
+function snowman(kit, x, z, k = 1) {
+  [[0, 7], [6, 5], [10.5, 3.6]].forEach(([y, w]) => kit.brick('white', x, y * k, z, w * k, (y ? (w - 0.5) : 6) * k, w * k));
+  kit.box('orange', x, 12 * k, z + 2.6 * k, 0.8 * k, 0.8 * k, 2.4 * k);
+  [-0.9, 0.9].forEach((d) => kit.box('black', x + d * k, 13 * k, z + 1.85 * k, 0.6 * k, 0.6 * k, 0.3 * k));
+  kit.cyl('black', x, 14.7 * k, z, 2.4 * k, 0.5 * k);
+  kit.cyl('black', x, 16 * k, z, 1.6 * k, 2.4 * k);
+}
+
+function snowPine(kit, x, z) {
+  pine(kit, x, z);
+  kit.brick('white', x, 10.2, z, 2, 0.8, 2);
+}
+
+// Striped circus tent.
+function tent(kit, x, z, colour) {
+  kit.box('white', x, 0, z, 16, 6, 16);
+  [-6, -2, 2, 6].forEach((d) => { kit.box(colour, x + d, 0, z, 2, 6.1, 16.2); kit.box(colour, x, 0, z + d, 16.2, 6.1, 2); });
+  for (let i = 0; i < 5; i++) kit.brick(i % 2 ? 'white' : colour, x, 6 + i * 1.6, z, 18 - i * 3.6, 1.6, 18 - i * 3.6);
+  kit.cyl('yellow', x, 16, z, 0.4, 4);
+  kit.box('red', x + 1.5, 16.6, z, 3, 1.6, 0.2);
+}
+
 // One 60-unit block of the given district, centred at (x, z).
 function block(kit, type, x, z, put) {
   const r = hash(x, z);
@@ -129,6 +156,35 @@ function block(kit, type, x, z, put) {
     if (r < 0.2) for (let i = 0; i < 3; i++) put(x - 10 + i * 10, z + 8, 4, 4, 10, () => {
       kit.cyl('tan', x - 10 + i * 10, 4.5, z + 8, 1.8, 9);
       kit.box('brown', x - 10 + i * 10, 9, z + 8, 4.4, 1, 4.4);
+    });
+  } else if (type === 'snow') {
+    if (r > 0.82) put(x, z, 8, 8, 16, () => snowman(kit, x, z));
+    else if (r > 0.6) put(x, z, 18, 16, 14, () => house(kit, x, z, 'brick', 'white'));
+    else for (let i = 0; i < 4; i++) {
+      const dx = (hash(x, i) - 0.5) * 36, dz = (hash(z, i) - 0.5) * 36;
+      put(x + dx, z + dz, 4, 4, 11, () => snowPine(kit, x + dx, z + dz));
+    }
+  } else if (type === 'forest') {
+    for (let i = 0; i < 7; i++) {
+      const dx = (hash(x, i) - 0.5) * 38, dz = (hash(z, i) - 0.5) * 38;
+      put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz));
+    }
+  } else if (type === 'fair') {
+    if (r > 0.5) put(x, z, 18, 18, 17, () => tent(kit, x, z, pick(['red', 'blue', 'green', 'orange'], hash(z, x))));
+    else for (let i = 0; i < 3; i++) put(x - 14 + i * 14, z, 8, 8, 8, () => {
+      const c = pick(['red', 'yellow', 'blue', 'lime'], hash(x, z + i));
+      kit.box('white', x - 14 + i * 14, 0, z, 7, 4, 7);
+      kit.brick(c, x - 14 + i * 14, 6, z, 9, 1.2, 9);
+      [-3, 3].forEach((d) => kit.box('grey', x - 14 + i * 14 + d, 4, z + d, 0.5, 2, 0.5));
+    });
+  } else if (type === 'canyon') {
+    if (r > 0.45) put(x, z, 24, 22, 24, () => {
+      const n = 2 + Math.floor(hash(z, x) * 4);
+      for (let i = 0; i < n; i++) kit.brick(i % 2 ? 'brick' : 'orange', x, i * 4.5, z, 24 - i * 3.5, 4.5, 22 - i * 3.5);
+    });
+    else if (r < 0.25) put(x, z, 7, 4, 12, () => {
+      kit.cyl('green', x, 6, z, 1.4, 12);
+      [-1, 1].forEach((s) => { kit.box('green', x + s * 2, 5 + s, z, 2.6, 1.6, 1.6); kit.box('green', x + s * 3, 5 + s, z, 1.6, 5, 1.6); });
     });
   } else if (type === 'kingdom') {
     if (r > 0.6) put(x, z, 16, 14, 14, () => house(kit, x, z, 'tan', 'brick'));
@@ -227,6 +283,8 @@ function landmarks(makeKit, solid, ground, extraTrex) {
     }));
   });
 
+  farLandmarks(land, under);
+
   // The ship under the harbour jump, in its own dock.
   [x, z] = under(6);
   const sx = x, sz = z;
@@ -237,6 +295,46 @@ function landmarks(makeKit, solid, ground, extraTrex) {
     k.brick('white', sx, 7, sz - 8, 11, 7, 16);
     k.cyl('red', sx, 18, sz - 10, 2.4, 8);
     for (let v = 4; v <= 18; v += 7) k.brick(pick(['blue', 'orange', 'green'], v / 21), sx, 7, sz + v, 10, 5, 6);
+  });
+}
+
+// The far ring's four big things to fly over.
+function farLandmarks(land, under) {
+  let [x, z] = under(8);
+  const fx = x, fz = z;
+  land(fx, fz, 8, 44, 48, (k) => {
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      k.box(i % 2 ? 'white' : 'red', fx, 24 + Math.sin(a) * 21 - 1.5, fz + Math.cos(a) * 21, 2, 3, 3.4);
+      if (i % 4) continue;
+      k.brick(pick(['yellow', 'blue', 'lime', 'orange'], i / 16), fx, 24 + Math.sin(a) * 21 - 6, fz + Math.cos(a) * 21, 6, 4, 4);
+      for (let r = 2; r < 20; r += 3) k.box('grey', fx, 24 + Math.sin(a) * r - 0.6, fz + Math.cos(a) * r, 0.8, 1.2, 1.2);
+    }
+    [-5, 5].forEach((dx) => [-1, 1].forEach((s) => k.box('blue', fx + dx, 0, fz + s * 7, 1.6, 27, 1.6, -s * 0.29)));
+    k.cyl('yellow', fx, 24, fz, 3, 12, 'x');
+  });
+
+  [x, z] = under(9);
+  const rx = x, rz = z;
+  land(rx, rz, 14, 14, 52, (k) => {
+    k.brick('dark', rx, 0, rz, 20, 2, 20);
+    for (let i = 0; i < 5; i++) k.brick(i === 2 ? 'red' : 'white', rx, 6 + i * 7, rz, 8, 7, 8);
+    for (let i = 0; i < 4; i++) k.brick('red', rx, 41 + i * 2.6, rz, 7 - i * 1.8, 2.6, 7 - i * 1.8);
+    k.box('glass', rx, 29, rz + 4.1, 3, 3, 0.3);
+    [[6, 0], [-6, 0], [0, 6], [0, -6]].forEach(([dx, dz]) => k.box('red', rx + dx, 2, rz + dz, dx ? 4 : 1.4, 11, dz ? 4 : 1.4));
+    [-12, 12].forEach((d) => k.box('yellow', rx, 0, rz + d, 1.4, 34, 1.4));
+  });
+
+  [x, z] = under(10);
+  const sx = x, sz = z;
+  land(sx, sz, 16, 16, 36, (k) => snowman(k, sx, sz, 2.2));
+
+  [x, z] = under(11);
+  const vx = x, vz = z;
+  land(vx, vz, 44, 44, 30, (k) => {
+    for (let i = 0; i < 9; i++) k.brick(i > 6 ? 'dark' : 'brown', vx, i * 3.2, vz, 46 - i * 4, 3.2, 46 - i * 4);
+    k.box('orange', vx, 28.8, vz, 9, 1.6, 9);
+    [[4, 1], [-4, -2], [1, -4], [-2, 4]].forEach(([dx, dz], i) => k.box(i % 2 ? 'orange' : 'red', vx + dx * 2.4, 14, vz + dz * 2.4, 2, 14, 2));
   });
 }
 
@@ -308,8 +406,8 @@ function roadLoops(colliders) {
     return !['airport', 'sea'].includes(districtAt(x, z));
   };
   const loops = [[[-500, 320], [500, 320], [500, 380], [-500, 380]]];
-  for (let x = -720; x <= 600; x += 120) {
-    for (let z = -720; z <= 600; z += 120) {
+  for (let x = -1080; x <= 960; x += 120) {
+    for (let z = -1080; z <= 960; z += 120) {
       if (x >= -240 && x < 240 && z >= -240 && z < 240) continue;   // start area: see below
       const loop = [[x, z], [x + 120, z], [x + 120, z + 120], [x, z + 120]];
       const clear = loop.every(([ax, az], i) => {
@@ -360,8 +458,8 @@ export function createCity(scene, colliders, extraTrex) {
 
   // City wall.
   const rim = makeKit();
-  for (let t = -EDGE; t < EDGE; t += 12) {
-    const c = (t / 12) % 2 ? 'white' : 'red';
+  for (let t = -EDGE, i = 0; t < EDGE; t += 12, i++) {
+    const c = i % 2 ? 'white' : 'red';
     [-EDGE, EDGE].forEach((e) => { rim.box(c, t + 6, 0, e, 12, 4, 2); rim.box(c, e, 0, t + 6, 2, 4, 12); });
   }
   rim.build();
@@ -369,8 +467,8 @@ export function createCity(scene, colliders, extraTrex) {
 
   // Chunks, built the first time the car comes near.
   const chunks = [];
-  for (let i = -7; i <= 6; i++) {
-    for (let j = -7; j <= 6; j++) chunks.push({ x: i * CHUNK + 60, z: j * CHUNK + 60, meshes: null });
+  for (let i = -10; i <= 9; i++) {
+    for (let j = -10; j <= 9; j++) chunks.push({ x: i * CHUNK + 60, z: j * CHUNK + 60, meshes: null });
   }
 
   function buildChunk(c) {

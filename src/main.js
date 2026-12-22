@@ -13,6 +13,7 @@ import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
+import { createPickups } from './world/Pickups.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -115,11 +116,15 @@ document.getElementById('stunt').addEventListener('click', () => {
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
-  stuntName.textContent = j.name;
+  say(j.name);
+});
+function say(text) {
+  stuntName.textContent = text;
   stuntName.hidden = false;
   clearTimeout(stuntName.timer);
   stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
-});
+}
+const pickups = createPickups(scene, world.lanes, say);
 
 let last = performance.now();
 function loop(now) {
@@ -140,6 +145,7 @@ function loop(now) {
   burst.update(dt, car.state);
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);
+  pickups.update(dt, car);
   world.jumps.update(now / 1000, s, effects, party);
 
   if (s.crashed > CRASH_SPEED) {
