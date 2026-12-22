@@ -2,7 +2,7 @@
 // Drives the walker's state, so the city streaming, gold and pointers work unchanged.
 // Nothing can hurt: walls are climbed or steered round, and every landing is soft.
 import * as THREE from 'three';
-import { MOMENTS } from '../fx/Voices.js';
+import { MOMENTS, wind } from '../fx/Voices.js';
 
 const HAND = 4.5, CEILING = 110, TURN = 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -66,11 +66,11 @@ export function createAerial(scene, walker, heroes) {
       u = 30;
       wait = 0.12;
       swoop = 1;
-      MOMENTS.swoosh(0.4);
+      MOMENTS[heroes.power === 'glide' ? 'cape' : 'swing'](0.4);
     } else if (heroes.power === 'glide' && swoop <= 0) {
       swoop = 2;
       s.vy = Math.max(s.vy, 0) + 24;
-      MOMENTS.swoosh(0.3);
+      MOMENTS.cape(0.35);
     }
   }
 
@@ -92,12 +92,13 @@ export function createAerial(scene, walker, heroes) {
     const h = Math.max(s.y + 14, Math.min(s.y + 28, best.top));
     web = { x: best.x, z: best.z, y: Math.min(best.top, h), h, ahead: reach, len: Math.hypot(reach, h - s.y), age: 0 };
     s.vy = Math.min(s.vy, 4);
-    MOMENTS.swoosh(0.25);
+    MOMENTS.thwip(0.3);
   }
 
   function swing(dt, input, world) {
     if (!input.action && web) {   // let go: fly off with a kick
       web = null;
+      MOMENTS.swing(0.3);
       wait = 0.08;
       s.vy += 14;
       u += 8;
@@ -129,6 +130,7 @@ export function createAerial(scene, walker, heroes) {
     // Far enough up the other side: the next web follows, as long as the button is held.
     if (web.ahead < -web.len * 0.72 && s.vy > 0) {
       web = null;
+      MOMENTS.swing(0.3);
       wait = 0.12;
       s.vy += 6;
     }
@@ -209,6 +211,7 @@ export function createAerial(scene, walker, heroes) {
       web = null;
       s.vy = u = 0;
       s.landedAir = 1;
+      MOMENTS.alight(0.4);
     }
   }
 
@@ -235,6 +238,7 @@ export function createAerial(scene, walker, heroes) {
     }
     if (active) {
       fly(dt, input, world, aim);
+      if (active) wind(0.05 + Math.min(0.2, (u + Math.abs(s.vy)) / 500), 250 + (u + Math.abs(s.vy)) * 6);
       s.speed = u;
       group.position.set(s.x, s.y, s.z);
     }
