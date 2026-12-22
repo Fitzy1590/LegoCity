@@ -1,6 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v50';
+const CACHE = 'legocity-v51';
 const SHELL = [
+  './src/gfx/Adaptive.js', './src/gfx/Diag.js',
   './src/gfx/LDraw.js',
   './src/world/District.js',
   './src/world/Smash.js',
@@ -42,13 +43,8 @@ const SHELL = [
   './src/fx/BrickBurst.js',
   './src/fx/ComicText.js',
   'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/Pass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/MaskPass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js',
 ];
