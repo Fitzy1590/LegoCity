@@ -83,7 +83,7 @@ const weapons = createWeapons(scene, {
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
-const HANG_SCALE = 0.45;
+const HANG_SCALE = 0.6;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.

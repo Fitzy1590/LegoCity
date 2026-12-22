@@ -8,9 +8,9 @@ import { SPRINGS } from '../world/Party.js';
 // Collides with building boxes (only below their top) and reports crash and landing events.
 // Loop mode: the car follows a vertical circle (world.loop) once it drives in at speed.
 // Ring boost: crossing world.ring gives a short speed boost.
-const MAX_SPEED = 40;     // units per second, forward
+const MAX_SPEED = 34;     // units per second, forward
 const MAX_REVERSE = 16;   // units per second, reverse
-const BOOST_SPEED = 60;   // units per second with BOOST held or after the ring
+const BOOST_SPEED = 52;   // units per second with BOOST held or after the ring
 const ACCEL = 30;
 const FRICTION = 12;
 const TURN_RATE = 2.2;    // radians per second at full speed
