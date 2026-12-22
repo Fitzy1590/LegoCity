@@ -73,7 +73,9 @@ const actions = createActions(scene);
 const actionButton = document.querySelector('[data-action="action"]');
 function beep() { horn(car.state.type); }
 function label() {
-  actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const text = (ACTIONS[car.state.type] || ACTIONS.red).label;
+  actionButton.textContent = text;
+  actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
 }
 input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); } });
