@@ -24,7 +24,7 @@ export const ACTIONS = {
   tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040] },
   garbage: { label: 'BINS', reach: { at: -18, r: 11 }, sound: 'gravel', time: 4, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
   dozer: { label: 'PUSH', reach: { at: 10, r: 10 }, sound: 'engine', time: 4, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
-  icecream: { label: 'SCOOPS', sound: 'jingle', time: 4, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
+  icecream: { label: 'SCOOPS', sound: 'scoops', time: 4, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
   ambulance: { label: 'SIREN', sound: 'heehaw', time: 6, lights: [0xff2030, 0xf4f4f4] },
   logger: { label: 'LOGS', sound: 'gravel', time: 4, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
   flatbed: { label: 'CRATES', sound: 'beeper', time: 3.8, spray: { from: [0, 0.9, -0.6], v: [0, 20, -12], colors: [0xe4cd9e, 0xc98a40], shape: 'cube', rate: 8, size: 3 } },

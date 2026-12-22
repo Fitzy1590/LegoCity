@@ -53,6 +53,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
+import './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
