@@ -1,15 +1,28 @@
 // Horns and vehicle action sounds with Web Audio. All files are cached by sw.js, so it works offline.
 
 let ctx = null, noiseBuffer = null, master = null;
+const buses = {}, levels = { sound: 1, music: 1 };
 
 // Everything goes through one limiter, so engines, music and blasts never clip together.
-export function out() {
+export function out(name = 'sound') {
   if (!master) {
     master = audio().createDynamicsCompressor();
     master.connect(ctx.destination);
   }
-  return master;
+  if (!buses[name]) {
+    buses[name] = ctx.createGain();
+    buses[name].gain.value = levels[name];
+    buses[name].connect(master);
+  }
+  return buses[name];
 }
+
+// Volume sliders: 0 to 1.
+export function level(name, value) {
+  levels[name] = value;
+  if (buses[name]) buses[name].gain.value = value;
+}
+export const soundLevel = () => levels.sound;
 
 export function audio() {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
@@ -18,7 +31,7 @@ export function audio() {
 }
 
 // One note: pitches sound together. at and dur in seconds; to = pitch to slide to.
-export function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0) {
+export function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0, bus = 'sound') {
   const a = audio(), t = a.currentTime + at;
   for (const f of [].concat(pitches)) {
     const osc = a.createOscillator(), gain = a.createGain();
@@ -29,7 +42,7 @@ export function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0) {
     gain.gain.linearRampToValueAtTime(volume, t + 0.015);
     gain.gain.setValueAtTime(volume, t + dur * 0.8);
     gain.gain.linearRampToValueAtTime(0, t + dur);
-    osc.connect(gain).connect(out());
+    osc.connect(gain).connect(out(bus));
     osc.start(t);
     osc.stop(t + dur);
   }

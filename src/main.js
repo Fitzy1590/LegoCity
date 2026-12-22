@@ -13,6 +13,7 @@ import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
+import { createSliders } from './controls/Sliders.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
@@ -82,6 +83,13 @@ const lookAt = new THREE.Vector3();
 let camHeading = 0;
 let lastX = 0;
 camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
+const sliders = createSliders();
+// A camera distance with the player's height and zoom sliders applied: [back, up].
+function rig(back, up) {
+  const reach = Math.hypot(back, up) * sliders.values.zoom / 100;
+  const angle = Math.min(1.4, Math.max(0.17, Math.atan2(up, back) + sliders.values.tilt * Math.PI / 180));
+  return [reach * Math.cos(angle), reach * Math.sin(angle)];
+}
 
 // Horn and ACTION: each vehicle has its own.
 const actions = createActions(scene, traffic);
@@ -352,7 +360,8 @@ function jumpTo(at, name) {
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
-  camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
+  const [back, up] = rig(CHASE_BACK, CHASE_UP);
+  camera.position.set(at.x - Math.sin(at.heading) * back, up, at.z - Math.cos(at.heading) * back);
   say(name);
 }
 // No pop-up words and no cheering: these events only earn stickers. The voice is for missions.
@@ -502,6 +511,62 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
+// Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
+function aim(s, raw) {
+  target.set(s.x, s.y, s.z);
+  if (s.loop) {
+    // Side view while looping, so the whole circle is visible.
+    desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
+    lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+    // Flying: follow from behind and a little above, looking well ahead over the city.
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    const out = flight.on ? 1.6 : 1;   // further back on the flight trip
+    const [back, up] = rig(62 * out, 34 * out);
+    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
+    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
+  } else if (s.jump && s.airborne) {
+    // Big air: a low side view, so the height, the hoop and what is underneath all show.
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    camHeading = s.heading;
+    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
+    lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
+  } else {
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    const view = BOATS[s.type]?.view || 1;   // further back for big ships
+    const [back, up] = rig(CHASE_BACK * view, CHASE_UP * Math.min(view, 1.35));
+    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
+    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
+    // A lowered camera moves in closer before it has to rise over a building.
+    if (sliders.values.tilt < 0) {
+      let near = 1;
+      for (const c of world.colliders) {
+        if (c.top < 15) continue;
+        for (let t = 0.2; t < near; t += 0.05) {
+          const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
+          if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) near = t;
+        }
+      }
+      if (near < 1) desired.sub(target).multiplyScalar(Math.max(0.35, near - 0.05)).add(target);
+    }
+    // Rise until the line from the car to the camera clears every building.
+    for (const c of world.colliders) {
+      if (c.top < 15) continue;   // trees, lamps and parked cars stay in view
+      for (let t = 0.2; t <= 1; t += 0.05) {
+        const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
+        if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) {
+          desired.y = Math.max(desired.y, s.y + (c.top + 8 - s.y) / t);
+        }
+      }
+    }
+    desired.y = Math.min(desired.y, s.y + 110);
+  }
+}
+
 let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
@@ -535,8 +600,13 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
+    if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
+      aim(car.state, 0);
+      camera.position.copy(desired);
+      camera.lookAt(lookAt);
+    }
     update();
     requestAnimationFrame(loop);
     return;
@@ -587,7 +657,8 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  const s = car.update(dt, input.state, world);
+  input.state.steer = sliders.values.steer / 100;
+  const s = car.update(dt * sliders.values.speed / 100, input.state, world);
   let blast;
   engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
@@ -697,44 +768,7 @@ function loop(now) {
   replay.record(dt, blast);
 
   target.set(s.x, s.y, s.z);
-  if (s.loop) {
-    // Side view while looping, so the whole circle is visible.
-    desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
-    lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
-    // Flying (and the whole flight trip, as airliners fill a phone screen up close): follow from
-    // behind and a little above, looking well ahead over the city.
-    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
-    camHeading += turn * Math.min(1, raw * 3);
-    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const out = flight.on ? 1.6 : 1;
-    desired.set(s.x - fx * 62 * out, s.y + 34 * out, s.z - fz * 62 * out);
-    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
-  } else if (s.jump && s.airborne) {
-    // Big air: a low side view, so the height, the hoop and what is underneath all show.
-    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
-    camHeading = s.heading;
-    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
-    lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
-  } else {
-    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
-    camHeading += turn * Math.min(1, raw * 3);
-    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.55), s.z - fz * CHASE_BACK * view);
-    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
-    // Rise until the line from the car to the camera clears every building.
-    for (const c of world.colliders) {
-      if (c.top < 15) continue;   // trees, lamps and parked cars stay in view
-      for (let t = 0.2; t <= 1; t += 0.05) {
-        const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
-        if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) {
-          desired.y = Math.max(desired.y, s.y + (c.top + 8 - s.y) / t);
-        }
-      }
-    }
-    desired.y = Math.min(desired.y, s.y + 110);
-  }
+  aim(s, raw);
   views.lens();
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
