@@ -49,6 +49,8 @@ import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
+import { createAerial } from './vehicle/Aerial.js';
+import { createHeroModes } from './world/modes/HeroModes.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
@@ -115,7 +117,7 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
@@ -137,7 +139,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) walker.jump();
+  else if (walking) { if (heroes.power) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -154,6 +156,8 @@ const weapons = createWeapons(scene, {
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 const heroes = createHeroes(scene, walker, burst);
+const aerial = createAerial(scene, walker, heroes);
+let heroModes = null;
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
@@ -203,6 +207,8 @@ function setWalking(on) {
   } else {
     walker.group.visible = false;
     heroes.hide();
+    aerial.stop();
+    heroModes?.stop();
     // Too far to walk back: the vehicle comes to you.
     if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
@@ -218,8 +224,10 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
+  heroModes.stop(true);
   if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
+  if (heroes.power === 'glide') aerial.perch(world, walker.state.x, walker.state.z);   // start up high
 });
 heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
@@ -436,6 +444,12 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Web swinging and cape gliding (vehicle/Aerial.js), from the picker or as modes.
+heroModes = createHeroModes(scene, {
+  world, walker, aerial, heroes, missions,
+  enter: (spot) => { setGarage(false); jumpTo(spot, ''); setWalking(true); walker.start(spot.x, world.groundAt(spot.x, spot.z), spot.z, spot.heading); },
+  leave: () => {},
+});
 // Moon rocket (world/modes/MoonMode.js): it takes over the screen until it is done or left.
 const moon = createMoon({ scene, world, effects, follow, showScene, addGold: (n) => pickups.addGold(n) });
 function leaveMoon() {
@@ -845,7 +859,8 @@ requestAnimationFrame(loop);
 
 // One frame on foot: the city carries on around the walker, and the vehicle waits.
 function stroll(dt, raw, now) {
-  const s = walker.update(dt, input.state, world);
+  const s = aerial.update(dt, input.state, world, heroModes.aim);
+  heroModes.update(s);
   engine(null);
   riders.follow(car.group, car.state.type);
   riders.driver.visible = false;
@@ -870,7 +885,8 @@ function stroll(dt, raw, now) {
   views.lens();
   heroes.step(dt, world, effects);
   world.smash.update(dt, s.x, s.z, world.colliders);
-  views.walk(raw, s, world.colliders, walker.size);
+  if (heroes.power) aerial.camera(raw, camera, world, rig, views.first);
+  else { aerial.release(); views.walk(raw, s, world.colliders, walker.size); }
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);

@@ -13,6 +13,12 @@ const suit = (k, legs, torso, head, extra) => fig(k, { legs, torso, head, hands:
 const belt = (k, c) => box(k, c, 0, 1.8, 0, 2.5, 0.4, 1.4);
 
 export const HEROES = {
+  zip: { name: 'SKY ZIP', colour: 'cyan', power: 'web', draw: (k) => suit(k, 'dark', 'orange', 'white', () => {
+    box(k, 'dark', 0, 5.4, 0, 2.3, 0.7, 2.2); box(k, 'glass', 0, 4.4, 0.95, 2, 0.7, 0.2); box(k, 'white', 0, 2.3, 0.7, 0.5, 1.8, 0.15); box(k, 'white', 0, 3.2, 0.72, 1.6, 0.4, 0.15); belt(k, 'white');
+  }) },
+  kite: { name: 'NIGHT KITE', colour: 'purple', power: 'glide', draw: (k) => suit(k, 'dark', 'dark', 'tan', () => {
+    box(k, 'purple', 0, 4.6, -0.2, 2.3, 1.4, 2); box(k, 'glass', 0, 4.5, 0.95, 1.8, 0.5, 0.2); box(k, 'yellow', 0, 2.6, 0.7, 0.9, 0.9, 0.15); box(k, 'yellow', 0, 3.2, 0.72, 1.8, 0.35, 0.15); belt(k, 'yellow');
+  }) },
   nova: { name: 'CAPTAIN NOVA', colour: 'cyan', draw: (k) => suit(k, 'blue', 'orange', 'yellow', () => {
     box(k, 'white', 0, 5.5, 0, 2.3, 0.5, 2.2); box(k, 'glass', 0, 4.6, 0.95, 1.9, 0.8, 0.2); box(k, 'white', 0, 2.6, 0.7, 1.2, 1, 0.2); belt(k, 'white');
   }) },
@@ -102,10 +108,11 @@ export function createHeroes(scene, walker, burst) {
     const hero = HEROES[who], giant = GIANTS[who];
     giants.clear();
     walker.dress(hero || giant ? who : driver, hero?.draw, giant);
-    if (hero) walker.group.add(held);
+    const armed = hero && !hero.power;
+    if (armed) walker.group.add(held);
     else walker.group.remove(held);
     // The second round button swings a sword, or does a giant's special move.
-    document.body.classList.toggle('sword', !!(hero || giant));
+    document.body.classList.toggle('sword', !!(armed || giant));
     act.textContent = giant ? giant.special : 'SWING';
     act.style.fontSize = act.textContent.length > 6 ? '12px' : '';   // long words stay inside the circle
     if (giant) giants.roar(giant);
@@ -121,7 +128,7 @@ export function createHeroes(scene, walker, burst) {
   // Knocks over bricks and small things just ahead: never walls or tall buildings.
   function swing(world) {
     if (GIANTS[who]) return giants.special(GIANTS[who], world);
-    if (!HEROES[who] || swinging > 0) return;
+    if (!HEROES[who] || HEROES[who].power || swinging > 0) return;
     swinging = SWING_TIME;
     MOMENTS.swoosh(0.3);
     const s = walker.state, fx = Math.sin(s.heading), fz = Math.cos(s.heading);
@@ -140,7 +147,7 @@ export function createHeroes(scene, walker, burst) {
     swinging = Math.max(0, swinging - dt);
     const arc = swinging ? Math.sin((1 - swinging / SWING_TIME) * Math.PI) : 0;
     held.rotation.set(0.5 + arc * 1.6, 0, 0.15 - arc * 0.6);
-    view.visible = first && !!HEROES[who];
+    view.visible = first && !!HEROES[who] && !HEROES[who].power;
     if (!view.visible) return;
     // Low and to the right of the picture, clear of the buttons; narrower screens pull it in.
     const half = Math.tan((camera.fov * Math.PI) / 360) * 4;
@@ -154,6 +161,8 @@ export function createHeroes(scene, walker, burst) {
 
   return {
     dress, swing, update,
+    get power() { return HEROES[who]?.power; },
+    use(id) { const was = who; who = id; colour = HEROES[id]?.colour || colour; save(); return was; },
     get giant() { return GIANTS[who]; },
     step: giants.update,
     roar: () => GIANTS[who] && giants.roar(GIANTS[who]),
