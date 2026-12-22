@@ -34,13 +34,19 @@
     [data-action="go"] { background: #287F46; }
     [data-action="back"] { background: #4A4F57; }
     @media (max-height: 420px) { button.arrow, button.pedal { width: 80px; height: 80px; } button.action { width: 60px; height: 60px; font-size: 13px; } }
-    /* Bottom sheet, so the car on the turntable stays visible above it. */
-    #garage { position: fixed; inset: auto 0 0 0; padding: 16px; background: rgba(191,227,255,.94); display: flex; flex-direction: column; align-items: center; gap: 16px; z-index: 10; }
+    /* Garage: the workshop fills the screen; car picker and three toy-block buttons sit below. */
+    body.in-garage #controls, body.in-garage #hud-top [aria-label="Night"] { display: none; }
+    #garage { position: fixed; inset: auto 0 0 0; padding: 0 12px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10; }
     #garage[hidden] { display: none; }
-    #garage h1 { margin: 0; font: 900 28px/1 system-ui, sans-serif; color: #1B1D22; }
-    #garage .cars { display: flex; gap: 16px; overflow-x: auto; max-width: 100%; padding: 4px 4px 12px; }
-    button.car { flex: 0 0 auto; min-width: 112px; min-height: 96px; border-radius: 24px; background: #0055BF; font-size: 22px; }
-    button.drive { min-width: 200px; min-height: 96px; border-radius: 28px; background: #287F46; font-size: 32px; }
+    #garage .cars { display: flex; gap: 10px; overflow-x: auto; max-width: 100%; padding: 6px 2px 10px; }
+    button.car { flex: 0 0 auto; min-width: 92px; min-height: 64px; border-radius: 14px; background: #0055BF; font-size: 17px; }
+    #garage .blocks { display: flex; gap: 14px; }
+    button.block { width: min(108px, 28vw); height: min(96px, 25vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
+    button.block svg { width: 40px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    button.honk { background: #D9261C; --edge: #8c1209; }
+    button.drive { background: #2E9A52; --edge: #1a5c30; }
+    button.spin { background: #D13C8E; --edge: #86215a; }
+    button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
   </style>
 </head>
 <body>
@@ -50,7 +56,6 @@
     <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
   </div>
   <div id="garage" hidden>
-    <h1>Garage</h1>
     <div class="cars">
       <button class="btn car" data-car="red" aria-label="Red car">RED</button>
       <button class="btn car" data-car="purple" aria-label="Purple car">PURPLE</button>
@@ -63,7 +68,11 @@
       <button class="btn car" data-car="snowplough" aria-label="Snow plough">PLOUGH</button>
       <button class="btn car" data-car="logger" aria-label="Log truck">LOGS</button>
     </div>
-    <button class="btn drive" data-drive aria-label="Drive">DRIVE</button>
+    <div class="blocks">
+      <button class="btn block honk" data-honk aria-label="Horn"><svg viewBox="0 0 40 34"><path d="M6 13h6l18-8v24l-18-8H6z M12 21l3 9"/></svg>HORN</button>
+      <button class="btn block drive" data-drive aria-label="Drive"><svg viewBox="0 0 40 34"><path d="M13 6l18 11-18 11z"/></svg>GO</button>
+      <button class="btn block spin" data-spin aria-label="Boost spin"><svg viewBox="0 0 40 34"><path d="M5 27a15 15 0 1 1 30 0 M20 27l8-12"/></svg>BOOST</button>
+    </div>
   </div>
   <div id="controls">
     <div class="pad steer">

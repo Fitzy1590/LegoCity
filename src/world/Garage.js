@@ -1,0 +1,146 @@
+import * as THREE from 'three';
+import { createKit } from '../gfx/Kit.js';
+import { buildModel } from '../vehicle/Models.js';
+
+// Workshop diorama for the garage screen: a studded turntable on a tiled bench, parts bins,
+// paint cans, a roller shutter, a tool chest and a window. Its own scene, so the city is hidden.
+
+const BINS = [
+  // [x, z, brick colours]
+  [-17, -5, ['orange', 'black']], [-17.5, 6, ['grey', 'white', 'blue']], [-15, 16.5, ['red', 'yellow', 'blue']],
+  [-5, 20, ['dark', 'black']],
+  [16, -13, ['red']], [18, -3, ['tan', 'white']], [18, 8, ['blue']], [15, 18, ['orange', 'tan', 'grey']],
+];
+
+function paintLabel(color) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f4f4f4';
+  g.fillRect(0, 0, 256, 64);
+  g.fillStyle = color;
+  g.fillRect(0, 0, 256, 10);
+  g.fillRect(0, 54, 256, 10);
+  g.fillStyle = '#16171a';
+  g.font = '900 34px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('PAINT', 64, 33);
+  g.fillText('PAINT', 192, 33);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
+}
+
+export function createGarage(environment) {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x2b2f36);
+  scene.environment = environment;
+  const camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x555a66, 0.9));
+  const sun = new THREE.DirectionalLight(0xffe6c4, 2.4);   // daylight from the window
+  sun.position.set(35, 55, 15);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, far: 150 });
+  sun.shadow.normalBias = 0.3;
+  scene.add(sun);
+
+  const kit = createKit();
+  // Bench: grey tiles with dark gaps.
+  kit.box('dark', 0, -4, 0, 62, 2.9, 74);
+  for (let x = -27; x <= 27; x += 9)
+    for (let z = -32; z <= 32; z += 9) kit.box('grey', x, -1.1, z, 8.7, 0.5, 8.7);
+  // Turntable studs.
+  for (let x = -12; x <= 12; x += 2)
+    for (let z = -12; z <= 12; z += 2) if (Math.hypot(x, z) < 12.4) kit.stud('grey', x, 0.7, z);
+
+  // Back wall: brick courses, roller shutter, tool chest, shelf.
+  kit.box('dark', 0, -1, -30, 62, 34, 2);
+  for (let y = 0; y < 30; y += 2.4)
+    for (let x = -30; x < 30; x += 6) kit.box('grey', x + (y % 4.8 ? 3 : 0), y, -28.8, 5.7, 2.1, 0.5);
+  for (let y = 0; y < 24; y += 1.5) kit.box('grey', -3, y, -28, 20, 1.2, 1);
+  [-14, 8].forEach((x) => kit.box('black', x, -0.6, -27.8, 1.2, 25, 1.6));
+  kit.box('red', 15, -0.6, -25, 11, 13, 5);
+  [2, 6, 10].forEach((y) => { kit.box('dark', 15, y, -22.3, 9.6, 0.3, 0.3); kit.box('grey', 15, y + 1.2, -22.2, 4, 0.6, 0.5); });
+  kit.brick('red', 15, 12.4, -25, 11, 1.2, 5);
+  [6, 13].forEach((y) => kit.box('black', -21, y, -26, 12, 0.8, 5));
+  [-26.6, -15.4].forEach((x) => kit.box('black', x, -0.6, -26, 0.8, 16, 5));
+  for (let i = 0; i < 8; i++) kit.cyl(i % 3 ? 'grey' : 'dark', -24 + i * 1.1, 7.2, -25, 0.3, 4, 'z');
+
+  // Window on the right: white frame around a bright sky.
+  [[27, -20], [27, -4]].forEach(([x, z]) => kit.box('white', x, -1, z, 1.2, 30, 1.2));
+  [-1, 9, 19, 28].forEach((y) => kit.box('white', 27, y, -12, 1.2, 1, 17));
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(16, 29), new THREE.MeshBasicMaterial({ color: 0xfff3da }));
+  glow.position.set(27.6, 13.5, -12);
+  glow.rotation.y = -Math.PI / 2;
+  scene.add(glow);
+
+  // Parts bins: clear tubs full of loose bricks.
+  const clear = new THREE.MeshPhysicalMaterial({
+    color: 0xe8f4ff, roughness: 0.08, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide,
+  });
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // same heap every time
+  BINS.forEach(([x, z, colors]) => {
+    [[0, -4, 9.4, 0.4], [0, 4, 9.4, 0.4], [-4.5, 0, 0.4, 8], [4.5, 0, 0.4, 8]].forEach(([dx, dz, w, d]) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 4.4, d), clear);
+      wall.position.set(x + dx, 1.6, z + dz);
+      scene.add(wall);
+      kit.box('white', x + dx, 3.8, z + dz, w + 0.3, 0.3, d + 0.3);
+    });
+    for (let i = 0; i < 34; i++) {
+      const color = colors[i % colors.length];
+      const bx = x + (rnd() - 0.5) * 6.6, bz = z + (rnd() - 0.5) * 5.6, by = -0.5 + (i / 34) * 2.6;
+      const ry = rnd() * 3, rx = (rnd() - 0.5) * 0.6;
+      kit.box(color, bx, by, bz, 2.2, 1.1, 1.4, rx, ry);
+      kit.stud(color, bx, by + 1.3, bz, rx, ry);
+    }
+  });
+  kit.build(scene);
+
+  // Paint cans beside the window and on the shelf.
+  const lid = new THREE.MeshStandardMaterial({ color: 0xc9ced4, metalness: 0.7, roughness: 0.3 });
+  const red = paintLabel('#c91a09'), blue = paintLabel('#0055bf'), yellow = paintLabel('#f2cd37');
+  [[24, 1.4, 1, red], [23, 1.4, 7, blue], [25, 1.4, 13, yellow], [-24, 16, -26, yellow], [-19, 16, -26, blue], [-22, 9, -25, red]]
+    .forEach(([x, y, z, label]) => {
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 4.4, 24), [label, lid, lid]);
+      can.position.set(x, y, z);
+      can.rotation.y = -0.6;
+      can.castShadow = true;
+      scene.add(can);
+    });
+
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.4, 1.4, 48),
+    new THREE.MeshPhysicalMaterial({ color: 0xa0a5a9, roughness: 0.25, clearcoat: 0.4 }));
+  disc.receiveShadow = disc.castShadow = true;
+  disc.position.y = -0.2;
+  scene.add(disc);
+
+  const car = new THREE.Group();
+  car.position.y = 0.7;
+  car.scale.setScalar(1.15);
+  scene.add(car);
+
+  let spin = 0.6, boost = 0;
+  return {
+    scene,
+    camera,
+    show(type) { buildModel(car, type); },
+    spinFast() { boost = 8; },
+    update(dt, aspect) {
+      boost *= Math.exp(-1.5 * dt);
+      spin += dt * (0.5 + boost);
+      car.rotation.y = spin;
+      // Same width in view on any screen; the car sits in the upper half, above the buttons.
+      const fov = Math.max(34, (2 * Math.atan(Math.tan(0.235) / aspect) * 180) / Math.PI);
+      if (camera.aspect !== aspect || camera.fov !== fov) {
+        Object.assign(camera, { aspect, fov });
+        camera.updateProjectionMatrix();
+        camera.position.set(30, 50, 62);
+        camera.lookAt(0, aspect < 1 ? -9 : -3, 0);
+      }
+    },
+  };
+}

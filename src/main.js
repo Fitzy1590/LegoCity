@@ -8,12 +8,13 @@ import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
 import { showComic } from './fx/ComicText.js';
 import { createStuntSet } from './world/StuntSet.js';
+import { createGarage } from './world/Garage.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const AIR_TIME = 0.35;    // airtime in seconds that counts as a jump
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, toggleNight } = createScene(canvas);
+const { scene, camera, follow, update, toggleNight, showScene, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -24,18 +25,8 @@ const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 
-// Garage turntable: a grey disc under the car, shown only while the garage is open.
-const turntable = new THREE.Mesh(
-  new THREE.CylinderGeometry(13, 13, 1, 48),
-  new THREE.MeshPhysicalMaterial({ color: 0x9aa3ad, roughness: 0.4, metalness: 0.1 })
-);
-turntable.receiveShadow = true;
-turntable.visible = false;
-scene.add(turntable);
-
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
 const CHASE_BACK = 56, CHASE_UP = 64, LOOK_AHEAD = 14;
-const GARAGE_OFFSET = new THREE.Vector3(14, 46, 26);   // close turntable view
 const target = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const lookAt = new THREE.Vector3();
@@ -45,8 +36,7 @@ camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 
 // Horn: a short two-tone square-wave beep via Web Audio, created on first press.
 let audioCtx = null;
-input.on('horn', (down) => {
-  if (!down) return;
+function beep() {
   audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
   [440, 554].forEach((f, i) => {
     const osc = audioCtx.createOscillator();
@@ -59,7 +49,8 @@ input.on('horn', (down) => {
     osc.start(t);
     osc.stop(t + 0.14);
   });
-});
+}
+input.on('horn', (down) => { if (down) beep(); });
 
 // Bullet time: 0.2x for 2.5 s after a crash or a mega jump.
 const BULLET_SCALE = 0.2;
@@ -67,13 +58,22 @@ const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
 let bulletUntil = 0;
 
-// Garage: menu button opens the picker; choosing a car rebuilds it; DRIVE closes the garage.
-const garage = document.getElementById('garage');
-document.getElementById('menu').addEventListener('click', () => { garage.hidden = false; });
-garage.addEventListener('click', (e) => {
+// Garage: its own workshop scene. Pick a car, honk, spin it, or GO back to the city.
+const garageUI = document.getElementById('garage');
+const garage = createGarage(environment);
+function setGarage(open) {
+  garageUI.hidden = !open;
+  document.body.classList.toggle('in-garage', open);
+  showScene(open ? garage.scene : scene, open ? garage.camera : camera);
+  if (open) garage.show(car.state.type);
+}
+document.getElementById('menu').addEventListener('click', () => setGarage(garageUI.hidden));
+garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]');
-  if (pick) car.setType(pick.dataset.car);
-  if (e.target.closest('[data-drive]')) garage.hidden = true;
+  if (pick) { car.setType(pick.dataset.car); garage.show(pick.dataset.car); }
+  if (e.target.closest('[data-honk]')) beep();
+  if (e.target.closest('[data-spin]')) garage.spinFast();
+  if (e.target.closest('[data-drive]')) setGarage(false);
 });
 
 let last = performance.now();
@@ -82,17 +82,16 @@ function loop(now) {
   last = now;
   const dt = now < bulletUntil ? raw * BULLET_SCALE : raw;
 
-  // Garage open: car turns on the spot in a close view. Otherwise drive.
-  const inGarage = !garage.hidden;
-  let s;
+  const inGarage = !garageUI.hidden;
   if (inGarage) {
-    s = car.state;
-    car.group.rotation.y += raw * 0.8;
-  } else {
-    s = car.update(dt, input.state, world);
-    effects.drive(s, input.state.go && input.state.boost, dt);
+    garage.update(raw, canvas.clientWidth / canvas.clientHeight);
+    update();
+    requestAnimationFrame(loop);
+    return;
   }
-  burst.update(dt, inGarage ? null : car.state);
+  const s = car.update(dt, input.state, world);
+  effects.drive(s, input.state.go && input.state.boost, dt);
+  burst.update(dt, car.state);
   stunts.update(now / 1000);
 
   if (s.crashed > CRASH_SPEED) {
@@ -103,21 +102,16 @@ function loop(now) {
   if (s.landedAir > AIR_TIME) showComic('air');
   // Crossing the finish line: confetti burst and a WIN popup.
   const F = world.finish;
-  if (!inGarage && Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) {
+  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) {
     burst.spawn(F.x, 14, F.z, 30);
     showComic('win');
   }
   lastX = s.x;
   if (s.landedAir > MEGA_AIR) bulletUntil = now + BULLET_MS;
   if (s.loopEntered) bulletUntil = now + BULLET_MS;
-  turntable.visible = inGarage;
-  if (inGarage) turntable.position.set(car.group.position.x, -0.5, car.group.position.z);
 
   target.set(s.x, s.y, s.z);
-  if (inGarage) {
-    desired.copy(target).add(GARAGE_OFFSET);
-    lookAt.set(s.x, s.y - 3, s.z);   // look low, so the car sits above the garage sheet
-  } else if (s.loop) {
+  if (s.loop) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);

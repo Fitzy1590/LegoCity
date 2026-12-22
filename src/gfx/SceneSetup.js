@@ -67,7 +67,7 @@ export function createScene(canvas) {
   scene.background = createSkyTexture();
   scene.fog = new THREE.Fog(0xf3dfc4, 220, 480);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.18;
 
   // Studio reflections, so the plastic shines like the real thing.
   const room = new RoomEnvironment(renderer);
@@ -84,10 +84,10 @@ export function createScene(canvas) {
   camera.position.set(40, 45, 40);
   camera.lookAt(0, 0, 0);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.5);
+  const hemi = new THREE.HemisphereLight(0xdcebff, 0x8a7a68, 1.0);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xffd9a0, 2.6);
+  const key = new THREE.DirectionalLight(0xffdcae, 2.3);
   const sun = new THREE.Vector3(-45, 70, 25);
   key.position.copy(sun);
   key.castShadow = true;
@@ -112,7 +112,8 @@ export function createScene(canvas) {
   const composer = new EffectComposer(renderer);
   // The canvas's antialias does not reach the post-processing buffers, so they need their own.
   composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
-  composer.addPass(new RenderPass(scene, camera));
+  const view = new RenderPass(scene, camera);
+  composer.addPass(view);
   const tilt = new ShaderPass(TiltShift);
   composer.addPass(tilt);
   // Night only: lamps, windows and neon glow.
@@ -144,11 +145,11 @@ export function createScene(canvas) {
     scene.userData.night = night;
     scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
     scene.environment = night ? null : env;
-    hemi.intensity = night ? 1.3 : 0.5;
-    hemi.color.set(night ? 0x8f9cff : 0xffffff);
-    hemi.groundColor.set(night ? 0x6a3f8a : 0x444444);
-    key.intensity = night ? 1.3 : 2.6;
-    key.color.set(night ? 0x8fa8ff : 0xffd9a0);
+    hemi.intensity = night ? 1.3 : 1.0;
+    hemi.color.set(night ? 0x8f9cff : 0xdcebff);
+    hemi.groundColor.set(night ? 0x6a3f8a : 0x8a7a68);
+    key.intensity = night ? 1.3 : 2.3;
+    key.color.set(night ? 0x8fa8ff : 0xffdcae);
     const lamp = createBrickMaterial('lamp');
     lamp.emissive.set(night ? 0xffd060 : 0x8a6a20);
     lamp.emissiveIntensity = night ? 1.6 : 1;
@@ -168,6 +169,13 @@ export function createScene(canvas) {
     }
   }
 
+  // Swap what is drawn: the city or the garage. Bloom stays a city-only effect.
+  function showScene(s, c) {
+    view.scene = s;
+    view.camera = c;
+    bloom.enabled = night && s === scene;
+  }
+
   function update() {
     adapt();
     composer.render();
@@ -176,5 +184,5 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, resize, follow, toggleNight };
+  return { renderer, scene, camera, update, resize, follow, toggleNight, showScene, environment: env };
 }
