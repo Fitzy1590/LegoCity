@@ -7,6 +7,7 @@ const SHELL = [
   './src/world/Garage.js',
   './src/world/Party.js',
   './src/world/Traffic.js',
+  './src/vehicle/Accessories.js', './src/vehicle/Custom.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js', './src/vehicle/Helper.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
