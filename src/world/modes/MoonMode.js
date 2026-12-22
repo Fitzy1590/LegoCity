@@ -108,13 +108,20 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
   document.head.insertAdjacentHTML('beforeend', '<style>body.moon #side,body.moon [data-action="action"],body.moon [data-action="horn"]{display:none!important}</style>');
 
   // Clouds to climb through, the shockwave, and the astronaut under a parachute.
-  const clouds = solid((kit) => {
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4, r = 22 + (i % 5) * 14, y = 150 + (i % 9) * 18;
-      kit.brick('white', Math.cos(a) * r, y, Math.sin(a) * r, 26, 5, 16);
-      kit.brick('white', Math.cos(a) * r + 4, y + 5, Math.sin(a) * r, 14, 5, 10);
-    }
-  });
+  // Puffs that light themselves: white bricks showed brown from below.
+  const clouds = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1),
+    new THREE.MeshLambertMaterial({ color: 0xdfe8f2, emissive: 0x8d9db3 }), 26 * 5);
+  const puff = new THREE.Object3D();
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.4, r = 22 + (i % 5) * 14, y = 150 + (i % 9) * 18;
+    [[0, 0, 0, 9], [-9, -1, 2, 6], [9, -1, -1, 7], [3, 3, 3, 6], [-3, 2, -4, 5.5]].forEach(([dx, dy, dz, k], n) => {
+      puff.position.set(Math.cos(a) * r + dx, y + dy, Math.sin(a) * r + dz);
+      puff.scale.set(k, k * 0.62, k);
+      puff.updateMatrix();
+      clouds.setMatrixAt(i * 5 + n, puff.matrix);
+    });
+  }
+  clouds.userData.debris = true;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 48).rotateX(Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true }));
   const flash = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, depthWrite: false }));
