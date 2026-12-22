@@ -41,7 +41,8 @@ export function createGarage(environment) {
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x555a66, 0.9));
+  const sky = new THREE.HemisphereLight(0xffffff, 0x555a66, 0.9);
+  scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffe6c4, 2.4);   // daylight from the window
   sun.position.set(35, 55, 15);
   sun.castShadow = true;
@@ -133,8 +134,13 @@ export function createGarage(environment) {
     }
     return rooms[name];
   }
+  let view = { eye: [30, 50, 62], aim: [0, 4, 0], wide: 1 };
+  const workshop = view;
   function enter(name) {
     const next = room(name);
+    view = next.userData.view || workshop;
+    // Light bouncing off the floor: more of it in the big rooms, so their roofs are not black.
+    sky.groundColor.set(next.userData.view ? 0xd8d2c4 : 0x555a66);
     for (const r of Object.values(rooms)) r.visible = r === next;
     table.visible = !next.userData.water;
     scene.background.set(next.userData.sky);
@@ -207,13 +213,14 @@ export function createGarage(environment) {
       car.rotation.y = spin;
       extras.follow(car, shown);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
-      const fov = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
-      const key = `${aspect} ${cx} ${cy}`;
+      const narrow = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
+      const fov = (2 * Math.atan(Math.tan((narrow * Math.PI) / 360) * view.wide) * 180) / Math.PI;
+      const key = `${aspect} ${cx} ${cy} ${view.wide}`;
       if (framed !== key) {
         framed = key;
         Object.assign(camera, { aspect, fov });
-        camera.position.set(30, 50, 62);
-        camera.lookAt(0, 4, 0);
+        camera.position.set(...view.eye);
+        camera.lookAt(...view.aim);
         camera.setViewOffset(aspect, 1, (0.5 - cx) * aspect, 0.5 - cy, aspect, 1);
         camera.updateMatrixWorld();
         hub.set(0, 0.7, 0).project(camera);

@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v124';
+const CACHE = 'legocity-v125';
 const SHELL = [
   './src/world/Rooms.js',
   './src/world/Eject.js',
