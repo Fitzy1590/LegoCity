@@ -3,6 +3,7 @@ import { createKit } from '../gfx/Kit.js';
 import { createColorMaterial } from '../gfx/LegoMaterials.js';
 import { MODELS } from '../vehicle/Models.js';
 import { note } from '../fx/Sound.js';
+import { SPRINGS } from './Party.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -12,13 +13,13 @@ const BOARDS = 20;
 const GATES = 5;   // boards to smash in the boards mission
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
-  fire: ['FIRE', 'Fire! Follow the arrow.', 60, 'PUT OUT THE FIRE'],
-  police: ['POLICE', 'Catch the robber!', 75, 'CATCH THE ROBBER'],
-  delivery: ['PARCELS', 'Deliver the parcels.', 100, 'DELIVER PARCELS'],
-  taxi: ['TAXI', 'Someone needs a ride.', 90, 'PICK UP THE RIDER'],
-  pigs: ['PIGS', 'The pigs got out! Find them.', 100, 'FIND THE PIGS'],
+  fire: ['FIRE', 'Fire! Follow the arrow.', 75, 'PUT OUT THE FIRE'],
+  police: ['POLICE', 'Catch the robber!', 90, 'CATCH THE ROBBER'],
+  delivery: ['PARCELS', 'Deliver the parcels.', 130, 'DELIVER PARCELS'],
+  taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
+  pigs: ['PIGS', 'The pigs got out! Find them.', 130, 'FIND THE PIGS'],
   build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
-  boards: ['BOARDS', 'Smash the purple boards!', 90, 'SMASH BOARDS'],
+  boards: ['BOARDS', 'Smash the purple boards!', 150, 'SMASH BOARDS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -35,7 +36,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -417,11 +418,19 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
       };
     },
     race(s) {
-      const long = spot(s, 0, 250, (p) => p.run > 150);
-      const { ux, uz } = long, heading = Math.atan2(ux, uz), LENGTH = Math.min(140, long.run - 10);
-      const lane = (d, side) => ({ x: long.x + ux * d + uz * side, z: long.z + uz * d - ux * side });
-      jumpTo({ ...lane(0, 0), heading }, 'RACE');
-      const rivals = [[-7, 'blue', 24], [7, 'yellow', 27]].map(([side, color, speed]) => {
+      // The start line must not sit on a spring or a pad that throws the car.
+      const flat = (p) => roadPads.clear(p.x, p.z, 16) && SPRINGS.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 18);
+      let long, lane, heading, LENGTH, ux, uz;
+      for (let tries = 0; tries < 8; tries++) {
+        long = spot(s, 0, 250, (p) => p.run > 150 && flat(p));
+        ({ ux, uz } = long);
+        heading = Math.atan2(ux, uz);
+        LENGTH = Math.min(140, long.run - 10);
+        lane = (d, side) => ({ x: long.x + ux * d + uz * side, z: long.z + uz * d - ux * side });
+        jumpTo({ ...lane(0, 0), heading }, 'RACE');   // builds the area, pads included
+        if (flat(long)) break;
+      }
+      const rivals = [[-7, 'blue', 20], [7, 'yellow', 23]].map(([side, color, speed]) => {
         const p = lane(0, side);
         return { g: vehicle('red', color, p.x, p.z, heading), side, speed, d: 0 };
       });
@@ -434,6 +443,12 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
         const m = box(group(p.x, p.z), c, 0, 9, 0, 3, 3, 3);
         m.visible = false;
         return m;
+      });
+      // Glowing boost pads, staggered down the three lanes.
+      const pads = [[0.25, 0], [0.4, -7], [0.55, 7], [0.7, 0], [0.82, -7]].map(([f, side]) => {
+        const p = lane(LENGTH * f, side);
+        box(group(p.x, p.z, heading), 0x39ff88, 0, 0.2, 0, 5, 0.4, 7).material = new THREE.MeshBasicMaterial({ color: 0x39ff88 });
+        return p;
       });
       target = end;
       let t = -3.5, beeps = 3;
@@ -450,6 +465,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
           if (t >= 0) { speak('Go!'); note(880, 0, 0.5); lamps.forEach((m) => { m.position.y += 2; }); }
           return;
         }
+        if (pads.some((p) => Math.hypot(car.x - p.x, car.z - p.z) < 5)) Object.assign(car, { padSpeed: 60, padTimer: 1.2 });
         for (const r of rivals) {
           r.d = Math.min(LENGTH + 6, r.d + r.speed * dt);
           const p = lane(r.d, r.side);

@@ -101,6 +101,61 @@ function dragon(kit, color = 'red') {
   kit.box('yellow', 0, 7.2, -10.8, 1.2, 1, 1.6);
 }
 
-export const JAM = { eltoro, gravedigger, dalmatian, megalodon, dragon };
+// Green dinosaur: a big head with jaws out front, plates down the back and a long tail.
+function dino(kit, color = 'green') {
+  rig(kit, 'dark', 'lime');
+  shell(kit, color);
+  kit.brick(color, 0, 8, 9, 6, 2.4, 4);
+  kit.box(color, 0, 5.6, 9, 5.4, 1, 3.6);
+  teeth(kit, 7, 10.8);
+  [-3.05, 3.05].forEach((x) => { kit.box('white', x, 9, 9.4, 0.3, 1.2, 1.2); kit.box('black', x * 1.06, 9.2, 9.6, 0.2, 0.7, 0.6); });
+  [-6.8, -4.8, -2.8].forEach((z) => kit.box('orange', 0, 8.8, z, 0.6, 2.2, 1.4));
+  [1.6, 0, -1.6].forEach((z) => kit.box('orange', 0, 12.8, z - 0.8, 0.6, 1.4, 1));
+  [0, 1, 2].forEach((i) => kit.box(color, 0, 7.6 + i * 0.5, -8.4 - i * 1.8, 3 - i * 0.8, 1.8 - i * 0.4, 2.2));
+}
+
+// Pink unicorn: golden horn, rainbow mane and tail.
+function unicorn(kit, color = 'pink') {
+  rig(kit, 'white', 'purple');
+  shell(kit, color);
+  eyes(kit, 8.2, 7.6);
+  kit.box('white', 0, 6.4, 7.7, 4, 1.6, 0.6);
+  [0, 1, 2, 3].forEach((i) => kit.cyl(i % 2 ? 'white' : 'yellow', 0, 12.6 + i, 1.4, 0.8 - i * 0.18, 1));
+  [-2.8, 2.8].forEach((x) => kit.box('white', x, 12, 0.6, 1, 1.8, 0.8));
+  ['red', 'orange', 'yellow', 'lime', 'blue', 'purple'].forEach((c, i) => {
+    kit.box(c, 0, 12, -0.2 - i * 0.55, 1.4, 1.6, 0.55);
+    kit.box(c, -1.8 + i * 0.72, 7.4, -8.4, 0.7, 4, 1.2);
+  });
+}
+
+// Sheriff: black and white with a light bar, a bull bar and a gold star.
+function sheriff(kit, color = 'black') {
+  rig(kit, 'grey', 'white');
+  shell(kit, color);
+  [-4.3, 4.3].forEach((x) => { kit.box('white', x, 6.6, -0.6, 0.2, 2, 6); kit.box('yellow', x * 1.04, 7, -0.6, 0.2, 1.2, 1.2); });
+  kit.box('white', 0, 9.7, 4.8, 3, 0.2, 5);
+  kit.box('red', -1.6, 12.2, -0.8, 2.6, 0.9, 1.4);
+  kit.box('blue', 1.6, 12.2, -0.8, 2.6, 0.9, 1.4);
+  [-3, 0, 3].forEach((x) => kit.box('grey', x, 5.4, 8.2, 0.6, 3.4, 0.6));
+  kit.box('grey', 0, 8.4, 8.2, 7.6, 0.6, 0.6);
+  [-3, 3].forEach((x) => kit.box('lamp', x, 7.4, 7.6, 1.4, 1, 0.4));
+}
+
+// Fire monster: red with flames down the sides, a water cannon and a ladder.
+function firemonster(kit, color = 'red') {
+  rig(kit, 'grey', 'yellow');
+  shell(kit, color);
+  [-4.3, 4.3].forEach((x) => [5.6, 3, 0.4].forEach((z, i) => {
+    kit.box('orange', x, 6.6, z, 0.2, 2 - i * 0.4, 2);
+    kit.box('yellow', x * 1.03, 6.8, z + 0.3, 0.2, 1.2 - i * 0.2, 1);
+  }));
+  [-1.4, 1.4].forEach((x) => kit.box('grey', x, 10, -5, 0.4, 0.4, 5));
+  [-7, -5.8, -4.6, -3.4].forEach((z) => kit.box('grey', 0, 10, z, 3.2, 0.3, 0.3));
+  kit.cyl('grey', 0, 12.6, 1, 0.8, 1);
+  kit.cyl('dark', 0, 13.4, 2.4, 0.6, 3, 'z');
+  [-2.2, 2.2].forEach((x) => kit.box('lamp', x, 7.4, 7.6, 1.4, 1, 0.4));
+}
+
+export const JAM = { eltoro, gravedigger, dalmatian, megalodon, dragon, dino, unicorn, sheriff, firemonster };
 // Everything with huge tyres: bouncy on its springs, and it rolls right over traffic.
 export const MONSTERS = ['monster', ...Object.keys(JAM)];
