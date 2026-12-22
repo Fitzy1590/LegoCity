@@ -1,0 +1,453 @@
+import * as THREE from 'three';
+import { createKit } from '../gfx/Kit.js';
+import { createColorMaterial } from '../gfx/LegoMaterials.js';
+import { MODELS } from '../vehicle/Models.js';
+import { note } from '../fx/Sound.js';
+
+// Play missions, the follow-me arrows that lead to them, and the smash boards.
+// Nothing can be failed and nothing is timed. Places are picked from world.lanes (closed loops of
+// [x, z] road centres), so this works on any map.
+
+const BOARDS = 20;
+// [menu name, spoken instruction, picture]
+const LIST = {
+  fire: ['FIRE', 'Fire! Follow the arrows.', '🚒'],
+  police: ['POLICE', 'Catch the robber!', '🚓'],
+  delivery: ['PARCELS', 'Deliver the parcels.', '📦'],
+  taxi: ['TAXI', 'Someone needs a ride.', '🚕'],
+  pigs: ['PIGS', 'The pigs got out! Find them.', '🐷'],
+  build: ['BUILD', 'Take the bricks to the building site.', '🏠'],
+  boards: ['BOARDS', 'Smash the purple boards!', '🟪'],
+  race: ['RACE', 'Ready for a race?', '🏁'],
+};
+
+// Points every 20 units along every road.
+function roadPoints(lanes) {
+  const out = [];
+  for (const loop of lanes) {
+    loop.forEach(([x, z], i) => {
+      const [nx, nz] = loop[(i + 1) % loop.length];
+      const len = Math.hypot(nx - x, nz - z), ux = (nx - x) / len, uz = (nz - z) / len;
+      for (let d = 10; d < len - 5; d += 20) out.push({ x: x + ux * d, z: z + uz * d, ux, uz, run: len - d });
+    });
+  }
+  return out;
+}
+
+export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
+  let points = [], version = -1;
+  function roads() {   // loops come and go as the city is built
+    if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
+    return points;
+  }
+  // A road point between min and max away; the nearest to that band if none is inside it.
+  function spot(from, min = 70, max = 150, ok = () => true) {
+    const points = roads();
+    const near = points.filter((p) => { const d = Math.hypot(p.x - from.x, p.z - from.z); return d >= min && d <= max && ok(p); });
+    if (near.length) return near[Math.floor(Math.random() * near.length)];
+    const mid = (min + max) / 2;
+    const off = (p) => Math.abs(Math.hypot(p.x - from.x, p.z - from.z) - mid);
+    return points.filter(ok).reduce((a, b) => (off(b) < off(a) ? b : a));
+  }
+  const beside = (p, d = 13) => ({ x: p.x + p.uz * d, z: p.z - p.ux * d });
+
+  // ---- props ----
+  let props = [];
+  function group(x, z, ry = 0, scale = 1, keep = false) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = ry;
+    g.scale.setScalar(scale);
+    scene.add(g);
+    if (!keep) props.push(g);
+    return g;
+  }
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  function box(g, color, x, y, z, w, h, d) {
+    const m = new THREE.Mesh(boxGeo, createColorMaterial(color));
+    m.position.set(x, y + h / 2, z);
+    m.scale.set(w, h, d);
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  }
+  function figure(g, shirt, x = 0, z = 0) {
+    [-0.6, 0.6].forEach((dx) => box(g, 0x1b1d22, x + dx, 0, z, 1, 2, 1));
+    box(g, shirt, x, 2, z, 2.6, 2.4, 1.3);
+    box(g, 0xf2cd37, x, 4.4, z, 1.6, 1.6, 1.6);
+    [-0.35, 0.35].forEach((dx) => box(g, 0x1b1d22, x + dx, 5.3, z + 0.82, 0.25, 0.25, 0.1));
+  }
+  function vehicle(type, color, x, z, ry, keep) {
+    const g = group(x, z, ry, 0.7, keep);
+    const kit = createKit();
+    MODELS[type](kit, color, g);
+    kit.build(g);
+    g.children.forEach((o) => { o.userData.debris = true; });
+    return g;
+  }
+
+  // ---- follow-me arrows and the beacon over the target ----
+  const chevron = new THREE.ConeGeometry(2.4, 4, 3).rotateX(Math.PI / 2).scale(1, 0.25, 1);
+  const green = new THREE.MeshBasicMaterial({ color: 0x39ff88 });
+  const arrows = [0, 1, 2, 3].map(() => {
+    const m = new THREE.Mesh(chevron, green);
+    m.visible = false;
+    scene.add(m);
+    return m;
+  });
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 90, 16, 1, true).translate(0, 45, 0),
+    new THREE.MeshBasicMaterial({ color: 0x39ff88, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
+  beacon.visible = false;
+  scene.add(beacon);
+  let target = null;
+
+  function guide(s, t) {
+    beacon.visible = !!target;
+    const away = target ? Math.hypot(target.x - s.x, target.z - s.z) : 0;
+    if (target) beacon.position.set(target.x, 0, target.z);
+    const a = target ? Math.atan2(target.x - s.x, target.z - s.z) : 0;
+    arrows.forEach((m, i) => {
+      const d = 13 + ((i * 7 + t * 14) % 28);
+      m.visible = !!target && d < away - 4;
+      m.position.set(s.x + Math.sin(a) * d, s.y + 1.2, s.z + Math.cos(a) * d);
+      m.rotation.y = a;
+    });
+  }
+
+  // ---- banner ----
+  // A picture of the mission, with a dot for each step. No words.
+  const banner = document.getElementById('mission');
+  const label = document.getElementById('mission-text');
+  let icon = '';
+  const show = (done = 0, of = 0) => { label.textContent = icon + ' ' + '●'.repeat(done) + '○'.repeat(of - done); banner.hidden = false; };
+
+  const ding = () => [659, 880].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
+
+  // ---- the missions: each start() returns an update(dt, s) ----
+  let run = null, ending = 0, clock = 0;
+
+  function stop() {
+    props.forEach((g) => scene.remove(g));
+    props = [];
+    target = null;
+    run = null;
+    ending = 0;
+    banner.hidden = true;
+  }
+  function done(id, words) {
+    target = null;
+    speak(words);
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.16, 'triangle', 0.13));
+    award(id);
+    run = () => {};
+    ending = 5;
+  }
+  const near = (s, p, r = 11) => s.y < 12 && Math.hypot(p.x - s.x, p.z - s.z) < r;
+
+  const START = {
+    fire(s) {
+      const road = spot(s), at = beside(road, 16);
+      const house = group(at.x, at.z);
+      box(house, 0xe4cd9e, 0, 0, 0, 14, 16, 12);
+      box(house, 0xc91a09, 0, 16, 0, 15, 1.4, 13);
+      for (let y = 3; y < 14; y += 5) for (let x = -4; x <= 4; x += 4) [-6.1, 6.1].forEach((z) => box(house, 0x9fd8ff, x, y, z, 2.2, 2.6, 0.2));
+      const flames = group(at.x, at.z);
+      const cone = new THREE.ConeGeometry(2.2, 6, 7).translate(0, 3, 0);
+      for (let i = 0; i < 7; i++) {
+        const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: [0xff3b14, 0xff8a12, 0xffd23a][i % 3] }));
+        m.position.set((i % 3 - 1) * 4.5, 17, (i % 2 ? 1 : -1) * 2.5 + (i % 3) - 1);
+        flames.add(m);
+      }
+      const water = group(0, 0);
+      const drop = new THREE.SphereGeometry(0.7, 8, 6), blue = createColorMaterial(0x3fa9f5);
+      for (let i = 0; i < 30; i++) water.add(new THREE.Mesh(drop, blue));
+      water.visible = false;
+      target = road;
+      let spray = 0;
+      return (dt, car) => {
+        flames.children.forEach((m, i) => m.scale.setScalar(Math.max(0, 1 - spray / 4) * (1 + Math.sin(clock * 9 + i) * 0.25)));
+        if (!spray && !near(car, road, 18)) return;
+        spray += dt;
+        water.visible = spray < 4;
+        water.children.forEach((d, i) => {
+          const u = (i / 30 + clock * 1.5) % 1;
+          d.position.set(car.x + (at.x - car.x) * u, car.y + 6 + (17 - car.y - 6) * u + Math.sin(u * Math.PI) * 9, car.z + (at.z - car.z) * u);
+        });
+        if (spray >= 4) done('fire', 'The fire is out.');
+      };
+    },
+    police(s) {
+      const first = spot(s, 45, 70);
+      const robber = vehicle('red', 'black', first.x, first.z, Math.atan2(first.ux, first.uz));
+      figure(robber, 0x1b1d22, 0, -4);
+      // Follow the loop the robber started on.
+      const loop = world.lanes.find((l) => l.some(([x, z], i) => {
+        const [nx, nz] = l[(i + 1) % l.length];
+        return Math.abs(Math.hypot(first.x - x, first.z - z) + Math.hypot(nx - first.x, nz - first.z) - Math.hypot(nx - x, nz - z)) < 0.1;
+      })) || world.lanes[0];
+      let next = 0, best = Infinity;
+      loop.forEach(([x, z], i) => {
+        const d = Math.hypot(x - first.x, z - first.z);
+        if ((x - first.x) * first.ux + (z - first.z) * first.uz > 1 && d < best) { best = d; next = i; }
+      });
+      target = robber.position;
+      return (dt, car) => {
+        const [x, z] = loop[next], dx = x - robber.position.x, dz = z - robber.position.z, d = Math.hypot(dx, dz);
+        if (d < 2) next = (next + 1) % loop.length;
+        else {
+          robber.position.x += (dx / d) * 17 * dt;
+          robber.position.z += (dz / d) * 17 * dt;
+          robber.rotation.y = Math.atan2(dx, dz);
+        }
+        if (near(car, robber.position, 10)) {
+          car.speed *= 0.3;
+          done('police', 'You caught him.');
+        }
+      };
+    },
+    delivery(s) {
+      let left = 3, drop;
+      const next = (from) => {
+        drop = spot(from);
+        const at = beside(drop, 12);
+        figure(group(at.x, at.z), 0xfe8a18);
+        target = drop;
+        show(3 - left, 3);
+      };
+      next(s);
+      return (dt, car) => {
+        if (!near(car, drop)) return;
+        const at = beside(drop, 9);
+        const parcel = group(at.x, at.z);
+        box(parcel, 0xc98a40, 0, 0, 0, 4, 3, 4);
+        box(parcel, 0xc91a09, 0, 0, 0, 0.8, 3.1, 4.1);
+        ding();
+        if (--left === 0) return done('delivery', 'All delivered.');
+        next(car);
+      };
+    },
+    taxi(s) {
+      const pick = spot(s, 50, 100);
+      const at = beside(pick, 10);
+      const rider = group(at.x, at.z);
+      figure(rider, 0xe4509a);
+      target = pick;
+      let dest = null;
+      return (dt, car) => {
+        if (!dest) {
+          rider.position.y = Math.abs(Math.sin(clock * 6)) * 1.5;   // hopping and waving
+          if (!near(car, pick)) return;
+          rider.visible = false;
+          dest = spot(car, 110, 200);
+          target = dest;
+          ding();
+          speak('Now follow the arrows.');
+        } else if (near(car, dest)) {
+          const end = beside(dest, 10);
+          rider.position.set(end.x, 0, end.z);
+          rider.visible = true;
+          done('taxi', 'We are here.');
+        }
+      };
+    },
+    pigs(s) {
+      const pigs = [];
+      let from = s;
+      for (let i = 0; i < 4; i++) {
+        const p = spot(from, 40, 90, (q) => pigs.every((o) => Math.hypot(q.x - o.g.position.x, q.z - o.g.position.z) > 30));
+        const g = group(p.x + p.uz * 3, p.z - p.ux * 3, i * 1.7);
+        box(g, 0xf49ac1, 0, 1, 0, 3, 2.6, 4.4);
+        box(g, 0xf49ac1, 0, 1.6, 2.8, 2.2, 2.2, 1.6);
+        box(g, 0xd13c8e, 0, 2, 3.7, 1.2, 0.8, 0.3);
+        [-1, 1].forEach((x) => [-1.5, 1.5].forEach((z) => box(g, 0xf49ac1, x, 0, z, 0.8, 1, 0.8)));
+        [-0.6, 0.6].forEach((x) => box(g, 0x1b1d22, x, 3.1, 3.65, 0.3, 0.3, 0.1));
+        pigs.push({ g, found: 0 });
+        from = p;
+      }
+      let count = 0;
+      show(0, 4);
+      return (dt, car) => {
+        for (const pig of pigs) {
+          if (!pig.found) {
+            if (!near(car, pig.g.position, 10)) continue;
+            pig.found = ++count;
+            note(300, 0, 0.12, 'sawtooth', 0.1, 520);
+            note(420, 0.16, 0.14, 'sawtooth', 0.1, 260);
+            show(count, 4);
+          } else {
+            // Found pigs trot along behind the car.
+            const back = 8 + pig.found * 6, p = pig.g.position;
+            const x = car.x - Math.sin(car.heading) * back, z = car.z - Math.cos(car.heading) * back;
+            pig.g.rotation.y = Math.atan2(x - p.x, z - p.z);
+            p.x += (x - p.x) * Math.min(1, dt * 4);
+            p.z += (z - p.z) * Math.min(1, dt * 4);
+            p.y = Math.abs(Math.sin(clock * 10 + pig.found)) * 0.8;
+          }
+        }
+        const left = pigs.find((p) => !p.found);
+        target = left ? left.g.position : null;
+        if (!left) done('pigs', 'All the pigs are safe.');
+      };
+    },
+    build(s) {
+      const site = spot(s, 60, 110), at = beside(site, 16);
+      const house = group(at.x, at.z);
+      box(house, 0x9aa0a6, 0, 0, 0, 16, 0.6, 14);
+      const pile = group(0, 0);
+      for (let i = 0; i < 12; i++) box(pile, [0xc91a09, 0x0055bf, 0xf2cd37][i % 3], (i % 3) * 3 - 3, Math.floor(i / 6) * 1.6, (Math.floor(i / 3) % 2) * 3, 2.8, 1.5, 2.8);
+      let floor = 0, loaded = false, yard;
+      const fetch = (from) => {
+        yard = spot(from, 50, 110);
+        const p = beside(yard, 9);
+        pile.position.set(p.x, 0, p.z);
+        pile.visible = true;
+        target = yard;
+        loaded = false;
+      };
+      fetch(site);
+      show(0, 3);
+      return (dt, car) => {
+        house.children.forEach((m) => {   // new bricks drop into place
+          if (m.userData.to !== undefined) m.position.y = Math.max(m.userData.to, m.position.y - dt * 40);
+        });
+        if (!loaded && near(car, yard)) {
+          loaded = true;
+          pile.visible = false;
+          target = site;
+          ding();
+          if (!floor) speak('Now take them back.');
+        } else if (loaded && near(car, site, 18)) {
+          const y = 0.6 + floor * 4;
+          const wall = [0xc91a09, 0x0055bf, 0xf2cd37][floor];
+          const lift = (m) => { m.userData.to = m.position.y; m.position.y += 25; };
+          lift(box(house, wall, 0, y, 0, 13, 4, 11));
+          [-3.5, 3.5].forEach((x) => [-5.6, 5.6].forEach((z) => lift(box(house, 0x9fd8ff, x, y + 1, z, 2.4, 2.2, 0.3))));
+          note(150, 0, 0.3, 'square', 0.1, 80);
+          show(++floor, 3);
+          if (floor === 3) {
+            lift(box(house, 0x287f46, 0, 12.6, 0, 15, 2, 13));
+            lift(box(house, 0x287f46, 0, 14.6, 0, 9, 2, 8));
+            done('build', 'You built a house.');
+          } else fetch(car);
+        }
+      };
+    },
+    boards(s) {
+      show();
+      label.textContent = `${icon} ${smashed.size}`;
+      return () => {
+        const left = boards.filter((b) => b.g.visible);
+        const d = (b) => Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z);
+        target = left.length ? left.reduce((a, b) => (d(b) < d(a) ? b : a)).g.position : null;
+      };
+    },
+    race(s) {
+      const long = spot(s, 0, 250, (p) => p.run > 150);
+      const { ux, uz } = long, heading = Math.atan2(ux, uz), LENGTH = Math.min(140, long.run - 10);
+      const lane = (d, side) => ({ x: long.x + ux * d + uz * side, z: long.z + uz * d - ux * side });
+      jumpTo({ ...lane(0, 0), heading }, 'RACE');
+      const rivals = [[-7, 'blue', 24], [7, 'yellow', 27]].map(([side, color, speed]) => {
+        const p = lane(0, side);
+        return { g: vehicle('red', color, p.x, p.z, heading), side, speed, d: 0 };
+      });
+      const end = lane(LENGTH, 0);
+      const gate = group(end.x, end.z, heading);
+      [-11, 11].forEach((x) => box(gate, 0x9aa0a6, x, 0, 0, 1.6, 12, 1.6));
+      for (let i = 0; i < 22; i++) for (let j = 0; j < 2; j++) box(gate, (i + j) % 2 ? 0x1b1d22 : 0xf4f4f4, i - 10.5, 12 + j, 0, 1, 1, 1);
+      const lamps = [0xc91a09, 0xf2cd37, 0x39ff88].map((c, i) => {
+        const p = lane(18, (i - 1) * 4);
+        const m = box(group(p.x, p.z), c, 0, 9, 0, 3, 3, 3);
+        m.visible = false;
+        return m;
+      });
+      target = end;
+      let t = -3.5, beeps = 3;
+      return (dt, car) => {
+        if (t < 0) {
+          car.speed = 0;
+          if (beeps && t > -beeps) {
+            speak(['one', 'two', 'three'][beeps - 1]);
+            lamps[3 - beeps--].visible = true;
+            note(440, 0, 0.2);
+          }
+          t += dt;
+          if (t >= 0) { speak('Go!'); note(880, 0, 0.5); lamps.forEach((m) => { m.position.y += 2; }); }
+          return;
+        }
+        for (const r of rivals) {
+          r.d = Math.min(LENGTH + 6, r.d + r.speed * dt);
+          const p = lane(r.d, r.side);
+          r.g.position.set(p.x, 0, p.z);
+        }
+        if ((car.x - long.x) * ux + (car.z - long.z) * uz >= LENGTH - 4 && near(car, end, 25)) done('race', 'You win a trophy.');
+      };
+    },
+  };
+
+  // ---- smash boards: always out in the city, whether or not their mission is on ----
+  let smashed;
+  try { smashed = new Set(JSON.parse(localStorage.getItem('legocity.boards')) || []); } catch { smashed = new Set(); }
+  const purple = 0x8a3fc0;
+  const home = roads().filter((p) => { const d = Math.hypot(p.x, p.z); return d > 50 && d < 420; });
+  const boards = Array.from({ length: BOARDS }, (_, i) => {
+    const p = home[Math.floor(((i + 0.5) / BOARDS) * home.length)];
+    const g = group(p.x, p.z, Math.atan2(p.ux, p.uz), 1, true);
+    [-3.6, 3.6].forEach((x) => box(g, 0x9aa0a6, x, 0, 0, 0.6, 3, 0.6));
+    box(g, purple, 0, 2.4, 0, 9, 4.4, 0.8);
+    box(g, 0xf2cd37, 0, 3.6, 0, 2.2, 2, 1);
+    g.visible = !smashed.has(i);
+    return { g, i };
+  });
+  function hitBoards(s) {
+    for (const b of boards) {
+      const p = b.g.position;
+      if (!b.g.visible || s.y > 9 || Math.abs(p.x - s.x) > 7 || Math.abs(p.z - s.z) > 7) continue;
+      b.g.visible = false;
+      smashed.add(b.i);
+      burst.shatter(Array.from({ length: 16 }, (_, n) => ({ x: p.x + (n % 4) * 2 - 3, y: 3 + Math.floor(n / 4), z: p.z, w: 1.6, h: 1, d: 1, color: n % 3 ? purple : 0xf2cd37 })),
+        Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
+      ding();
+      if (run && icon === LIST.boards[2]) label.textContent = `${icon} ${smashed.size}`;
+      if (smashed.size >= 5) award('boards');
+      if (smashed.size === BOARDS) {   // all found: put them back for another go
+        smashed.clear();
+        boards.forEach((o) => { o.g.visible = true; });
+      }
+      try { localStorage.setItem('legocity.boards', JSON.stringify([...smashed])); } catch { /* private mode */ }
+    }
+  }
+
+  function start(id, s) {
+    stop();
+    const [, words, picture] = LIST[id];
+    icon = picture;
+    show();
+    speak(words);
+    run = START[id](s);
+  }
+
+  // ---- menu ----
+  const sheet = document.getElementById('play-sheet');
+  let player = null;
+  document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
+  document.getElementById('play-list').replaceChildren(...Object.entries(LIST).map(([id, [name, , picture]]) => {
+    const b = document.createElement('button');
+    b.className = 'btn tile';
+    b.textContent = picture;
+    b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => { sheet.hidden = true; if (player) start(id, player); });
+    return b;
+  }));
+  document.getElementById('mission-stop').addEventListener('click', stop);
+
+  function update(dt, s) {
+    player = s;
+    clock += dt;
+    if (run) run(dt, s);
+    if (ending && (ending -= dt) <= 0) stop();
+    hitBoards(s);
+    guide(s, clock);
+  }
+
+  return { update, start };
+}
