@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v72';
+const CACHE = 'legocity-v73';
 const SHELL = [
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
@@ -26,7 +26,7 @@ const SHELL = [
   './src/world/Layout.js',
   './src/world/Town.js',
   './src/world/Pads.js',
-  './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js',
+  './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js',
   './src/world/Train.js',
   './src/world/Weather.js',
   './src/fx/Effects.js',

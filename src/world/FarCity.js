@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { railBlocked } from './Rail.js';
+import { siteAt } from './Sites.js';
 import { RAIL } from './Train.js';
 
 // The distant city: one plain box or cone per building, with no studs or shadows, drawn wherever the
@@ -84,7 +85,7 @@ export function createFarCity(scene, built, grounds, road) {
             const x = i * CHUNK + dx, z = j * CHUNK + dz;
             if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) continue;
             const type = districtAt(x, z);
-            if (type === 'airport') continue;
+            if (type === 'airport' || siteAt(x, z)) continue;
             if (grounds[type]) {
               const size = type === 'sea' || type === 'desert' ? 60 : 44;
               put(floors, grounds[type], x, 0.12, z, size, 1, size);

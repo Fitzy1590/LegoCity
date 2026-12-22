@@ -22,6 +22,7 @@ import { createWeapons, ARMED } from './fx/Weapons.js';
 import { createBoosters } from './fx/Boosters.js';
 import { createSky } from './world/Sky.js';
 import { createMap } from './world/Map.js';
+import { createPlaces } from './world/Places.js';
 import { createRailway } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
@@ -73,7 +74,7 @@ function label() {
   actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) beep(); });
+input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => { if (down && !(car.state.type in ARMED)) actions.trigger(car); });
 const weapons = createWeapons(scene, {
@@ -170,13 +171,14 @@ const map = createMap(document.getElementById('map'), car, (x, z) => {
   setGarage(false);
   jumpTo(world.roadPoint(x, z), '');
 });
-// STUNT button: hop to the run-up of the next big jump.
-let nextJump = 0;
+// STUNT button: hop to the next big jump or voted place, turn about.
+let nextStop = 0;
 document.getElementById('stunt').addEventListener('click', () => {
-  const j = JUMPS[nextJump];
-  nextJump = (nextJump + 1) % JUMPS.length;
-  const at = world.jumps.startOf(j);
-  jumpTo(at, j.name);
+  const n = Math.floor(nextStop / 2), place = nextStop % 2 === 0;
+  nextStop = (nextStop + 1) % (2 * JUMPS.length);
+  if (place) return jumpTo(places.stops[n % places.stops.length], '');
+  const j = JUMPS[n];
+  jumpTo(world.jumps.startOf(j), j.name);
 });
 function jumpTo(at, name) {
   replay.cancel();
@@ -197,6 +199,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects);
+const places = createPlaces(scene, { car, world, burst, effects });
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
@@ -267,6 +270,7 @@ function loop(now) {
   sky.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s);
+  places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
