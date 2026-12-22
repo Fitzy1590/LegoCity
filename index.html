@@ -54,6 +54,9 @@
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
     #garage .tabs { width: 100%; max-width: 520px; gap: 6px; }
     #garage .tabs .tab { flex: 1; min-width: 0; padding: 0; font-size: 11px; }
+    #garage .map { height: 214px; }
+    #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
+    #garage .map[hidden] { display: none; }
     #garage .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
     #garage .blocks { display: flex; gap: 14px; }
     button.block { width: min(108px, 28vw); height: min(82px, 22vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
@@ -174,7 +177,9 @@
       <button class="tab" data-tab="fly">FLY</button>
       <button class="tab" data-tab="driver">DRIVER</button>
       <button class="tab" data-tab="sticker">STICKER</button>
+      <button class="tab" data-tab="map">MAP</button>
     </div>
+    <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
     <div class="cars" data-list="car">
       <button class="btn car" data-car="custom">BUILD MY OWN</button>
       <button class="btn car" data-car="red" aria-label="Sports">SPORTS</button>

@@ -1,0 +1,50 @@
+import { AIRPORT, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
+
+// The whole map, in the menu: every city, the sea, the desert and where you are. Tap to go there.
+const COLOURS = { sea: '#0f7fd6', harbour: '#5f86a8', desert: '#d9b56c', canyon: '#c0683a', snow: '#eef4fa', forest: '#256b2e',
+  dino: '#2f7d32', kingdom: '#4a9e45', country: '#8ab34a', suburb: '#c9c2b0', midtown: '#8d9298', downtown: '#4a4f57',
+  fair: '#8a5fc0', airport: '#26282e' };
+
+export function createMap(canvas, car, travel) {
+  const g = canvas.getContext('2d'), W = canvas.width, step = 3;
+  const world = (px) => (px / W) * 2 * EDGE - EDGE, pixel = (v) => ((v + EDGE) / (2 * EDGE)) * W;
+  let land = null;
+  const dot = (x, z, r, fill) => {
+    g.beginPath();
+    g.arc(pixel(x), pixel(z), r, 0, Math.PI * 2);
+    g.fillStyle = fill;
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = '#fff';
+    g.stroke();
+  };
+  // North (+z is the way the car first faces) is drawn at the top, so left stays left.
+  function draw() {
+    if (!land) {
+      for (let px = 0; px < W; px += step) {
+        for (let py = 0; py < W; py += step) {
+          g.fillStyle = COLOURS[districtAt(-world(px + step / 2), -world(py + step / 2))] || '#3f9b3f';
+          g.fillRect(px, py, step, step);
+        }
+      }
+      land = g.getImageData(0, 0, W, W);
+    }
+    g.putImageData(land, 0, 0);
+    const mark = (x, z, r, fill) => dot(-x, -z, r, fill);
+    for (let i = -4; i <= 4; i++) {
+      for (let j = -4; j <= 4; j++) {
+        const town = townNear(i * TOWNS, j * TOWNS);
+        if (town && districtAt(town.x, town.z) === 'downtown') mark(town.x, town.z, 6, '#f59e0b');
+      }
+    }
+    mark(CITY.x, CITY.z, 8, '#f59e0b');
+    mark(AIRPORT.x, AIRPORT.z, 7, '#00b8d4');
+    mark(car.state.x, car.state.z, 10, '#e0201a');
+  }
+  canvas.addEventListener('click', (e) => {
+    const box = canvas.getBoundingClientRect();
+    const at = (v) => -world(Math.max(8, Math.min(W - 8, (v / box.width) * W)));
+    travel(at(e.clientX - box.left), at(e.clientY - box.top));
+  });
+  return { draw };
+}
