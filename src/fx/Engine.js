@@ -15,6 +15,7 @@ export const ENGINES = {
   megalodon: ['growl', 0.45, 0.95, 1.3], dragon: ['deep', 0.55, 1.1, 1.3],
   dino: ['diesel', 0.85, 1.7, 1.3], unicorn: ['sedan', 1.05, 2.1], sheriff: ['race5', 0.7, 1.8, 1.2], firemonster: ['v8', 1, 2, 1.3],
   motorbike: ['moto', 0.5, 1.4], plane: ['prop', 1.1, 1.6], prop: ['buzz', 1, 1.7], seaplane: ['float', 0.85, 1.25],
+  b737: ['turbo', 0.95, 1.5, 1.1], b747: ['turbo', 0.5, 0.8, 1.3], a380: ['rocket', 0.5, 0.85, 1.3], orion: ['prop', 0.65, 1, 1.3],
   jet: ['rocket', 1.5, 2.6], airliner: ['turbo', 0.6, 0.95, 1.2], heli: ['rotor', 1, 1.2, 1.2],
   xwing: ['hover', 1.5, 2.7], tie: ['turbo', 2.2, 3.6, 0.9], falcon: ['deep', 1.8, 2.9],
 };
