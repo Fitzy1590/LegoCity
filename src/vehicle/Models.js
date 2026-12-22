@@ -3,6 +3,7 @@ import { loadModel } from '../gfx/LDraw.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { TRUCKS } from './Trucks.js';
 import { plane } from './Plane.js';
+import { batmobile, heli, xwing, tie, falcon } from './Ships.js';
 
 // Brick vehicle models. All face +z, ground at y 0, about 9 wide and 16 long.
 
@@ -106,7 +107,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { red: sports, monster, police, fire, digger, garbage, plane, ...TRUCKS };
+export const MODELS = { red: sports, monster, police, fire, digger, garbage, plane, batmobile, heli, xwing, tie, falcon, ...TRUCKS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
