@@ -103,6 +103,7 @@ export function createGiants(walker, burst) {
     if (rest > 0) return;
     rest = REBUILD_HINT;
     roar(g);
+    GIANT_VOICES[g.name]?.special(0.45);
     const s = walker.state;
     if (g.special === 'CHARGE') charge = 2;
     else if (g.special === 'TAIL') flatten(world, s.x, s.z, 32);
@@ -130,7 +131,7 @@ export function createGiants(walker, burst) {
       if (s.landedAir) {   // a stomp: jump and come down hard
         flatten(world, s.x, s.z, g.radius + 18);
         effects.explode(s.x, s.y + 2, s.z, 40);
-        stepSound(g);
+        GIANT_VOICES[g.name]?.stomp(0.55);
       }
       if (s.speed) flatten(world, ...ahead(s, Math.sign(s.speed) * g.radius * 0.5), g.radius);
     }
