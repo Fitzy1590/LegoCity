@@ -1,3 +1,4 @@
+import { createHorses, RIDE_VIEW } from './vehicle/Horses.js';
 import * as THREE from 'three';
 import { primeModels } from './vehicle/Models.js';
 import { createScene } from './gfx/SceneSetup.js';
@@ -120,10 +121,14 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
+  const hornButton = document.querySelector('[data-action="horn"]');   // on foot it whistles for your horse
+  hornButton.textContent = !walking || heroes.giant ? 'HORN' : horses.riding ? 'GET OFF' : 'WHISTLE';
+  hornButton.style.fontSize = hornButton.textContent.length > 4 ? '11px' : '';
+  document.body.classList.toggle('riding', walking && horses.riding);
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
   const second = !walking && ACTIONS[car.state.type]?.second;
@@ -131,7 +136,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -142,7 +147,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) walker.jump();
+  else if (walking) { if (horses.near && horses.mount()) label(); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -159,6 +164,7 @@ const weapons = createWeapons(scene, {
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 const heroes = createHeroes(scene, walker, burst);
+const horses = createHorses(scene, walker);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
@@ -208,6 +214,7 @@ function setWalking(on) {
   } else {
     walker.group.visible = false;
     heroes.hide();
+    horses.hide();
     // Too far to walk back: the vehicle comes to you.
     if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
@@ -228,7 +235,19 @@ document.getElementById('hero-go').addEventListener('click', () => {
 });
 heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
-addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
+// Horses: picked by picture, then WHISTLE gets out and calls yours.
+const horseSheet = document.getElementById('horses');
+document.getElementById('to-horses').addEventListener('click', () => { horseSheet.hidden = false; });
+document.getElementById('horse-go').addEventListener('click', () => {
+  horseSheet.hidden = true;
+  if (!garageUI.hidden) setGarage(false);
+  heroes.person();
+  if (walking) heroes.dress(driver);
+  else setWalking(true);
+  horses.whistle(world);
+  label();
+});
+addEventListener('keydown', (e) => { if (walking && !horses.riding && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
   setWalking(true);
@@ -660,7 +679,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
       aim(car.state, 0);
@@ -913,9 +932,12 @@ function stroll(dt, raw, now) {
   views.lens();
   heroes.step(dt, world, effects);
   world.smash.update(dt, s.x, s.z, world.colliders);
-  views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : walker.size);
+  const near = horses.near;
+  horses.update(dt, world);
+  if (near !== horses.near) label();
+  views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
   walker.group.visible = !views.first;
-  heroes.update(raw, camera, views.first);
+  heroes.update(raw, camera, views.first && !horses.riding);
   effects.update(dt, camera);
   follow(walker.group.position);
   mountains.update(dt, walker.state, camera);

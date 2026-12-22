@@ -126,7 +126,7 @@ const SHELL = [
   './assets/thumbs/woolies.webp',
   './assets/thumbs/xwing.webp',
   './assets/thumbs/yacht.webp',
-  './src/vehicle/Heroes.js',
+  './src/vehicle/Heroes.js', './src/vehicle/Horses.js',
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
