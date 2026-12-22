@@ -1,6 +1,7 @@
 import { Group } from 'three';
 import { MACHINES } from './Machines.js';
 import { EVERYDAY } from './Everyday.js';
+import { SKIES } from './Skies.js';
 import { TANKS } from './Tank.js';
 import { MILITARY } from './Military.js';
 import { rescue, lunar, stealth, courier } from './Rescue.js';
@@ -121,7 +122,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { ...TANKS, ...MILITARY, ...MACHINES, ...EVERYDAY, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
+export const MODELS = { ...TANKS, ...MILITARY, ...MACHINES, ...EVERYDAY, ...SKIES, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
@@ -167,6 +168,9 @@ export async function primeModels(scene) {
 
 // Parts that sit still until the action moves its own copy (fx/Actions.js hides these meanwhile).
 const REST = {
+  robot(kit) {
+    [-5.2, 5.2].forEach((x) => { kit.box('grey', x, 6.4, 0, 1.8, 6, 1.8); kit.box('red', x, 4.3, 0, 2.8, 2.6, 2.8); });
+  },
   crane(kit, paint) {   // the jib, folded forward over the cab
     [-1, 1].forEach((x) => kit.box(paint, x, 12.4, 2, 0.7, 0.7, 20));
     for (let z = -6; z <= 10; z += 3) kit.box('dark', x0, 12.8, z, 2.4, 0.4, 0.4);
