@@ -57,10 +57,16 @@
     button.drive { background: #2E9A52; --edge: #1a5c30; }
     button.spin { background: #D13C8E; --edge: #86215a; }
     button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
+    #replay { position: fixed; top: 84px; right: 12px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
+    #replay[hidden] { display: none; }
+    body.in-garage #replay { display: none; }
+    #garage .helper { border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
+    #garage .helper.picked { background: #287F46; }
   </style>
 </head>
 <body>
   <canvas id="scene" aria-label="LEGO City scene"></canvas>
+  <button class="btn" id="replay" aria-label="Slow motion replay" hidden>&#9654; REPLAY</button>
   <div id="hud-top">
     <button class="btn small" id="menu" aria-label="Garage" title="Garage">&#9776;</button>
     <button class="btn small wide" id="stunt" aria-label="Next stunt jump">STUNT</button>
@@ -70,6 +76,7 @@
   <div id="gold" aria-label="Gold collected"><i></i><span id="coins">0</span></div>
   <div id="garage" hidden>
     <h1>MY GARAGE</h1>
+    <button class="helper" data-helper aria-label="Steering helper">STEERING HELPER</button>
     <div class="paints">
       <button class="swatch" data-paint="red" aria-label="Paint red" style="background:#c91a09"></button>
       <button class="swatch" data-paint="orange" aria-label="Paint orange" style="background:#fe8a18"></button>

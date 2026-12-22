@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createKit } from '../gfx/Kit.js';
+import { createKit, brickColor } from '../gfx/Kit.js';
 import { MODELS } from '../vehicle/Models.js';
 
 // Cars and trucks that drive the streets and burst into their own bricks when hit.
@@ -21,9 +21,9 @@ function bake(type, color, material) {
   const geometries = [], parts = [], m = new THREE.Matrix4();
   for (const o of group.children) {
     if (!o.isInstancedMesh) continue;
-    const c = o.material.color;
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m);
+      const c = brickColor(o, i);
       const g = o.geometry.clone().applyMatrix4(m);
       g.deleteAttribute('uv');
       const colors = new Float32Array(g.attributes.position.count * 3);

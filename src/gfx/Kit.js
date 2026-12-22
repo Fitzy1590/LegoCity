@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createBrickMaterial } from './LegoMaterials.js';
+import { createBrickMaterial, PALETTE } from './LegoMaterials.js';
 
 // Brick kit in world units with real stud geometry. Everything is batched into InstancedMeshes,
 // one per (shape, colour). One stud = S units.
@@ -9,7 +9,7 @@ const geos = new Map();
 const geo = (key, make) => geos.get(key) || geos.set(key, make()).get(key);
 const unitBox = () => geo('box', () => new THREE.BoxGeometry(1, 1, 1));
 const unitCyl = () => geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14));
-const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 8));
+const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 7));
 
 export function createKit() {
   const batches = new Map();
@@ -17,8 +17,12 @@ export function createKit() {
   const p = new THREE.Vector3(), s = new THREE.Vector3();
 
   function add(shape, geometry, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
-    const key = shape + color;
-    if (!batches.has(key)) batches.set(key, { geometry, color, list: [] });
+    // One batch per shape, each brick carrying its own colour: far fewer draw calls than one
+    // batch per colour. Lamps glow, and black and glass shine differently, so they stay apart.
+    const skin = color === 'lamp' || color === 'black' || color === 'glass' ? color : 'plain';
+    const key = shape + skin;
+    if (!batches.has(key)) batches.set(key, { geometry, skin, list: [], colors: [] });
+    batches.get(key).colors.push(color);
     q.setFromEuler(e.set(rx, ry, rz));
     batches.get(key).list.push(m.compose(p.set(x, y, z), q, s.set(sx, sy, sz)).clone());
   }
@@ -61,8 +65,13 @@ export function createKit() {
 
   function build(parent) {
     batches.forEach((b) => {
-      const mesh = new THREE.InstancedMesh(b.geometry, createBrickMaterial(b.color), b.list.length);
-      b.list.forEach((mx, i) => mesh.setMatrixAt(i, mx));
+      const mesh = new THREE.InstancedMesh(b.geometry, createBrickMaterial(b.skin), b.list.length);
+      const tint = new THREE.Color();
+      b.list.forEach((mx, i) => {
+        mesh.setMatrixAt(i, mx);
+        // Skins with their own colour take white, so the material's colour shows as it is.
+        mesh.setColorAt(i, tint.set(b.skin === 'plain' ? PALETTE[b.colors[i]] : 0xffffff));
+      });
       mesh.castShadow = b.geometry !== unitStud();   // stud shadows are invisible and cost a full pass
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
@@ -72,4 +81,11 @@ export function createKit() {
   }
 
   return { box, brick, stud, studs, cyl, wheel, build };
+}
+
+// The colour of one brick in a built batch.
+export function brickColor(mesh, i, out = new THREE.Color()) {
+  if (!mesh.instanceColor) return out.copy(mesh.material.color);
+  mesh.getColorAt(i, out);
+  return out.multiply(mesh.material.color);
 }
