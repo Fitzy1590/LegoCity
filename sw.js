@@ -132,6 +132,7 @@ const SHELL = [
   './src/gfx/SceneSetup.js',
   './src/gfx/LegoMaterials.js',
   './src/controls/InputHandler.js',
+  './src/controls/Gamepad.js',
   './src/controls/Tilt.js',
   './src/vehicle/Fun.js',
   './src/vehicle/Rescue.js',

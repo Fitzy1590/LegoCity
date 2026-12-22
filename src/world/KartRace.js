@@ -76,7 +76,7 @@ const CSS = `
   #kart-pick > button, #kart-table > button { min-height: 44px; }
 }
 body.kart #gold, body.kart #mission, body.kart #replay { display: none; }
-body.kart-podium #controls, body.kart-podium #hud-top { display: none; }
+body.kart-podium #controls { display: none; }
 `;
 
 export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, renderer, environment, paintOf, onStart, onChoose, onExit }) {
