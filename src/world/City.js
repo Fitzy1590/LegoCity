@@ -4,6 +4,7 @@ import { createStudTexture } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
+import { RAIL } from './Train.js';
 import { buildPlace, placeAt } from './Town.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -541,6 +542,8 @@ export function createCity(scene, colliders) {
       if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) return;
       const type = districtAt(x, z);
       if (type === 'airport') return;
+      // The ring of blocks the railway runs through stays open grass.
+      const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
       if (GROUND[type]) {
         const size = type === 'sea' || type === 'desert' ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
@@ -553,6 +556,7 @@ export function createCity(scene, colliders) {
         if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
       }
+      if (railway) return;
       if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
         if (inJumpLane(px, pz, w, d)) return;
@@ -667,7 +671,7 @@ export function createCity(scene, colliders) {
         for (let k = -r; k <= r; k++) {
           if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
           const bx = centre(x) + i * 60, bz = centre(z) + k * 60, d = Math.hypot(bx - x, bz - z);
-          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || placeAt(bx, bz) !== kind) continue;
+          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
           near = d;
           best = { x: bx, z: bz };
         }
