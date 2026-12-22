@@ -284,7 +284,14 @@ const weather = createWeather(scene, world, burst, document.getElementById('rain
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads });
+// Game modes borrow a vehicle; calling what this returns gives the player's own back.
+function ride(type) {
+  setWalking(false);
+  car.setType(type, paint[type]);
+  label();
+  return () => { car.setType(picked, paint[picked]); label(); };
+}
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
