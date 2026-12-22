@@ -57,7 +57,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -486,7 +486,7 @@ missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
 document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
 // Kart race (world/KartRace.js), picked from the mode menu.
 const kart = createKart(scene, {
-  car, effects, camera, actions, views, follow, riders, boosters, input,
+  car, effects, camera, actions, views, follow, riders, boosters, input, environment, renderer,
   paintOf: (type) => paint[type],
   onChoose: () => missions.open(),
   onStart() {
@@ -497,7 +497,7 @@ const kart = createKart(scene, {
   },
   onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
 });
-missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.start());
+missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
@@ -535,7 +535,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     update();
     requestAnimationFrame(loop);
