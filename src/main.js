@@ -30,6 +30,7 @@ import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
+import { createTilt } from './controls/Tilt.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createMissions } from './world/Missions.js';
@@ -43,6 +44,7 @@ const { scene, camera, follow, update, warm, toggleNight, showScene, environment
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
+createTilt(document.getElementById('tilt'), input.steer);
 const world = createWorld(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
@@ -65,16 +67,16 @@ let lastX = 0;
 camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 
 // Horn and ACTION: each vehicle has its own.
-const actions = createActions(scene);
+const actions = createActions(scene, traffic);
 const actionButton = document.querySelector('[data-action="action"]');
 function beep() { horn(car.state.type); }
 function label() {
-  actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label;
+  actionButton.textContent = actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
 }
 input.on('horn', (down) => { if (down) beep(); });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
-input.on('action', (down) => { if (down && !(car.state.type in ARMED)) actions.trigger(car); });
+input.on('action', (down) => { if (down && !(car.state.type in ARMED)) { actions.trigger(car); label(); } });
 const weapons = createWeapons(scene, {
   world, effects, traffic,
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
@@ -244,7 +246,9 @@ function loop(now) {
   let blast;
   engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
+  const towing = actions.towing;
   actions.update(dt, car);
+  if (towing !== actions.towing) label();
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);

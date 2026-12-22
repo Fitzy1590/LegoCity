@@ -67,7 +67,8 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "PLAY"; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; }
+    #tilt.off { opacity: 0.55; }
     #settings { z-index: 19; }
     #side #stunt { background: #F59E0B; }
     #music.off { opacity: .55; text-decoration: line-through; }
@@ -137,15 +138,16 @@
   <!-- Everything that is not a driving control. New settings or modes belong in #side. -->
   <div id="settings" class="sheet" hidden>
     <div id="side">
-      <button class="btn small" id="to-garage" aria-label="Garage">&#128663;</button>
+      <button class="btn small" id="to-garage" aria-label="Garage"><svg viewBox="0 0 48 32" width="1.4em" height="0.95em" aria-hidden="true"><path fill="#c91a09" d="M2 14h8l6-10h16l8 10h6v10H2z"/><path fill="#9fd8ff" d="M18 7h6v7h-10zM27 7h4l6 7H27z"/><g fill="#1b1d22"><circle cx="13" cy="25" r="6"/><circle cx="36" cy="25" r="6"/></g></svg></button>
       <button class="btn small" id="play" aria-label="Play a mission">&#9654;</button>
       <button class="btn small" id="stunt" aria-label="Next stunt jump">&#8679;</button>
       <button class="btn small" id="replay" aria-label="Slow motion replay">&#8634;</button>
       <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
       <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
       <button class="btn small" id="music" aria-label="Music">&#9835;</button>
-      <button class="btn small" id="snap" aria-label="Take a photo">&#128247;</button>
+      <button class="btn small" id="snap" aria-label="Take a photo"><svg viewBox="0 0 48 34" width="1.3em" height="0.95em" aria-hidden="true"><path fill="#2b2e33" d="M3 8h10l4-6h14l4 6h10v24H3z"/><circle cx="24" cy="19" r="9" fill="#f4f4f4"/><circle cx="24" cy="19" r="5" fill="#0055bf"/><rect x="37" y="11" width="5" height="4" fill="#f2cd37"/></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+      <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -216,6 +218,7 @@
       <button class="btn car" data-car="logger" aria-label="Logs">LOGS</button>
       <button class="btn car" data-car="flatbed" aria-label="Flatbed">FLATBED</button>
       <button class="btn car" data-car="snowplough" aria-label="Plough">PLOUGH</button>
+      <button class="btn car" data-car="tractor" aria-label="Tractor">TRACTOR</button>
     </div>
     <div class="cars" data-list="jam" hidden>
       <button class="btn car" data-car="monster" aria-label="Monster">MONSTER</button>
