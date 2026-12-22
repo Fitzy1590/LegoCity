@@ -1,6 +1,6 @@
 // Our own playable giants: dinosaurs that stomp through the city. Models are a few big bricks,
 // drawn at minifigure size and scaled up, facing +z.
-import { note } from '../fx/Sound.js';
+import { GIANT_VOICES } from '../fx/Voices.js';
 
 // Big pieces get studs, so the giants read as bricks.
 const box = (k, c, x, y, z, w, h, d) => (w >= 2 && d >= 2 ? k.brick : k.box)(c, x, y, z, w, h, d);
@@ -61,8 +61,8 @@ const REBUILD_HINT = 1.2;
 export function createGiants(walker) {
   let queue = [], charge = 0, rest = 0;
 
-  const roar = (g) => { note(g.roar[0], 0, 0.9, 'sawtooth', 0.12, g.roar[1]); note(g.roar[0] * 1.5, 0.05, 0.7, 'square', 0.05, g.roar[1]); };
-  const stepSound = () => note(70, 0, 0.16, 'sine', 0.18, 35);
+  const roar = (g) => GIANT_VOICES[g.name]?.roar(0.5);
+  const stepSound = (g) => GIANT_VOICES[g.name]?.step(0.45, 0.94 + Math.random() * 0.12);
 
   // Line up everything within r of (x, z) to be knocked down. The city wall stays.
   function flatten(world, x, z, r) {
@@ -91,11 +91,11 @@ export function createGiants(walker) {
       const s = walker.state;
       charge = Math.max(0, charge - dt);
       s.charge = charge;
-      if (s.stepped) stepSound();
+      if (s.stepped) stepSound(g);
       if (s.landedAir) {   // a stomp: jump and come down hard
         flatten(world, s.x, s.z, g.radius + 18);
         effects.explode(s.x, s.y + 2, s.z, 40);
-        stepSound();
+        stepSound(g);
       }
       if (s.speed) flatten(world, ...ahead(s, Math.sign(s.speed) * g.radius * 0.5), g.radius);
     }

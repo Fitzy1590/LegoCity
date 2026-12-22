@@ -204,3 +204,18 @@ Object.assign(SHOTS, {
   bomber: gun([0, pew(1300, 280, 0.42)], [0.4, crack(0.25, 0.1, 3)]),
   battleship: gun([0, crack(1.3, 0.025, 6)], [0, pew(80, 24, 1.1, 0.5)], [0.12, crack(0.6, 0.06, 3)]),
 });
+
+// Playable giants: a roar and a footfall each. Beasts growl and rasp; the three monsters have their own.
+const step = (hz, weight, more = []) => sound([0, { len: weight, f: line(hz * 2, hz, weight * 0.6), noise: 3.5, low: 0.04, rise: 0.004, fall: weight * 0.85, drive: 3 }], ...more);
+const beast = (from, to, len, am, rasp) => sound([0, { len, f: wobble(line(from, to, len), 7, 0.04), saw: 1, noise: rasp, low: 0.12, am, depth: 0.45, rise: 0.08, fall: len * 0.45, drive: 3.5 }],
+  [0, { len, f: line(from / 2, to / 2, len), saw: 0.6, noise: 1, low: 0.05, rise: 0.15, fall: len * 0.5, drive: 2 }]);
+export const GIANT_VOICES = {
+  'T. REX': { roar: beast(150, 48, 1.7, 29, 2.6), step: step(34, 0.45) },
+  TRICERATOPS: { roar: sound(...times(2, 0.5, { len: 0.42, f: arc(95, 210, 0.42), saw: 1, noise: 1.4, low: 0.15, am: 18, drive: 3 })), step: step(42, 0.35) },
+  STEGOSAURUS: { roar: beast(185, 105, 1.3, 11, 1), step: step(46, 0.32) },
+  'LONG NECK': { roar: sound([0, { len: 2.2, f: wobble(arc(115, 270, 2.2), 4, 0.04), saw: 0.35, rise: 0.4, fall: 0.9 }], [0.2, { len: 1.8, f: arc(172, 400, 1.8), rise: 0.5, fall: 0.8 }]), step: step(27, 0.6) },
+  CRAG: { roar: sound(...[0, 0.22, 0.4, 0.7, 0.85].map((at, i) => [at, { len: 0.45, f: line(90 - i * 9, 40, 0.45), noise: 5, low: 0.09, am: 14, fall: 0.3, drive: 3 }])), step: step(38, 0.4, [[0.05, { len: 0.2, noise: 3, low: 0.25, fall: 0.18 }]]) },
+  WOBBLE: { roar: sound([0, { len: 1.3, f: wobble(arc(130, 330, 1.3), 9, 0.3), saw: 0.3, fall: 0.3 }]), step: step(55, 0.3, [[0.04, { len: 0.25, f: line(180, 420, 0.25), fall: 0.15 }]]) },
+  FROSTBEARD: { roar: sound([0, { len: 1.6, f: wobble(arc(80, 140, 1.6), 5, 0.06), saw: 0.9, noise: 2, low: 0.45, am: 6, depth: 0.3, rise: 0.2, fall: 0.7, drive: 2.5 }]),
+    step: step(31, 0.5, [[0.06, { len: 0.18, noise: 2, low: 0.85, fall: 0.15 }]]) },
+};
