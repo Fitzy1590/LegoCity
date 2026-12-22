@@ -36,3 +36,15 @@ export function stealth(kit, color = 'black') {
   [-2.8, 2.8].forEach((x) => { kit.box('red', x, 4, -8.1, 1.6, 0.8, 0.3); kit.box('lamp', x, 3.4, 9.35, 1.6, 0.6, 0.3); });
   kit.box('dark', 0, 9.6, -3, 5, 0.6, 7);
 }
+
+// Delivery van for the parcel round: a yellow box van with a rack on the roof.
+export function courier(kit, color = 'yellow') {
+  [-4.4, 4.4].forEach((x) => [-5, 5].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
+  kit.box('dark', 0, 2.4, 0, 8, 1.4, 16);
+  kit.box(color, 0, 5.6, -2.5, 8.6, 6.4, 11);
+  kit.box(color, 0, 4.4, 5.6, 8.4, 4, 5);
+  kit.box('glass', 0, 7.6, 5.4, 7.8, 2.4, 4);
+  [-4.35, 4.35].forEach((x) => { kit.box('red', x, 5.4, -2.5, 0.2, 1.6, 11); kit.box('white', x, 7, -2.5, 0.2, 2.6, 3.4); });
+  [-2.8, 2.8].forEach((x) => kit.box('lamp', x, 3.6, 8.2, 1.4, 0.8, 0.3));
+  kit.box('grey', 0, 9, -2.5, 7, 0.4, 9);
+}
