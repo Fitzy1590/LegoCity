@@ -117,7 +117,7 @@ export function createScene(canvas) {
   const tilt = new ShaderPass(TiltShift);
   composer.addPass(tilt);
   // Night only: lamps, windows and neon glow.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.8, 0.5, 0.55);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.85);
   bloom.enabled = false;
   composer.addPass(bloom);
   composer.addPass(new OutputPass());  // applies sRGB output after the linear pass chain
@@ -145,14 +145,14 @@ export function createScene(canvas) {
     scene.userData.night = night;
     scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
     scene.environment = night ? null : env;
-    hemi.intensity = night ? 1.3 : 1.0;
-    hemi.color.set(night ? 0x8f9cff : 0xdcebff);
-    hemi.groundColor.set(night ? 0x6a3f8a : 0x8a7a68);
-    key.intensity = night ? 1.3 : 2.3;
-    key.color.set(night ? 0x8fa8ff : 0xffdcae);
+    hemi.intensity = night ? 0.8 : 1.0;
+    hemi.color.set(night ? 0xc3ccf0 : 0xdcebff);
+    hemi.groundColor.set(night ? 0x5c4f66 : 0x8a7a68);
+    key.intensity = night ? 1.0 : 2.3;
+    key.color.set(night ? 0xc4d2ff : 0xffdcae);
     const lamp = createBrickMaterial('lamp');
-    lamp.emissive.set(night ? 0xffd060 : 0x8a6a20);
-    lamp.emissiveIntensity = night ? 1.6 : 1;
+    lamp.emissive.set(night ? 0xc89030 : 0x8a6a20);
+    lamp.emissiveIntensity = night ? 0.9 : 1;
   }
 
   // A weaker phone trades sharpness for speed: step the resolution down while frames are slow.

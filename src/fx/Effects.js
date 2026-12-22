@@ -39,10 +39,42 @@ export function createEffects(scene) {
     };
   }
 
-  const flame = pool([[0, 'rgba(255,255,220,1)'], [0.3, 'rgba(255,200,40,0.95)'], [0.65, 'rgba(240,80,10,0.6)'], [1, 'rgba(160,20,0,0)']], 60, THREE.AdditiveBlending);
-  const puff = pool([[0, 'rgba(90,85,80,0.7)'], [0.6, 'rgba(110,105,100,0.35)'], [1, 'rgba(130,125,120,0)']], 40, THREE.NormalBlending);
-  const glint = pool([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,220,90,1)'], [1, 'rgba(255,140,0,0)']], 80, THREE.AdditiveBlending);
-  const grit = pool([[0, 'rgba(220,200,170,0.6)'], [1, 'rgba(220,200,170,0)']], 40, THREE.NormalBlending);
+  // Blasts, smoke and dust are solid little 3D pieces, so nothing is cut off where it meets the road.
+  function chunks(geometry, color, count, opacity) {
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const s = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+      s.visible = false;
+      s.userData.spin = true;
+      scene.add(s);
+      const p = { s, v: new THREE.Vector3(), age: 0, life: 0, from: 1, to: 1, gravity: 0, opacity };
+      items.push(p);
+      particles.push(p);
+    }
+    let next = 0;
+    return (x, y, z, vx, vy, vz, life, from, to, gravity = 0) => {
+      const p = items[next];
+      next = (next + 1) % count;
+      p.s.position.set(x, y, z);
+      p.s.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+      p.v.set(vx, vy, vz);
+      Object.assign(p, { age: 0, life, from, to, gravity });
+      p.s.visible = true;
+    };
+  }
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const ball = new THREE.IcosahedronGeometry(0.5, 1);
+  const fire = [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a].map((c) => chunks(cube, c, 24, 1));
+  const puff = chunks(ball, 0x8b8782, 40, 0.55);
+  const grit = chunks(ball, 0xd9cdb8, 40, 0.5);
+  const flame = (...args) => fire[Math.floor(Math.random() * fire.length)](...args);
+
+  // A shock ring that races outwards along the road.
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, depthWrite: false }));
+  ring.visible = false;
+  scene.add(ring);
+  let ringAge = 1;
 
   const gem = (r, g, b) => pool([[0, '#fff'], [0.3, `rgb(${r},${g},${b})`], [0.6, `rgba(${r},${g},${b},0.7)`], [1, `rgba(${r},${g},${b},0)`]], 24, THREE.NormalBlending);
   const gems = [gem(230, 20, 50), gem(20, 130, 255)];
@@ -55,11 +87,18 @@ export function createEffects(scene) {
   const bow = ['255,60,90', '255,160,30', '255,230,60', '60,220,110', '40,170,255', '170,90,255']
     .map((c) => pool([[0, `rgba(${c},0.95)`], [0.5, `rgba(${c},0.55)`], [1, `rgba(${c},0)`]], 14, THREE.NormalBlending));
   let hue = 0;
-  const neon = [0xb040ff, 0x20e0ff].map((color) => {
-    const light = new THREE.PointLight(color, 0, 30, 1.5);
-    scene.add(light);
-    return light;
+  // At night: soft purple and cyan neon painted on the road under the car, and a warm lamp above it.
+  const neon = [[0xb040ff, -3.5], [0x20e0ff, 3.5]].map(([color, side]) => {
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(9, 19).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+      map: dot([[0, 'rgba(255,255,255,0.8)'], [1, 'rgba(255,255,255,0)']]), color, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    glow.visible = false;
+    scene.add(glow);
+    return { glow, side };
   });
+  const lamp = new THREE.SpotLight(0xffe2b0, 0, 90, 0.75, 0.9, 1);
+  scene.add(lamp, lamp.target);
 
   // A short orange light that lights up the street around a blast.
   const flash = new THREE.PointLight(0xffa030, 0, 60, 1.5);
@@ -67,15 +106,18 @@ export function createEffects(scene) {
   let shake = 0, trail = 0;
   const rnd = (n) => (Math.random() - 0.5) * n;
 
-  // power: impact speed. Kept short and see-through so the car stays visible.
+  // power: impact speed. Fire bricks, smoke and a ring burst from the point of impact.
   function explode(x, y, z, power) {
     const k = Math.min(1, 0.45 + power / 60);
-    flame(x, y + 2, z, 0, 2, 0, 0.18, 4, 16 * k);
-    for (let i = 0; i < 10 * k; i++) flame(x + rnd(5), y + 1 + Math.random() * 3, z + rnd(5), rnd(10), 4 + Math.random() * 9, rnd(10), 0.35 + Math.random() * 0.3, 5 * k, 1.5);
-    for (let i = 0; i < 7; i++) puff(x + rnd(5), y + 2, z + rnd(5), rnd(6), 4 + Math.random() * 5, rnd(6), 0.9 + Math.random() * 0.6, 2.5, 8 * k);
-    for (let i = 0; i < 26 * k; i++) glint(x, y + 2, z, rnd(50), 6 + Math.random() * 28, rnd(50), 0.4 + Math.random() * 0.4, 1.3, 0.2, 60);
-    flash.position.set(x, y + 6, z);
-    flash.intensity = 400 * k;
+    for (let i = 0; i < 34 * k; i++) {
+      const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 20;
+      flame(x, y + 1.5, z, Math.cos(a) * v, 8 + Math.random() * 22, Math.sin(a) * v, 0.45 + Math.random() * 0.35, 2.4 * k, 0.4, 45);
+    }
+    for (let i = 0; i < 9 * k; i++) puff(x + rnd(5), y + 3, z + rnd(5), rnd(9), 4 + Math.random() * 6, rnd(9), 0.8 + Math.random() * 0.6, 3, 7 * k);
+    ring.position.set(x, y + 0.6, z);
+    ringAge = 0;
+    flash.position.set(x, y + 8, z);
+    flash.intensity = 260 * k;
     shake = 1.4 * k;
   }
 
@@ -87,17 +129,21 @@ export function createEffects(scene) {
     beacon.color.setHex(side ? 0x2060ff : 0xff2030);
     beacon.position.set(car.x, car.y + 8, car.z);
     beacon.intensity = police ? 60 : 0;
-    neon.forEach((light, i) => {
-      const s = i ? 4 : -4;
-      light.position.set(car.x + Math.cos(car.heading) * s, car.y + 1, car.z - Math.sin(car.heading) * s);
-      light.intensity = scene.userData.night ? 28 : 0;
+    const night = !!scene.userData.night;
+    neon.forEach(({ glow, side }) => {
+      glow.visible = night && !car.airborne;
+      glow.position.set(car.x + Math.cos(car.heading) * side, car.y + 0.5, car.z - Math.sin(car.heading) * side);
+      glow.rotation.y = car.heading;
     });
+    lamp.intensity = night ? 90 : 0;
+    lamp.position.set(car.x, car.y + 34, car.z);
+    lamp.target.position.set(car.x + Math.sin(car.heading) * 8, car.y, car.z + Math.cos(car.heading) * 8);
     trail += dt;
     if (trail < 0.04 || Math.abs(car.speed) < 14 || car.airborne) return;
     trail = 0;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     const bx = car.x - fx * 8, bz = car.z - fz * 8;
-    grit(bx + rnd(4), car.y + 0.8, bz + rnd(4), rnd(3), 2, rnd(3), 0.55, 1.5, 5);
+    grit(bx + rnd(4), car.y + 1.4, bz + rnd(4), rnd(3), 2.5, rnd(3), 0.5, 0.8, 2.4);
     if (police) {
       for (let i = 0; i < 2; i++) gems[(side + i) % 2](bx + rnd(5), car.y + 3 + rnd(3), bz + rnd(5), rnd(5), 3 + rnd(4), rnd(5), 0.7, 1.5, 0.8, 8);
     }
@@ -120,8 +166,13 @@ export function createEffects(scene) {
       p.v.y -= p.gravity * dt;
       p.s.position.addScaledVector(p.v, dt);
       p.s.scale.setScalar(p.from + (p.to - p.from) * t);
-      p.s.material.opacity = 1 - t * t;
+      p.s.material.opacity = (1 - t * t) * (p.opacity || 1);
+      if (p.s.userData.spin) p.s.rotation.x += dt * 6;
     }
+    ringAge += dt;
+    ring.visible = ringAge < 0.35;
+    ring.scale.setScalar(2 + ringAge * 55);
+    ring.material.opacity = Math.max(0, 1 - ringAge / 0.35);
     flash.intensity *= Math.exp(-9 * dt);
     if (shake > 0.02) {
       camera.position.x += rnd(shake);

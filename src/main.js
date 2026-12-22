@@ -122,7 +122,8 @@ function loop(now) {
   stunts.update(now / 1000);
 
   if (s.crashed > CRASH_SPEED) {
-    effects.explode(s.x + Math.sin(s.heading) * 6, s.y, s.z + Math.cos(s.heading) * 6, s.crashed);
+    const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
+    effects.explode(s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed);
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
   }
