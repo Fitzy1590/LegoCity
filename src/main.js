@@ -26,7 +26,6 @@ import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
-import { steerHelp } from './vehicle/Helper.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
@@ -79,7 +78,6 @@ const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
 const paint = saved.paint || {};
-let helper = saved.helper !== false;   // on until switched off
 let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
@@ -99,10 +97,7 @@ function choose() {
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
   label();
-  const h = garageUI.querySelector('[data-helper]');
-  h.classList.toggle('picked', helper);
-  h.textContent = `STEERING HELPER ${helper ? 'ON' : 'OFF'}`;
-  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, helper, driver, sticker, build }));
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, build }));
 }
 function setGarage(open) {
   replay.cancel();
@@ -118,8 +113,6 @@ garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
   if (swatch) paint[picked] = swatch.dataset.paint;
-  const toggled = e.target.closest('[data-helper]');
-  if (toggled) helper = !helper;
   const who = e.target.closest('[data-driver]'), decal = e.target.closest('[data-sticker]');
   const part = e.target.closest('[data-part]'), tab = e.target.closest('[data-tab]');
   if (who) driver = who.dataset.driver;
@@ -129,7 +122,7 @@ garageUI.addEventListener('click', (e) => {
     mark('data-tab', tab.dataset.tab);
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
   }
-  if (pick || swatch || toggled || who || decal || part) choose();
+  if (pick || swatch || who || decal || part) choose();
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
@@ -204,7 +197,6 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (helper) steerHelp(car.state, dt, input.state);
   const s = car.update(dt, input.state, world);
   let blast;
   engine(s, input.state);
