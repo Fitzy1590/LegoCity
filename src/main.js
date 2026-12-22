@@ -300,6 +300,7 @@ let keySpace = false;   // Space fires in the battle, so it must not also roll
 for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => { if (e.code === 'Space') keySpace = type === 'keydown'; }, true);
 const dogfight = createDogfight(scene, {
   camera, world, effects, burst, views, follow,
+  onChoose: () => missions.open(),
   onStart() {
     setWalking(false);
     replay.cancel();
@@ -319,6 +320,9 @@ const dogfight = createDogfight(scene, {
     label();
   },
 });
+missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
+// Picking anything from the mode menu ends a battle that is still running.
+document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
