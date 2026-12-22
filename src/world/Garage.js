@@ -8,7 +8,7 @@ import { buildModel } from '../vehicle/Models.js';
 const BINS = [
   // [x, z, brick colours]
   [-17, -5, ['orange', 'black']], [-17.5, 6, ['grey', 'white', 'blue']], [-15, 16.5, ['red', 'yellow', 'blue']],
-  [-5, 20, ['dark', 'black']],
+  [-5, 20, ['dark', 'black']], [-8, 30, ['lime', 'green']], [7, 28, ['white', 'blue', 'red']],
   [16, -13, ['red']], [18, -3, ['tan', 'white']], [18, 8, ['blue']], [15, 18, ['orange', 'tan', 'grey']],
 ];
 
@@ -57,9 +57,9 @@ export function createGarage(environment) {
     for (let z = -12; z <= 12; z += 2) if (Math.hypot(x, z) < 12.4) kit.stud('grey', x, 0.7, z);
 
   // Back wall: brick courses, roller shutter, tool chest, shelf.
-  kit.box('dark', 0, -1, -30, 62, 34, 2);
-  for (let y = 0; y < 30; y += 2.4)
-    for (let x = -30; x < 30; x += 6) kit.box('grey', x + (y % 4.8 ? 3 : 0), y, -28.8, 5.7, 2.1, 0.5);
+  kit.box('dark', 0, -1, -30, 92, 40, 2);
+  for (let y = 0; y < 38; y += 2.4)
+    for (let x = -45; x < 42; x += 6) kit.box('grey', x + (y % 4.8 ? 3 : 0), y, -28.8, 5.7, 2.1, 0.5);
   for (let y = 0; y < 24; y += 1.5) kit.box('grey', -3, y, -28, 20, 1.2, 1);
   [-14, 8].forEach((x) => kit.box('black', x, -0.6, -27.8, 1.2, 25, 1.6));
   kit.box('red', 15, -0.6, -25, 11, 13, 5);
@@ -107,7 +107,7 @@ export function createGarage(environment) {
     .forEach(([x, y, z, label]) => {
       const can = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 4.4, 24), [label, lid, lid]);
       can.position.set(x, y, z);
-      can.rotation.y = -0.6;
+      can.rotation.y = -1.12;   // label towards the camera
       can.castShadow = true;
       scene.add(can);
     });
@@ -135,7 +135,7 @@ export function createGarage(environment) {
       spin += dt * (0.5 + boost);
       car.rotation.y = spin;
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
-      const fov = Math.max(34, (2 * Math.atan(Math.tan(0.235) / aspect) * 180) / Math.PI);
+      const fov = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
       if (camera.aspect !== aspect || camera.fov !== fov) {
         Object.assign(camera, { aspect, fov });
         camera.updateProjectionMatrix();
