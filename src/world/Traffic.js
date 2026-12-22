@@ -43,17 +43,28 @@ function bake(type, color, material) {
 
 export function createTraffic(scene, lanes) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 });
-  // Every loop as a list of straight stretches.
-  const roads = lanes.map((points) => {
-    let length = 0;
-    const legs = points.map(([x, z], i) => {
-      const [nx, nz] = points[(i + 1) % points.length];
-      const leg = { x, z, dx: nx - x, dz: nz - z, len: Math.hypot(nx - x, nz - z), start: length };
-      length += leg.len;
-      return leg;
+  // Every loop as a list of straight stretches. The world adds and drops loops as it streams.
+  const made = new Map();
+  let roads = [], version;
+  function refresh() {
+    if (roads.length && lanes.version === version) return;
+    version = lanes.version;
+    roads = lanes.map((points) => {
+      if (!made.has(points)) {
+        let length = 0;
+        const legs = points.map(([x, z], i) => {
+          const [nx, nz] = points[(i + 1) % points.length];
+          const leg = { x, z, dx: nx - x, dz: nz - z, len: Math.hypot(nx - x, nz - z), start: length };
+          length += leg.len;
+          return leg;
+        });
+        made.set(points, { legs, length });
+      }
+      return made.get(points);
     });
-    return { legs, length };
-  });
+    for (const points of made.keys()) if (!lanes.includes(points)) made.delete(points);
+  }
+  refresh();
 
   function place(road, d, out) {
     d = ((d % road.length) + road.length) % road.length;
@@ -93,6 +104,7 @@ export function createTraffic(scene, lanes) {
 
   // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
   function update(dt, player, onHit) {
+    refresh();
     for (const car of cars) {
       if (car.wait > 0) {
         car.wait -= dt;

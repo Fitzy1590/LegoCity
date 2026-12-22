@@ -1,0 +1,71 @@
+// A new map every time the game loads: where the airport, the big jumps, the downtown and the desert
+// go, and what every other block is. Everything follows from SEED (?seed=123 replays a map).
+export const EDGE = 11100;   // half size of the whole map
+export const CORE = 240;     // District.js owns everything inside this half size: the start area never moves
+const SITE = 480;            // the airport and each big jump get their own square of this size
+
+const asked = Number(new URLSearchParams(globalThis.location?.search).get('seed'));
+export const SEED = asked || 1 + Math.floor(Math.random() * 1e6);
+
+// Steady pseudo-random 0..1 for a pair of numbers.
+export function hash(x, z) {
+  const v = Math.sin(x * 12.9898 + z * 78.233 + (SEED % 1000) * 0.617) * 43758.5453;
+  return v - Math.floor(v);
+}
+let state = SEED;
+const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+const whole = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
+
+export const AIRPORT = { x: whole(-1, 1) * SITE, z: (random() < 0.5 ? -1 : 1) * whole(1, 2) * SITE };
+
+const cells = [];
+for (let i = -3; i <= 3; i++)
+  for (let j = -3; j <= 3; j++) {
+    const airport = j === AIRPORT.z / SITE && Math.abs(i - AIRPORT.x / SITE) <= 1;
+    if ((i || j) && !airport) cells.push([i, j]);
+  }
+for (let n = cells.length - 1; n > 0; n--) {
+  const k = whole(0, n);
+  [cells[n], cells[k]] = [cells[k], cells[n]];
+}
+
+const sites = new Map();
+// A spot for one big jump: a random free square and a random direction.
+export function jumpSite(theme) {
+  // The first few land close to the start.
+  const at = cells.findIndex(([i, j]) => Math.max(Math.abs(i), Math.abs(j)) <= (sites.size < 3 ? 1 : 3));
+  const [i, j] = cells.splice(Math.max(0, at), 1)[0];
+  sites.set(`${i},${j}`, theme);
+  const dir = [[1, 0], [-1, 0], [0, 1], [0, -1]][whole(0, 3)];
+  const snap = (v) => Math.round(v / 60) * 60;
+  return { x: snap(i * SITE - dir[0] * 120), z: snap(j * SITE - dir[1] * 120), dir };
+}
+
+const turn = random() * Math.PI * 2;
+export const CITY = { x: Math.cos(turn) * 1000, z: Math.sin(turn) * 1000 };
+const away = turn + Math.PI + (random() - 0.5);
+export const DESERT = { x: Math.cos(away) * 2700, z: Math.sin(away) * 2700 };
+
+const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'kingdom', 'dino', 'fair',
+  'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown'];
+
+export function districtAt(x, z) {
+  if (Math.abs(z - AIRPORT.z) < 215 && Math.abs(x - AIRPORT.x) < 545) return 'airport';
+  const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
+  if (site) return site;
+  const city = Math.hypot(x - CITY.x, z - CITY.z);
+  if (city < 450) return 'downtown';
+  if (city < 800) return 'midtown';
+  if (city < 1400) return 'suburb';
+  if (Math.hypot(x - DESERT.x, z - DESERT.z) < 2100) return 'desert';
+  return WILDS[Math.floor(hash(Math.floor(x / 600) + 41, Math.floor(z / 600) - 17) * WILDS.length)];
+}
+
+// Does the block centred at (x, z) draw its lower and left roads? Seas have none, deserts few.
+export function roadsAt(x, z) {
+  const type = districtAt(x, z);
+  if (type === 'airport' || type === 'sea') return [false, false];
+  if (type !== 'desert') return [true, true];
+  const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
+  return [highway(z), highway(x)];
+}

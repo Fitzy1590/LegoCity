@@ -1,35 +1,18 @@
 import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
-import { JUMPS, apex, inJumpLane, local } from './Jumps.js';
+import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
+import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
 
-// The big outer city: districts built in 120-unit chunks as the car gets near, plus the airport and
-// landmarks. Everything goes straight into the scene so it can all be smashed.
-export const EDGE = 1110;
-const CORE = 240;          // District.js owns everything inside this half size
+// The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
+// its size costs nothing per frame. Layout.js decides what goes where, differently every load.
 const CHUNK = 120;
-const SHOW = 440;          // chunks further than this from the car are hidden
+const SHOW = 440;          // chunks are built inside this distance from the car
+const DROP = 620;          // and taken down beyond this
 const ROAD = 0x666c74;
 
-const hash = (x, z) => Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
-
-function districtAt(x, z) {
-  if (z > 780) return 'snow';
-  if (z < -780) return 'forest';
-  if (x > 780) return 'fair';
-  if (x < -780) return 'canyon';
-  if (z > 260 && z < 700 && Math.abs(x) < 540) return 'airport';
-  if (x < -600 && Math.abs(z) < 270) return 'sea';
-  if (x < -270 && Math.abs(z) < 270) return 'harbour';
-  if (x > 270 && Math.abs(z) < 270) return 'downtown';
-  if (x < -270 && z < -270) return 'dino';
-  if (z < -270 && x < 270) return 'desert';
-  if (z < -270) return 'kingdom';
-  if (z > 700) return 'country';
-  return 'suburb';
-}
 
 const GROUND = { sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xeef4fa, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
@@ -134,6 +117,11 @@ function streetDetail(kit, x, z) {
   kit.stud('brown', x + 8, 5.2, z - 21);
 }
 
+function cactus(kit, x, z) {
+  kit.cyl('green', x, 6, z, 1.4, 12);
+  [-1, 1].forEach((s) => { kit.box('green', x + s * 2, 5 + s, z, 2.6, 1.6, 1.6); kit.box('green', x + s * 3, 5 + s, z, 1.6, 5, 1.6); });
+}
+
 // One 60-unit block of the given district, centred at (x, z).
 function block(kit, type, x, z, put) {
   const r = hash(x, z);
@@ -145,11 +133,34 @@ function block(kit, type, x, z, put) {
     });
   } else if (type === 'harbour') {
     harbour(kit, x, z, r, put);
-  } else if (type === 'downtown') {
+  } else if (type === 'downtown' || type === 'midtown') {
+    const tall = type === 'downtown';
+    if (r > 0.86) {
+      // A plaza: fountain and trees, so the towers have somewhere to breathe.
+      put(x, z, 12, 12, 8, () => {
+        kit.cyl('grey', x, 1, z, 7, 2);
+        kit.cyl('glass', x, 2.2, z, 6, 0.6);
+        kit.cyl('white', x, 4, z, 1, 6);
+        kit.cyl('glass', x, 7.4, z, 2.2, 0.8);
+      });
+      [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(([dx, dz]) => put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz)));
+      return;
+    }
     [-11, 11].forEach((dx, i) => {
-      const floors = 3 + Math.floor(hash(x + dx, z) * 7);
-      put(x + dx, z, 18, 36, floors * 7, () => tower(kit, x + dx, z, 18, 36, floors,
-        pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue'], hash(z, x + i)), i ? 'grey' : 'white'));
+      const floors = tall ? 5 + Math.floor(hash(x + dx, z) * 8) : 2 + Math.floor(hash(x + dx, z) * 4);
+      const wall = pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue', 'grey'], hash(z, x + i));
+      put(x + dx, z, 18, 36, floors * 7, () => {
+        tower(kit, x + dx, z, 18, 36, floors, wall, i ? 'grey' : 'white');
+        if (!tall) return;
+        const top = floors * 7 + 1.2;
+        if (hash(x, z + i) > 0.5) {
+          kit.brick(wall, x + dx, top, z, 10, 8, 18);
+          kit.cyl('grey', x + dx, top + 14, z, 0.4, 12);
+        } else {
+          [-8, 6].forEach((dz) => kit.brick('dark', x + dx, top, z + dz, 7, 3, 7));
+          kit.cyl('brown', x + dx, top + 3, z, 3, 4);
+        }
+      });
     });
   } else if (type === 'suburb') {
     [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([dx, dz], i) => {
@@ -175,11 +186,21 @@ function block(kit, type, x, z, put) {
     }
     if (r > 0.6) put(x, z, 8, 8, 5, () => [[0, 0, 8], [1, 3, 5]].forEach(([d, y, w]) => kit.brick('dark', x + d, y, z, w, 3, w)));
   } else if (type === 'desert') {
-    if (r > 0.55) put(x, z, 5, 5, 13, () => palm(kit, x, z));
-    if (r < 0.2) for (let i = 0; i < 3; i++) put(x - 10 + i * 10, z + 8, 4, 4, 10, () => {
-      kit.cyl('tan', x - 10 + i * 10, 4.5, z + 8, 1.8, 9);
-      kit.box('brown', x - 10 + i * 10, 9, z + 8, 4.4, 1, 4.4);
-    });
+    // Dunes, cacti and red rocks, with the odd oasis and ruin.
+    const dune = (dx, dz, w) => [0, 1, 2].forEach((i) => kit.brick('tan', x + dx, i * 0.9, z + dz, w - i * 5, 0.9, (w - i * 5) * 0.6));
+    if (r > 0.9) {
+      put(x, z, 5, 5, 13, () => { palm(kit, x, z); palm(kit, x + 9, z - 7); palm(kit, x - 8, z + 8); });
+      kit.cyl('glass', x + 6, 0.3, z + 8, 7, 0.3);
+    } else if (r > 0.8) {
+      put(x, z, 24, 24, 16, () => { for (let i = 0; i < 6; i++) kit.brick(i % 2 ? 'tan' : 'sand', x, i * 2.6, z, 24 - i * 4, 2.6, 24 - i * 4); });
+    } else if (r > 0.45) {
+      dune(-8 + hash(z, x) * 16, -8 + hash(x, z + 3) * 16, 22);
+    }
+    for (let i = 0; i < 2; i++) {
+      const dx = (hash(x, i) - 0.5) * 40, dz = (hash(z, i) - 0.5) * 40;
+      if (hash(x + i, z - i) > 0.55) put(x + dx, z + dz, 7, 4, 12, () => cactus(kit, x + dx, z + dz));
+      else if (hash(x - i, z) > 0.6) put(x + dx, z + dz, 7, 7, 6, () => [0, 1].forEach((n) => kit.brick('brick', x + dx, n * 2.4, z + dz, 7 - n * 3, 2.4, 6 - n * 2)));
+    }
   } else if (type === 'snow') {
     if (r > 0.82) put(x, z, 8, 8, 16, () => snowman(kit, x, z));
     else if (r > 0.6) put(x, z, 18, 16, 14, () => house(kit, x, z, 'brick', 'white'));
@@ -205,10 +226,7 @@ function block(kit, type, x, z, put) {
       const n = 2 + Math.floor(hash(z, x) * 4);
       for (let i = 0; i < n; i++) kit.brick(i % 2 ? 'brick' : 'orange', x, i * 4.5, z, 24 - i * 3.5, 4.5, 22 - i * 3.5);
     });
-    else if (r < 0.25) put(x, z, 7, 4, 12, () => {
-      kit.cyl('green', x, 6, z, 1.4, 12);
-      [-1, 1].forEach((s) => { kit.box('green', x + s * 2, 5 + s, z, 2.6, 1.6, 1.6); kit.box('green', x + s * 3, 5 + s, z, 1.6, 5, 1.6); });
-    });
+    else if (r < 0.25) put(x, z, 7, 4, 12, () => cactus(kit, x, z));
   } else if (type === 'kingdom') {
     if (r > 0.6) put(x, z, 16, 14, 14, () => house(kit, x, z, 'tan', 'brick'));
     for (let i = 0; i < 3; i++) {
@@ -362,42 +380,42 @@ function farLandmarks(land, under) {
 }
 
 function airport(makeKit, solid, ground) {
-  const Z = 480;
-  ground(0x8d9298, 0, Z, 1060, 420, 0.3);          // apron
-  ground(0x3c4046, 0, Z, 1040, 70, 0.4);           // runway
+  const X = AIRPORT.x, Z = AIRPORT.z;
+  ground(0x8d9298, X, Z, 1060, 420, 0.3);          // apron
+  ground(0x3c4046, X, Z, 1040, 70, 0.4);           // runway
   const paint = makeKit();
-  for (let x = -500; x <= 500; x += 24) paint.box('white', x, 0.4, Z, 12, 0.1, 1.4);
-  for (let x = -510; x <= 510; x += 20) [-33, 33].forEach((o) => paint.cyl('lamp', x, 1, Z + o, 0.6, 1.4));
-  [-505, 505].forEach((x) => { for (let o = -24; o <= 24; o += 6) paint.box('white', x, 0.4, Z + o, 24, 0.1, 3); });
+  for (let x = -500; x <= 500; x += 24) paint.box('white', X + x, 0.4, Z, 12, 0.1, 1.4);
+  for (let x = -510; x <= 510; x += 20) [-33, 33].forEach((o) => paint.cyl('lamp', X + x, 1, Z + o, 0.6, 1.4));
+  [-505, 505].forEach((x) => { for (let o = -24; o <= 24; o += 6) paint.box('white', X + x, 0.4, Z + o, 24, 0.1, 3); });
   paint.build();
 
   // Terminal, control tower and hangars along the far side.
   let kit = makeKit();
-  tower(kit, 0, 610, 150, 30, 2, 'white', 'blue');
-  for (let x = -60; x <= 60; x += 30) kit.box('grey', x, 5, 585, 5, 4, 20);
+  tower(kit, X, Z + 130, 150, 30, 2, 'white', 'blue');
+  for (let x = -60; x <= 60; x += 30) kit.box('grey', X + x, 5, Z + 105, 5, 4, 20);
   kit.build();
-  solid(0, 610, 150, 30, 16);
+  solid(X, Z + 130, 150, 30, 16);
   [-60, -20, 20, 60].forEach((x, i) => {
     const k = makeKit();
-    plane(k, x * 2.2, 555, false, pick(['red', 'blue', 'green', 'orange'], i / 4));
+    plane(k, X + x * 2.2, Z + 75, false, pick(['red', 'blue', 'green', 'orange'], i / 4));
     k.build();
-    solid(x * 2.2, 555, 14, 52, 18);
+    solid(X + x * 2.2, Z + 75, 14, 52, 18);
   });
   kit = makeKit();
-  kit.cyl('white', 140, 24, 620, 5, 48);
-  kit.box('glass', 140, 48, 620, 18, 7, 18);
-  kit.brick('red', 140, 55, 620, 20, 2, 20);
-  kit.cyl('grey', 140, 63, 620, 0.5, 12);
+  kit.cyl('white', X + 140, 24, Z + 140, 5, 48);
+  kit.box('glass', X + 140, 48, Z + 140, 18, 7, 18);
+  kit.brick('red', X + 140, 55, Z + 140, 20, 2, 20);
+  kit.cyl('grey', X + 140, 63, Z + 140, 0.5, 12);
   kit.build();
-  solid(140, 620, 11, 11, 57);
-  [-440, -340, -240, 240, 340, 440].forEach((x, i) => {
+  solid(X + 140, Z + 140, 11, 11, 57);
+  [-440, -340, -240, 240, 340, 440].map((v) => X + v).forEach((x, i) => {
     const k = makeKit();
-    [-28, 28].forEach((dx) => k.box('grey', x + dx, 0, 610, 4, 18, 44));
-    k.box('grey', x, 0, 632, 56, 18, 2);
-    for (let n = 0; n < 4; n++) k.brick(i % 2 ? 'blue' : 'red', x, 18 + n * 2, 610, 60 - n * 12, 2, 46);
+    [-28, 28].forEach((dx) => k.box('grey', x + dx, 0, Z + 130, 4, 18, 44));
+    k.box('grey', x, 0, Z + 152, 56, 18, 2);
+    for (let n = 0; n < 4; n++) k.brick(i % 2 ? 'blue' : 'red', x, 18 + n * 2, Z + 130, 60 - n * 12, 2, 46);
     k.build();
-    [-28, 28].forEach((dx) => solid(x + dx, 610, 4, 44, 26));
-    solid(x, 632, 56, 4, 26);
+    [-28, 28].forEach((dx) => solid(x + dx, Z + 130, 4, 44, 26));
+    solid(x, Z + 152, 56, 4, 26);
   });
   // Jumbo jets parked across the runway, under the two airport jumps.
   [0, 7].forEach((i) => {
@@ -410,7 +428,7 @@ function airport(makeKit, solid, ground) {
   // Luggage carts and fuel trucks to plough through.
   kit = makeKit();
   for (let i = 0; i < 24; i++) {
-    const x = -230 + i * 20 + (i % 3) * 3, z = 420 + (i % 2) * 14;
+    const x = X - 230 + i * 20 + (i % 3) * 3, z = Z - 60 + (i % 2) * 14;
     if (inJumpLane(x, z, 10, 6)) continue;
     kit.brick(pick(['yellow', 'orange', 'white'], (i % 3) / 3), x, 1, z, 8, 3, 5);
     [-3, 3].forEach((dx) => kit.cyl('black', x + dx, 1, z, 1.1, 5.6, 'z'));
@@ -419,49 +437,25 @@ function airport(makeKit, solid, ground) {
   kit.build();
 }
 
-// Closed loops of road-centre corners for the traffic: one round every other 120-unit square that
-// has road on all four sides and nothing standing in it, plus the airport's service road.
-function roadLoops(colliders) {
-  const onRoad = (x, z) => {
-    if (Math.abs(x) > EDGE - 12 || Math.abs(z) > EDGE - 12) return false;
-    if (colliders.some((c) => c.top > 3 && x > c.minX - 6 && x < c.maxX + 6 && z > c.minZ - 6 && z < c.maxZ + 6)) return false;
-    if (JUMPS.some((j) => { const { u, v } = local(j, x, z); return u > -6 && u < j.len + 6 && Math.abs(v) < 16; })) return false;
-    return !['airport', 'sea'].includes(districtAt(x, z));
-  };
-  const loops = [[[-500, 320], [500, 320], [500, 380], [-500, 380]]];
-  for (let x = -1080; x <= 960; x += 120) {
-    for (let z = -1080; z <= 960; z += 120) {
-      if (x >= -240 && x < 240 && z >= -240 && z < 240) continue;   // start area: see below
-      const loop = [[x, z], [x + 120, z], [x + 120, z + 120], [x, z + 120]];
-      const clear = loop.every(([ax, az], i) => {
-        const [bx, bz] = loop[(i + 1) % 4];
-        for (let t = 0; t < 1; t += 0.05) if (!onRoad(ax + (bx - ax) * t, az + (bz - az) * t)) return false;
-        return true;
-      });
-      if (clear) loops.push((x + z) % 240 ? loop : loop.reverse());
-    }
-  }
-  const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, way * r]];
-  return loops.concat([square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1)]);
-}
+const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, way * r]];
 
 export function createCity(scene, colliders) {
   const solid = (x, z, w, d, top) =>
     colliders[colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top }) - 1];
-  const textures = new Map(), plane1 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const textures = new Map(), materials = new Map(), plane1 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   function ground(color, x, z, w, d, y) {
-    let map = null;
-    if (color !== ROAD) {
-      const key = `${color}/${w}/${d}`;
-      if (!textures.has(key)) {
-        const t = createStudTexture(color);
-        t.repeat.set(w / S, d / S);
-        t.anisotropy = 4;
-        textures.set(key, t);
+    const key = color === ROAD ? 'road' : `${color}/${w}/${d}`;
+    if (!materials.has(key)) {
+      let map = null;
+      if (color !== ROAD) {
+        map = createStudTexture(color);
+        map.repeat.set(w / S, d / S);
+        map.anisotropy = 4;
+        textures.set(key, map);
       }
-      map = textures.get(key);
+      materials.set(key, new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }));
     }
-    const m = new THREE.Mesh(plane1, new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }));
+    const m = new THREE.Mesh(plane1, materials.get(key));
     m.scale.set(w, 1, d);
     m.position.set(x, y, z);
     m.receiveShadow = true;
@@ -475,44 +469,88 @@ export function createCity(scene, colliders) {
     return kit;
   };
 
-  ground(0xb9bdc0, 0, 0, 2 * EDGE + 8, 2 * EDGE + 8, -0.12);
+  // One baseplate that travels with the car, in whole studs so its pattern never slides.
+  const base = ground(0xb9bdc0, 0, 0, 1600, 1600, -0.12);
   landmarks(makeKit, solid, ground);
   airport(makeKit, solid, ground);
-
-  // City wall.
-  const rim = makeKit();
-  for (let t = -EDGE, i = 0; t < EDGE; t += 12, i++) {
-    const c = i % 2 ? 'white' : 'red';
-    [-EDGE, EDGE].forEach((e) => { rim.box(c, t + 6, 0, e, 12, 4, 2); rim.box(c, e, 0, t + 6, 2, 4, 12); });
-  }
-  rim.build();
+  // Edge of the world.
   [-EDGE, EDGE].forEach((e) => { solid(0, e, 2 * EDGE, 2, 6).wall = true; solid(e, 0, 2, 2 * EDGE, 6).wall = true; });
+  const standing = colliders.slice();   // what never goes away: the start area, landmarks and airport
 
-  // Chunks, built the first time the car comes near.
-  const chunks = [];
-  for (let i = -10; i <= 9; i++) {
-    for (let j = -10; j <= 9; j++) chunks.push({ x: i * CHUNK + 60, z: j * CHUNK + 60, meshes: null });
+  // Can traffic drive here?
+  const onRoad = (x, z, alongX) => {
+    const bx = Math.floor(x / 60) * 60 + 30, bz = Math.floor(z / 60) * 60 + 30;
+    if (!(alongX ? roadsAt(x % 60 ? bx : x + 30, z + 30)[0] : roadsAt(x + 30, z % 60 ? bz : z + 30)[1])) return false;
+    if (standing.some((c) => c.top > 3 && x > c.minX - 6 && x < c.maxX + 6 && z > c.minZ - 6 && z < c.maxZ + 6)) return false;
+    return !JUMPS.some((j) => { const { u, v } = local(j, x, z); return u > -6 && u < j.len + 6 && Math.abs(v) < 16; });
+  };
+  // The loop round one chunk, when all four sides are clear road.
+  function loopRound(x, z) {
+    if (x >= -CORE && x < CORE && z >= -CORE && z < CORE) return null;
+    const loop = [[x, z], [x + 120, z], [x + 120, z + 120], [x, z + 120]];
+    const clear = loop.every(([ax, az], i) => {
+      const [bx, bz] = loop[(i + 1) % 4];
+      for (let t = 0.02; t < 1; t += 0.06) if (!onRoad(ax + (bx - ax) * t, az + (bz - az) * t, az === bz)) return false;
+      return true;
+    });
+    return clear ? (hash(x, z) > 0.5 ? loop : loop.reverse()) : null;
   }
 
-  function buildChunk(c) {
-    const before = scene.children.length;
+  // A boost ramp on a road through the middle of a chunk, where no traffic loop runs, with clear
+  // road for the run-up and the landing.
+  function boostFor(i, j) {
+    const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
+    if (hash(cx + 7, cz - 3) > 0.6) return null;
+    const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
+    for (let d = -40; d <= 140; d += 10) {
+      const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;
+      if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || !onRoad(x, z, alongX)) return null;
+    }
+    const kit = makeKit(), before = scene.children.length;
+    const ramp = addBoost(kit, cx - (alongX ? way * 8 : 0), cz - (alongX ? 0 : way * 8), alongX ? [way, 0] : [0, way]);
+    kit.build();
+    scene.children.slice(before).forEach((m) => { m.userData.debris = true; });
+    return ramp;
+  }
+  // Three on the start area's own outer roads, so there are some straight away.
+  const home = makeKit(), first = scene.children.length;
+  addBoost(home, 180, -60, [0, 1]);
+  addBoost(home, -60, 180, [1, 0]);
+  addBoost(home, 60, -180, [-1, 0]);
+  home.build();
+  scene.children.slice(first).forEach((m) => { m.userData.debris = true; });
+
+  // Traffic loops and gold trails that are always there, plus those of the chunks now standing.
+  const { x: ax, z: az } = AIRPORT;
+  const fixedLoops = [square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1),
+    [[ax - 500, az - 160], [ax + 500, az - 160], [ax + 500, az - 100], [ax - 500, az - 100]]];
+  const lanes = fixedLoops.slice();
+  lanes.version = 1;
+
+  const chunks = new Map();
+
+  function buildChunk(i, j) {
+    const before = scene.children.length, first = colliders.length;
     const kit = makeKit();
+    const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
     [-30, 30].forEach((dx) => [-30, 30].forEach((dz) => {
-      const x = c.x + dx, z = c.z + dz;
+      const x = cx + dx, z = cz + dz;
       if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) return;
       const type = districtAt(x, z);
       if (type === 'airport') return;
-      if (GROUND[type]) ground(GROUND[type], x, z, type === 'sea' ? 60 : 44, type === 'sea' ? 60 : 44, 0.12);
-      if (type !== 'sea') {
-        // Each block draws its lower and left road.
-        ground(ROAD, x, z - 30, 60, 16, 0.24);
-        ground(ROAD, x - 30, z, 16, 60, 0.23);
-        for (let t = -12; t <= 12; t += 12) {
-          kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
-          kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
-        }
+      if (GROUND[type]) {
+        const size = type === 'sea' || type === 'desert' ? 60 : 44;
+        ground(GROUND[type], x, z, size, size, 0.12);
       }
-      if (['downtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
+      // Each block draws its lower and left road.
+      const [low, left] = roadsAt(x, z);
+      if (low) ground(ROAD, x, z - 30, 60, 16, 0.24);
+      if (left) ground(ROAD, x - 30, z, 16, 60, 0.23);
+      for (let t = -12; t <= 12; t += 12) {
+        if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
+        if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
+      }
+      if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
         if (inJumpLane(px, pz, w, d)) return;
         draw();
@@ -520,25 +558,49 @@ export function createCity(scene, colliders) {
       });
     }));
     kit.build();
-    c.meshes = scene.children.slice(before);
-    api.onBuild?.(c.meshes);
+    const boost = boostFor(i, j);
+    const chunk = { x: cx, z: cz, meshes: scene.children.slice(before), solids: colliders.slice(first), loop: null, boost };
+    if ((i + j) % 2 === 0) chunk.loop = loopRound(i * CHUNK, j * CHUNK);
+    if (chunk.loop) { lanes.push(chunk.loop); lanes.version++; }
+    chunks.set(`${i},${j}`, chunk);
+    api.onBuild?.(chunk);
   }
 
-  // Call each frame: builds at most one chunk and hides the far ones.
-  function update(x, z) {
-    let next = null, best = SHOW;
-    for (const c of chunks) {
-      const d = Math.hypot(c.x - x, c.z - z);
-      if (c.meshes) c.meshes.forEach((m) => { m.visible = d < SHOW + 40; });
-      else if (d < best) { best = d; next = c; }
+  function dropChunk(key, chunk) {
+    api.onDrop?.(chunk);
+    scene.remove(...chunk.meshes);
+    chunk.meshes.forEach((m) => { if (m.isInstancedMesh) m.dispose(); });
+    const gone = new Set(chunk.solids);
+    for (let k = colliders.length - 1; k >= 0; k--) if (gone.has(colliders[k])) colliders.splice(k, 1);
+    if (chunk.loop) { lanes.splice(lanes.indexOf(chunk.loop), 1); lanes.version++; }
+    BOOSTS.delete(chunk.boost);
+    chunks.delete(key);
+  }
+
+  // Builds the missing chunks within reach, nearest first, at most `limit` of them.
+  function fill(x, z, reach, limit) {
+    const missing = [];
+    for (let i = Math.floor((x - reach) / CHUNK); i <= Math.floor((x + reach) / CHUNK); i++) {
+      for (let j = Math.floor((z - reach) / CHUNK); j <= Math.floor((z + reach) / CHUNK); j++) {
+        const d = Math.hypot(i * CHUNK + 60 - x, j * CHUNK + 60 - z);
+        if (d < reach && !chunks.has(`${i},${j}`)) missing.push([d, i, j]);
+      }
     }
-    if (next) buildChunk(next);
+    missing.sort((a, b) => a[0] - b[0]).slice(0, limit).forEach(([, i, j]) => buildChunk(i, j));
+  }
+
+  // Call each frame: builds at most one chunk and takes down the far ones.
+  function update(x, z) {
+    base.position.set(Math.round(x / S) * S, -0.12, Math.round(z / S) * S);
+    chunks.forEach((c, key) => { if (Math.hypot(c.x - x, c.z - z) > DROP) dropChunk(key, c); });
+    fill(x, z, SHOW, 1);
   }
   // After a jump-to: build what is around the new spot before it is shown.
   function warp(x, z) {
-    for (const c of chunks) if (!c.meshes && Math.hypot(c.x - x, c.z - z) < 260) buildChunk(c);
+    fill(x, z, 260, Infinity);
   }
 
-  const api = { update, warp, onBuild: null, lanes: roadLoops(colliders) };
+  const runway = { x: AIRPORT.x - 500, z: AIRPORT.z, heading: Math.PI / 2, length: 1000, width: 70 };
+  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway };
   return api;
 }

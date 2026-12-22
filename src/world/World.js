@@ -304,5 +304,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, lanes: city.lanes, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
+  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
 }
