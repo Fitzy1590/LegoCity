@@ -24,6 +24,11 @@ export function createWeather(scene, world, burst, button, tint) {
   geometry.setAttribute('position', new THREE.BufferAttribute(lines, 3));
   const streaks = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.6 }));
   streaks.frustumCulled = false;
+  // Snow is drawn as dots from the same points: a one-pixel line is too thin to see.
+  const flakes = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 6, sizeAttenuation: false }));
+  flakes.frustumCulled = false;
+  flakes.visible = false;
+  scene.add(flakes);
 
   const puddles = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x5b86b8, metalness: 0.85, roughness: 0.05, transparent: true, opacity: 0.75 }), PUDDLES);
@@ -70,7 +75,8 @@ export function createWeather(scene, world, burst, button, tint) {
     kind = to;
     const look = LOOKS[kind];
     from = null;
-    streaks.visible = !!look.count;
+    streaks.visible = !!look.count && kind !== 'snow';
+    flakes.visible = kind === 'snow';
     puddles.visible = !!look.wet;
     if (look.count) {
       geometry.setDrawRange(0, look.count * 2);
