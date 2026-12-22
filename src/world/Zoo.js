@@ -194,6 +194,7 @@ export function createZoo(scene, group, x, z, { fixed, flat }) {
     buttons.append(b);
   }
   document.body.append(buttons);
+  document.head.insertAdjacentHTML('beforeend', '<style>#zoo[hidden]{display:none!important}</style>');   // the flex row must still hide
 
   let near = null, shown = null, clock = 0, what = '';
   function call(a, why) {

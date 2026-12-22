@@ -86,7 +86,7 @@ function label() {
   actionButton.textContent = actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); } });
+input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); railway.horn(); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => { if (down && !(car.state.type in ARMED)) { actions.trigger(car); label(); } });
 const weapons = createWeapons(scene, {
@@ -224,8 +224,9 @@ const pickups = createPickups(scene, world.city.fixedLoops, say);
 const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
-const railway = createRailway(scene, effects);
+const railway = createRailway(scene, effects, { car, world });
 const places = createPlaces(scene, { car, world, burst, effects });
+places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
@@ -310,7 +311,7 @@ function loop(now) {
   pads.update(dt, car);
   sky.update(dt, s);
   train.update(dt, s);
-  railway.update(dt, s);
+  railway.update(dt, s, input.state);
   places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
