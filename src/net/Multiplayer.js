@@ -251,7 +251,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     const k = far ? 1 : Math.min(1, dt * 12);
     const s = f.car.state;
     if (walking) {
-      if (m.wear) f.walker.dress(m.wear, HEROES[m.wear]?.draw, GIANTS[m.wear]);
+      if (m.wear && !(m.wear in Object.prototype)) f.walker.dress(m.wear, HEROES[m.wear]?.draw, GIANTS[m.wear]);
       const w = f.walker.state;
       const turn = Math.atan2(Math.sin(m.h - w.heading), Math.cos(m.h - w.heading));
       f.walker.pose({ x: w.x + (m.x - w.x) * k, y: w.y + (m.y - w.y) * k, z: w.z + (m.z - w.z) * k, heading: w.heading + turn * k, speed: m.v }, dt);
@@ -279,7 +279,8 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     if (!conn) return;
     wait -= dt;
     if (wait <= 0) { wait = 1 / 15; sendState(); }
-    if (friend?.at) follow(dt);
+    // A message that makes no sense is dropped, never allowed to stop this player's game.
+    if (friend?.at) try { follow(dt); } catch (e) { console.warn('friend message', e); friend.at = null; }
   }
 
   // The sheet: start a game, or tap the five pictures shown on the other device.
