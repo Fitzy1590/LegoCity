@@ -96,6 +96,22 @@ export function buildDistrict(scene, { building, tree, lamp, ground, solid }) {
     }
   });
 
+  // Recycling-bin wall and cones across the road north of the start: made to be driven through.
+  const bins = kitAt(0, 150);
+  [-6.75, -2.25, 2.25, 6.75].forEach((x, i) => {
+    for (let level = 0; level < 3; level++) {
+      const color = (i + level) % 3 ? 'green' : 'blue';
+      bins.brick(color, x, 0.3 + level * 3.4, 150, 4, 3, 3);
+      bins.box('grey', x, 3.25 + level * 3.4, 150, 4.2, 0.3, 3.2);
+    }
+    solid(x, 150, 4, 3, 10);
+    bins.box('orange', x, 0.5, 141, 2.4, 0.4, 2.4);
+    bins.cyl('orange', x, 1.5, 141, 0.8, 1.8);
+    bins.cyl('white', x, 2.6, 141, 0.55, 0.5);
+    bins.cyl('orange', x, 3.2, 141, 0.35, 0.8);
+    solid(x, 141, 2, 2, 3);
+  });
+
   // Red and white wall around the whole city, so the car cannot drive off the baseplate.
   for (let t = -EDGE; t < EDGE; t += 8) {
     const c = (t / 8) % 2 ? 'white' : 'red';

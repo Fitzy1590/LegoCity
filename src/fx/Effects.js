@@ -44,6 +44,13 @@ export function createEffects(scene) {
   const glint = pool([[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,220,90,1)'], [1, 'rgba(255,140,0,0)']], 80, THREE.AdditiveBlending);
   const grit = pool([[0, 'rgba(220,200,170,0.6)'], [1, 'rgba(220,200,170,0)']], 40, THREE.NormalBlending);
 
+  const gem = (r, g, b) => pool([[0, '#fff'], [0.3, `rgb(${r},${g},${b})`], [0.6, `rgba(${r},${g},${b},0.7)`], [1, `rgba(${r},${g},${b},0)`]], 24, THREE.NormalBlending);
+  const gems = [gem(230, 20, 50), gem(20, 130, 255)];
+  // Police light bar: one light that swaps between red and blue.
+  const beacon = new THREE.PointLight(0xff2030, 0, 40, 1.5);
+  scene.add(beacon);
+  let blink = 0;
+
   // A short orange light that lights up the street around a blast.
   const flash = new THREE.PointLight(0xffa030, 0, 60, 1.5);
   scene.add(flash);
@@ -64,12 +71,21 @@ export function createEffects(scene) {
 
   // Every frame: dust behind a fast car, flames from the back while boosting.
   function drive(car, boosting, dt) {
+    const police = car.type === 'police';
+    blink += dt;
+    const side = Math.floor(blink * 5) % 2;
+    beacon.color.setHex(side ? 0x2060ff : 0xff2030);
+    beacon.position.set(car.x, car.y + 8, car.z);
+    beacon.intensity = police ? 60 : 0;
     trail += dt;
     if (trail < 0.04 || Math.abs(car.speed) < 14 || car.airborne) return;
     trail = 0;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     const bx = car.x - fx * 8, bz = car.z - fz * 8;
     grit(bx + rnd(4), car.y + 0.8, bz + rnd(4), rnd(3), 2, rnd(3), 0.55, 1.5, 5);
+    if (police) {
+      for (let i = 0; i < 2; i++) gems[(side + i) % 2](bx + rnd(5), car.y + 3 + rnd(3), bz + rnd(5), rnd(5), 3 + rnd(4), rnd(5), 0.7, 1.5, 0.8, 8);
+    }
     if (boosting) {
       [-2, 2].forEach((side) => flame(bx + fz * side, car.y + 2, bz - fx * side, -fx * 10, rnd(2), -fz * 10, 0.18, 3.2, 0.6));
     }

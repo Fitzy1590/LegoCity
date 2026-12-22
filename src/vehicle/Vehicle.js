@@ -21,10 +21,10 @@ export function createVehicle(scene, type = 'red') {
   const group = new THREE.Group();
   scene.add(group);
   function setType(t) {
+    state.type = t;
     group.clear();
     buildModel(group, t);
   }
-  setType(type);
 
   // Per-frame events: crashed = impact speed (0 if none), landedAir = airtime in s (0 if none),
   // loopEntered = true on the frame the car enters the loop.
@@ -37,6 +37,7 @@ export function createVehicle(scene, type = 'red') {
     ringTimer: 0,
     prevX: 0,
   };
+  setType(type);
 
   const up = new THREE.Vector3();
   const fwd = new THREE.Vector3();
