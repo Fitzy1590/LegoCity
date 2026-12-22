@@ -1,0 +1,219 @@
+import * as THREE from 'three';
+import { createKit } from '../gfx/Kit.js';
+import { note } from '../fx/Sound.js';
+import { addBoost, inJumpLane } from './Jumps.js';
+import { hash, roadsAt, districtAt } from './Layout.js';
+import { carriage } from './Train.js';
+
+// The long railway: one closed line snaking round the city, a different shape every load. City.js
+// lays it chunk by chunk with level crossings, and ramps and pads that jump the car over the trains.
+const R = 720, WIDE = 240, FINE = 60;       // radius is 420..1020, clear of the start area's own loop
+const CHUNK = 120, STEP = 4.5, SPEED = 34, TRAINS = 6, GAP = 17, CARS = 5;
+
+const lobes = [4, 5, 6][Math.floor(hash(3, 7) * 3)];
+const radiusOf = (p1, p2) => (a) => R + WIDE * Math.sin(lobes * a + p1) + FINE * Math.sin((2 * lobes + 1) * a + p2);
+
+// Of a few shapes, take the one that runs through the fewest jumps, landmarks and airport.
+let radius, fewest = Infinity;
+for (let n = 0; n < 60 && fewest; n++) {
+  const f = radiusOf(hash(n, 11) * 7, hash(n, 23) * 7);
+  let hits = 0;
+  for (let a = 0; a < Math.PI * 2; a += 0.012) {
+    const x = Math.cos(a) * f(a), z = Math.sin(a) * f(a);
+    if (inJumpLane(x, z, 16, 16) || districtAt(x, z) === 'airport') hits++;
+  }
+  if (hits < fewest) { fewest = hits; radius = f; }
+}
+
+// Points every STEP or so along the line: [x, z, heading].
+const points = [];
+for (let a = 0; a < Math.PI * 2;) {
+  const r = radius(a), slope = (radius(a + 0.001) - r) / 0.001;
+  const next = a + STEP / Math.hypot(r, slope);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  points.push([x, z, Math.atan2(Math.cos(next) * radius(next) - x, Math.sin(next) * radius(next) - z)]);
+  a = next;
+}
+const LAP = points.length * STEP;
+
+export function nearRail(x, z, margin) {
+  const rho = Math.hypot(x, z);
+  if (rho < 300 || rho > 1100 + margin) return false;
+  const a = (Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2), r = radius(a);
+  return Math.abs(rho - r) / Math.hypot(1, (radius(a + 0.001) - r) * 1000 / r) < margin;
+}
+
+// Ramps across the line, about every 280 units, from alternate sides. Each needs a clear run.
+const ramps = [];
+for (let n = 20, side = 1; n < points.length; n += 62) {
+  const [x, z, h] = points[n];
+  const across = Math.abs(Math.cos(h)) > Math.abs(Math.sin(h)) ? [side * Math.sign(Math.cos(h)), 0] : [0, side * Math.sign(Math.sin(h))];
+  const at = (u) => [x + across[0] * u, z + across[1] * u];
+  let clear = true;
+  for (let u = -90; u <= 80; u += 10) {
+    const [px, pz] = at(u);
+    if (Math.max(Math.abs(px), Math.abs(pz)) < 290 || inJumpLane(px, pz, 16, 16) || districtAt(px, pz) === 'airport') { clear = false; break; }
+  }
+  if (!clear) continue;
+  ramps.push({ at, across });
+  side = -side;
+}
+
+const corridor = (x, z, w, d) => ramps.some(({ at, across }) => {
+  const [ox, oz] = at(0), u = (x - ox) * across[0] + (z - oz) * across[1], v = (x - ox) * across[1] - (z - oz) * across[0];
+  const along = (across[0] ? w : d) / 2, side = (across[0] ? d : w) / 2;
+  return u > -95 - along && u < 85 + along && Math.abs(v) < 9 + side;
+});
+// Should a building w by d at (x, z) be left out?
+export const railBlocked = (x, z, w, d) => nearRail(x, z, 9 + Math.max(w, d) / 2) || corridor(x, z, w, d);
+
+// What lies in each chunk: sleepers, level crossings, ramps and pads.
+const cells = new Map();
+const cell = (x, z) => {
+  const key = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`;
+  if (!cells.has(key)) cells.set(key, { track: [], crossings: [], ramps: [], pads: [] });
+  return cells.get(key);
+};
+const crossed = [];
+points.forEach((p, n) => {
+  cell(p[0], p[1]).track.push(p);
+  const [x, z] = p, [nx, nz] = points[(n + 1) % points.length];
+  // Where this step passes over a road line, if that road is really there.
+  [[x, nx, z, nz, false], [z, nz, x, nx, true]].forEach(([u, nu, v, nv, alongX]) => {
+    const line = Math.floor(Math.max(u, nu) / 60) * 60;
+    if (line <= Math.min(u, nu)) return;
+    const w = v + (nv - v) * ((line - u) / (nu - u)), mid = Math.floor(w / 60) * 60 + 30;
+    if (!(alongX ? roadsAt(mid, line + 30)[0] : roadsAt(line + 30, mid)[1])) return;
+    const c = alongX ? { x: w, z: line, alongX } : { x: line, z: w, alongX };
+    if (crossed.some((o) => Math.hypot(o.x - c.x, o.z - c.z) < 22)) return;
+    crossed.push(c);
+    cell(c.x, c.z).crossings.push(c);
+  });
+});
+ramps.forEach(({ at, across }) => {
+  const [sx, sz] = at(-51), heading = Math.atan2(across[0], across[1]);
+  cell(sx, sz).ramps.push({ x: sx, z: sz, dir: across });
+  const pad = (u, kind, turn) => { const [x, z] = at(u); cell(x, z).pads.push({ x, z, kind, heading: heading + turn }); };
+  pad(-76, 1, 0);           // orange speed pad into the ramp
+  pad(22, 5, Math.PI);      // purple jump pad for the way back
+});
+
+export const liveCrossings = new Set();
+
+// Lay chunk (i, j)'s share of the line. Returns what City.js has to remember, or null.
+export function buildRail(scene, i, j) {
+  const here = cells.get(`${i},${j}`);
+  if (!here) return null;
+  const kit = createKit();
+  here.track.forEach(([x, z, h]) => {
+    kit.box('brown', x, 0.3, z, 9, 0.3, 1.6, 0, h);
+    [-2.8, 2.8].forEach((o) => kit.box('grey', x + Math.cos(h) * o, 0.55, z - Math.sin(h) * o, 0.6, 0.4, STEP + 0.3, 0, h));
+  });
+  here.crossings.forEach(({ x, z, alongX }) => [-1, 1].forEach((s) => {
+    const px = alongX ? x + s * 9 : x - s * 9, pz = alongX ? z - s * 9 : z + s * 9;
+    kit.box('dark', px, 0, pz, 1.2, 5, 1.2);
+    kit.box('white', px, 6.4, pz, 3.6, 0.7, 0.3, 0, 0, 0.7);
+    kit.box('white', px, 6.4, pz, 3.6, 0.7, 0.3, 0, 0, -0.7);
+  }));
+  const before = scene.children.length;
+  const jumps = here.ramps.map((r) => addBoost(kit, r.x, r.z, r.dir));
+  kit.build(scene);
+  scene.children.slice(before).forEach((m) => { m.userData.debris = true; });
+  here.crossings.forEach((c) => liveCrossings.add(c));
+  return { crossings: here.crossings, pads: here.pads, jumps };
+}
+
+export function createRailway(scene, effects) {
+  // All the barriers and lamps of the standing crossings are three draws.
+  const MAX = 120, dummy = new THREE.Object3D();
+  const instanced = (geometry, color, basic) => {
+    const m = new THREE.InstancedMesh(geometry, new (basic ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial)({ color }), MAX);
+    m.count = 0;
+    m.userData.debris = true;
+    m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  };
+  const arms = instanced(new THREE.BoxGeometry(16, 0.8, 0.8).translate(8, 0, 0), 0xd9261c);
+  const lamp = new THREE.SphereGeometry(0.9, 8, 6);
+  const lamps = [instanced(lamp, 0x551111, true), instanced(lamp, 0x551111, true)];
+
+  const trains = Array.from({ length: 2 }, () => Array.from({ length: CARS }, (_, i) => {
+    const kit = createKit(), g = new THREE.Group();
+    carriage(kit, i);
+    kit.build(g);
+    g.visible = false;
+    scene.add(g);
+    return g;
+  }));
+
+  const where = (d) => points[Math.floor((((d % LAP) + LAP) % LAP) / STEP) % points.length];
+  let d = 0, time = 0, toot = 0, hurt = 0;
+  function update(dt, s) {
+    d += SPEED * dt;
+    time += dt;
+    toot -= dt;
+    hurt -= dt;
+    // The two trains nearest the car are the ones drawn.
+    const near = Array.from({ length: TRAINS }, (_, n) => {
+      const head = d + (n * LAP) / TRAINS, [x, z] = where(head);
+      return { head, dist: Math.hypot(x - s.x, z - s.z) };
+    }).sort((a, b) => a.dist - b.dist);
+    const cars = [];
+    trains.forEach((set, n) => set.forEach((g, i) => {
+      g.visible = near[n].dist < 520;
+      if (!g.visible) return;
+      const [x, z, h] = where(near[n].head - i * GAP);
+      g.position.set(x, 0.4, z);
+      g.rotation.y = h;
+      cars.push(g);
+    }));
+
+    // Run into a train and it bowls you into the air; nothing ever holds the car.
+    if (hurt <= 0 && s.y < 9) {
+      for (const g of cars) {
+        const dx = s.x - g.position.x, dz = s.z - g.position.z, h = g.rotation.y;
+        const along = dx * Math.sin(h) + dz * Math.cos(h), side = dx * Math.cos(h) - dz * Math.sin(h);
+        if (Math.abs(along) > 9 || Math.abs(side) > 6) continue;
+        const out = (side < 0 ? -1 : 1) * (9 - Math.abs(side));
+        Object.assign(s, { x: s.x + Math.cos(h) * out, z: s.z - Math.sin(h) * out, airborne: true, vy: 46, airtime: 0, y: s.y + 0.5, speed: -s.speed * 0.4 });
+        effects.explode(s.x, s.y + 3, s.z, 60);
+        hurt = 1.2;
+        break;
+      }
+    }
+
+    let n = 0;
+    for (const c of liveCrossings) {
+      if (n + 2 > MAX) break;
+      const closed = cars.some((g) => Math.hypot(g.position.x - c.x, g.position.z - c.z) < 38);
+      c.shut = (c.shut || 0) + ((closed ? 1 : 0) - (c.shut || 0)) * Math.min(1, dt * 4);
+      [-1, 1].forEach((side) => {
+        const px = c.alongX ? c.x + side * 9 : c.x - side * 9, pz = c.alongX ? c.z - side * 9 : c.z + side * 9;
+        dummy.position.set(px, 4.4, pz);
+        dummy.rotation.set(0, c.alongX ? (side > 0 ? -Math.PI / 2 : Math.PI / 2) : (side > 0 ? 0 : Math.PI), 1.45 * (1 - c.shut), 'YXZ');
+        dummy.updateMatrix();
+        arms.setMatrixAt(n, dummy.matrix);
+        dummy.position.y = 5.6;
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        lamps[side > 0 ? 1 : 0].setMatrixAt(n >> 1, dummy.matrix);
+        n++;
+      });
+    }
+    arms.count = n;
+    arms.instanceMatrix.needsUpdate = true;
+    lamps.forEach((m, k) => {
+      m.count = n >> 1;
+      m.instanceMatrix.needsUpdate = true;
+      m.material.color.setHex(Math.floor(time * 3) % 2 === k && cars.length ? 0xff2a1a : 0x551111);
+    });
+
+    if (toot <= 0 && near[0].dist < 130) {
+      toot = 9;
+      [370, 466].forEach((f) => note(f, 0, 0.5, 'triangle', 0.08));
+    }
+  }
+
+  return { update };
+}
