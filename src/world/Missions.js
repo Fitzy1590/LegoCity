@@ -10,6 +10,7 @@ import { startGarbage } from './modes/GarbageTruckMode.js';
 import { startPolice } from './modes/PoliceChaseMode.js';
 import { startPizza } from './modes/PizzaMode.js';
 import { startDemolition } from './modes/DemolitionMode.js';
+import { startVolcano } from './modes/VolcanoMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -28,6 +29,7 @@ const LIST = {
   build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
   boards: ['BOARDS', 'Smash the purple boards!', 150, 'SMASH BOARDS'],
   demolish: ['DEMOLITION', 'Swing the wrecking ball and knock the towers down!', 150, 'SMASH THE TOWERS'],
+  volcano: ['VOLCANO', 'The volcano! Follow the arrow to the safe flag.', 75, 'GET TO SAFETY'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -242,7 +244,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
-    claim,
+    claim, jumpTo: (at) => jumpTo(at, ''),
     target: (t) => { target = t; },
     goal: (text) => { goal.textContent = text; },
   };
@@ -253,6 +255,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     garbage: (s) => startGarbage(ctx, s),
     delivery: (s) => startPizza(ctx, s),
     demolish: (s) => startDemolition(ctx, s),
+    volcano: (s) => startVolcano(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);
@@ -522,7 +525,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'volcano', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.
