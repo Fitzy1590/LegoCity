@@ -99,13 +99,25 @@
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
     body.boating #play, body.boating #stunt, body.in-garage #mission, body.in-garage #play, body.in-garage #stunt, body.in-garage #replay, body.in-garage #snap, body.in-garage #to-garage { display: none; }
     #side #play { font-size: 24px; background: #287F46; color: #fff; }
-    #mission { position: fixed; top: 176px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 800 18px/1 system-ui, sans-serif; }
-    #mission[hidden] { display: none; }
-    #mission button { width: 44px; height: 44px; font-size: 20px; }
+    #mission, #result { position: fixed; top: 124px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(15,23,42,.9); color: #fff; z-index: 6; }
+    #mission[hidden], #result[hidden] { display: none; }
+    #mission img, #result img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; }
+    #mission b { font: 800 13px/1.2 system-ui, sans-serif; }
+    #mission-count { font: 800 18px/1.2 system-ui, sans-serif; color: #00F2FE; }
+    .time { display: flex; align-items: center; gap: 6px; }
+    .time span { width: 92px; height: 10px; border-radius: 5px; background: #334155; overflow: hidden; }
+    .time i { display: block; height: 100%; }
+    .time em { font: 800 20px/1 ui-monospace, monospace; font-style: normal; min-width: 38px; }
+    #mission button, #result button { width: 44px; height: 44px; font-size: 22px; }
+    #result-stars { font-size: 34px; line-height: 1; color: #F59E0B; }
+    #pointer { position: fixed; left: 0; top: 0; width: 56px; height: 56px; pointer-events: none; z-index: 4; }
+    #pointer[hidden] { display: none; }
+    #pointer svg { width: 56px; height: 56px; fill: #39ff88; stroke: #0F172A; stroke-width: 4; stroke-linejoin: round; }
+    body.in-garage #pointer, body.in-garage #result { display: none; }
     #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
+    @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 120px); gap: 10px; } #play-list button.tile { height: 70px; } #play-sheet h2 { display: none; } }
     button.tile { height: 88px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; }
     button.tile img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
-    #mission-text { display: flex; align-items: center; gap: 6px; } #mission-text img { height: 40px; border-radius: 8px; }
     #garage .tabs, #garage .parts { display: flex; gap: 8px; }
     button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
@@ -171,7 +183,22 @@
     <button class="btn small" id="view" aria-label="First person view"><svg viewBox="0 0 32 32"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg></button>
     <button class="btn small" id="walk" aria-label="Get back in"><svg viewBox="0 0 32 32"><path d="M4 22v-7l3-7h18l3 7v7H4zM4 15h24M8 22v4M24 22v4"/></svg></button>
   </div>
-  <div id="mission" hidden><span id="mission-text"></span><button class="btn small" id="mission-stop" aria-label="Stop mission">&#10005;</button></div>
+  <div id="mission" hidden>
+    <img id="mission-pic" alt="">
+    <div>
+      <b id="mission-goal"></b>
+      <div id="mission-count"></div>
+      <div class="time"><span><i id="mission-bar"></i></span><em id="mission-secs"></em></div>
+    </div>
+    <button class="btn small" id="mission-stop" aria-label="Stop mission">&#10005;</button>
+  </div>
+  <div id="pointer" hidden><svg viewBox="0 0 56 56"><path d="M28 3 51 33H38v20H18V33H5z"/></svg></div>
+  <div id="result" hidden>
+    <img id="result-pic" alt="">
+    <div id="result-stars"></div>
+    <button class="btn small" id="result-again" aria-label="Play again">&#8635;</button>
+    <button class="btn small" id="result-ok" aria-label="Back to free driving">&#10003;</button>
+  </div>
   <div id="play-sheet" class="sheet" hidden>
     <h2>LET'S PLAY</h2>
     <div id="play-list"></div>
