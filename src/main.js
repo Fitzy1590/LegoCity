@@ -44,7 +44,8 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
-import { endOpen, showEnd } from './fx/EndScreen.js';
+import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
+import { createDogfight } from './world/Dogfight.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -90,10 +91,13 @@ function label() {
   actionButton.textContent = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); } });
+input.on('horn', (down) => {
+  if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
+  if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+});
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
-  if (!down) return;
+  if (!down || dogfight.on) return;
   if (walking) walker.jump();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
@@ -118,6 +122,7 @@ function toggleView() {
 viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
 function setWalking(on) {
+  if (on) dogfight.stop();
   if (on === walking) return;
   replay.cancel();
   slowMo.stop();
@@ -186,7 +191,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) setWalking(false);
+  if (open) { dogfight.stop(); closeEnd(); setWalking(false); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -274,6 +279,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  dogfight.stop();
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
@@ -313,6 +319,34 @@ const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
 document.getElementById('ramp-drop').addEventListener('click', () => pals.dropRamp(car.state));
+// Sky battle (world/Dogfight.js): the car is put away while it runs.
+let keySpace = false;   // Space fires in the battle, so it must not also roll
+for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => { if (e.code === 'Space') keySpace = type === 'keydown'; }, true);
+const dogfight = createDogfight(scene, {
+  camera, world, effects, burst, views, follow,
+  onChoose: () => missions.open(),
+  onStart() {
+    setWalking(false);
+    replay.cancel();
+    slowMo.stop();
+    car.group.visible = false;
+    riders.set('none', 'none', 'none');
+    return car.state;
+  },
+  onStop(plane) {
+    car.group.visible = true;
+    riders.set(driver, sticker, pet);
+    // Back to the streets, under where the battle ended.
+    const at = BOATS[car.state.type] ? car.state : world.roadPoint(plane.x, plane.z);   // a boat stays at sea
+    car.place(at.x, at.z, at.heading);
+    camHeading = at.heading;
+    world.city.warp(at.x, at.z);
+    label();
+  },
+});
+missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
+// Picking anything from the mode menu ends a battle that is still running.
+document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -348,9 +382,21 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
+  if (!settings.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
     engine(null);
     update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (dogfight.on) {
+    dogfight.update(dt, input.state);
+    // The city carries on underneath.
+    const eye = camera.position;
+    world.city.update(eye.x, eye.z);
+    traffic.update(dt, { x: eye.x, y: 100, z: eye.z, heading: 0, speed: 0 }, () => {});
+    weather.update(dt, { x: eye.x, y: eye.y, z: eye.z, heading: camHeading, speed: 0, type: 'jet' });
+    update();
+    extras.frame();
     requestAnimationFrame(loop);
     return;
   }
