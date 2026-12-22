@@ -2,6 +2,7 @@
 // hold GO and it takes off by itself, steer with the arrows, hold the down arrow to land.
 // Nothing can go wrong: flying into a building just smashes it.
 
+import { inOcean } from '../world/Ocean.js';
 import { prop } from './Planes.js';
 
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
@@ -77,7 +78,7 @@ export function fly(s, dt, input, world) {
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
 
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-  s.heading += turn * (flying ? spec.turn : 2 * Math.min(1, Math.abs(s.speed) / 20) * Math.sign(s.speed)) * dt;
+  s.heading += turn * (input.steer || 1) * (flying ? spec.turn : 2 * Math.min(1, Math.abs(s.speed) / 20) * Math.sign(s.speed)) * dt;
 
   // Past the edge of the map it turns itself for home.
   const edge = world.edge || EDGE;
@@ -116,12 +117,14 @@ export function flyHeli(s, dt, input, world) {
   const want = boost ? 64 : input.go ? 31 : input.back && s.y < 0.5 ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-  s.heading += turn * 1.6 * dt;
+  s.heading += turn * (input.steer || 1) * 1.6 * dt;
   s.x += Math.sin(s.heading) * s.speed * dt;
   s.z += Math.cos(s.heading) * s.speed * dt;
   const edge = (world.edge || EDGE) - 20;
-  s.x = Math.max(-edge, Math.min(edge, s.x));
-  s.z = Math.max(-edge, Math.min(edge, s.z));
+  if (!inOcean(s.x, s.z)) {   // the open sea lies beyond the map's edge
+    s.x = Math.max(-edge, Math.min(edge, s.x));
+    s.z = Math.max(-edge, Math.min(edge, s.z));
+  }
   const ground = world.groundAt(s.x, s.z);
   const held = boostHolds(s, boost, ground);
   const top = s.type === 'rescue' ? Math.min(45, ceiling(world)) : ceiling(world);   // rescue stays low
