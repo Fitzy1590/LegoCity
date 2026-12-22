@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
 
-export const OCEAN = { x: 14000, z: 0, radius: 1200, surfaceY: 0.2, floorY: -60 };
+export const OCEAN = { x: 14000, z: 0, radius: 1200, surfaceY: 1.8, floorY: -60 };
 export const inOcean = (x, z) => Math.hypot(x - OCEAN.x, z - OCEAN.z) < OCEAN.radius + 200;
 
 // Islands, from the middle of the sea: [x, z, radius, what stands on it]. Boats bump off them.
@@ -13,7 +13,56 @@ export const ISLANDS = [
   [40, -430, 40, 'lighthouse'], [-260, 480, 30, 'palms'], [520, 160, 44, 'fort'], [-560, -420, 36, 'palms'],
 ].map(([x, z, r, kind]) => ({ x: OCEAN.x + x, z: OCEAN.z + z, r, kind }));
 
-const PLANE = 2600, TILE = 40, WAVES = 90, SPREAD = 360;
+const WAVES = 60, SPREAD = 360;
+const STEP = 6, CELLS = 100;   // fine cells round the boat, stretched out to the horizon
+
+// Three crossing swells. The same sum runs in the water's shader and here, so things float on it.
+const SWELL = [[0.07, 0.02, 1.6, 0.7], [-0.03, 0.11, 1.3, 0.5], [0.13, -0.12, 2.2, 0.35]];
+let clock = 0;
+export function waveAt(x, z) {
+  if (!inOcean(x, z)) return 0.2;
+  const dx = x - OCEAN.x, dz = z - OCEAN.z;
+  return SWELL.reduce((h, [a, b, w, amp]) => h + Math.sin(dx * a + dz * b + clock * w) * amp, OCEAN.surfaceY);
+}
+
+// A studded sheet whose vertices rise and fall, lighter on the crests.
+function sea() {
+  const geometry = new THREE.PlaneGeometry(2, 2, CELLS, CELLS).rotateX(-Math.PI / 2);
+  const pos = geometry.attributes.position, uv = geometry.attributes.uv;
+  const stretch = (u) => u * (STEP * CELLS / 2) + u ** 5 * 1000;
+  for (let i = 0; i < pos.count; i++) {
+    const x = stretch(pos.getX(i)), z = stretch(pos.getZ(i));
+    pos.setXYZ(i, x, 0, z);
+    uv.setXY(i, x / 4, -z / 4);
+  }
+  geometry.computeBoundingSphere();
+  const tex = createStudTexture(0x0f74c8, 256);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, side: THREE.DoubleSide });
+  const uniforms = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector2(OCEAN.x, OCEAN.z) } };
+  const sum = SWELL.map(([a, b, w, amp]) => `p = dot(at, vec2(${a}, ${b})) + uTime * ${w.toFixed(2)};
+    h += sin(p) * ${amp}; slope += cos(p) * ${amp} * vec2(${a}, ${b});`).join('\n');
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `uniform float uTime; uniform vec2 uOrigin; varying float vSwell;\n${shader.vertexShader}`
+      .replace('#include <beginnormal_vertex>', `vec2 at = (modelMatrix * vec4(position, 1.0)).xz - uOrigin;
+        float h = 0.0, p; vec2 slope = vec2(0.0);
+        ${sum}
+        float calm = 1.0 - smoothstep(220.0, 300.0, length(position.xz));
+        vSwell = h * calm;
+        vec3 objectNormal = normalize(vec3(-slope.x * calm * 1.6, 1.0, -slope.y * calm * 1.6));`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, vSwell, position.z);');
+    shader.fragmentShader = `varying float vSwell;\n${shader.fragmentShader}`
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb *= 1.0 + vSwell * 0.22;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.9, 1.0), smoothstep(0.95, 1.55, vSwell) * 0.6);`);
+  };
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.y = OCEAN.surfaceY;
+  mesh.receiveShadow = true;
+  return { mesh, uniforms };
+}
 
 function island(kit, { x, z, r, kind }) {
   kit.cyl('tan', x, 1, z, r, 2);
@@ -47,14 +96,7 @@ export function createOcean(scene) {
   group.visible = false;
   scene.add(group);
 
-  const tex = createStudTexture(0x0f7fd6);
-  tex.repeat.set(PLANE / 2, PLANE / 2);
-  tex.anisotropy = 4;
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(PLANE, PLANE),
-    new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3, side: THREE.DoubleSide }));
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = OCEAN.surfaceY;
-  water.receiveShadow = true;
+  const { mesh: water, uniforms } = sea();
   group.add(water);
 
   const land = new THREE.Group();
@@ -67,10 +109,11 @@ export function createOcean(scene) {
     kit.cyl('white', bx, 7, bz, 1.6, 4);
   }
   kit.build(land);
+  land.position.y = OCEAN.surfaceY - 0.4;   // beaches sit just at the waterline
   group.add(land);
 
   // Little white wave caps, rolling round the boat.
-  const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 0.7, 1.4), new THREE.MeshStandardMaterial({ color: 0xbfe6ff }), WAVES);
+  const caps = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 0.4, 0.8), new THREE.MeshStandardMaterial({ color: 0xbfe6ff }), WAVES);
   caps.frustumCulled = false;
   group.add(caps);
   const spots = Array.from({ length: WAVES }, (_, i) => [(i * 97.3) % SPREAD, (i * 211.7) % SPREAD, i * 1.7]);
@@ -96,11 +139,13 @@ export function createOcean(scene) {
     group.visible = inOcean(x, z);
     if (!group.visible) return popped;
     time += dt;
-    // Moves in whole tiles, so the studs stay put.
-    water.position.x = Math.round(x / TILE) * TILE;
-    water.position.z = Math.round(z / TILE) * TILE;
+    clock = uniforms.uTime.value = time;
+    // Moves in whole cells, so the studs and the swell stay put.
+    water.position.x = Math.round(x / STEP / 2) * STEP * 2;
+    water.position.z = Math.round(z / STEP / 2) * STEP * 2;
     spots.forEach(([sx, sz, phase], i) => {
-      dummy.position.set(wrap(sx + time * 4, x), OCEAN.surfaceY + 0.2, wrap(sz, z));
+      const cx = wrap(sx + time * 4, x), cz = wrap(sz, z);
+      dummy.position.set(cx, waveAt(cx, cz) + 0.1, cz);
       dummy.scale.setScalar(Math.max(0, Math.sin(time * 1.4 + phase)));
       dummy.updateMatrix();
       caps.setMatrixAt(i, dummy.matrix);
@@ -109,9 +154,9 @@ export function createOcean(scene) {
     ducks.forEach((d, n) => {
       d.gone = Math.max(0, d.gone - dt);
       if (!d.gone && hits.some((h) => Math.hypot(d.x - h.x, d.z - h.z) < h.r)) { d.gone = 25; popped.push(d); }
-      const bob = Math.sin(time * 2 + n) * 0.5, sin = Math.sin(d.turn), cos = Math.cos(d.turn);
+      const bob = waveAt(d.x, d.z), sin = Math.sin(d.turn), cos = Math.cos(d.turn);
       PARTS.forEach(([, px, py, pz, w, h, l], k) => {
-        dummy.position.set(d.x + px * cos + pz * sin, py + bob - 1, d.z + pz * cos - px * sin);
+        dummy.position.set(d.x + px * cos + pz * sin, py + bob - 1.2, d.z + pz * cos - px * sin);
         dummy.rotation.y = d.turn;
         dummy.scale.set(w, h, l).multiplyScalar(d.gone ? 0 : 1);
         dummy.updateMatrix();
