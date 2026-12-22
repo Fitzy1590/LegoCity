@@ -7,7 +7,7 @@ const KEY_MAP = {
   KeyD: 'right', ArrowRight: 'right',
   KeyW: 'go', ArrowUp: 'go',
   KeyS: 'back', ArrowDown: 'back',
-  KeyH: 'horn', Space: 'horn',
+  KeyH: 'horn', Space: 'action',
   KeyE: 'action', Enter: 'action',
   KeyF: 'missile',
   ShiftLeft: 'boost', ShiftRight: 'boost',
