@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { BOATS } from '../vehicle/Boats.js';
+import { buildRoom, ROOM_NAMES } from './Rooms.js';
 import { createAccessories } from '../vehicle/Accessories.js';
 
 // Workshop diorama for the garage screen: a studded turntable on a tiled bench, parts bins,
@@ -40,7 +41,8 @@ export function createGarage(environment) {
   scene.environment = environment;
   const camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x555a66, 0.9));
+  const sky = new THREE.HemisphereLight(0xffffff, 0x555a66, 0.9);
+  scene.add(sky);
   const sun = new THREE.DirectionalLight(0xffe6c4, 2.4);   // daylight from the window
   sun.position.set(35, 55, 15);
   sun.castShadow = true;
@@ -54,9 +56,6 @@ export function createGarage(environment) {
   kit.box('dark', 0, -4, 0, 62, 2.9, 74);
   for (let x = -27; x <= 27; x += 9)
     for (let z = -32; z <= 32; z += 9) kit.box('grey', x, -1.1, z, 8.7, 0.5, 8.7);
-  // Turntable studs.
-  for (let x = -12; x <= 12; x += 2)
-    for (let z = -12; z <= 12; z += 2) if (Math.hypot(x, z) < 12.4) kit.stud('grey', x, 0.7, z);
 
   // Back wall: brick courses, roller shutter, tool chest, shelf.
   kit.box('dark', 0, -1, -30, 92, 40, 2);
@@ -114,11 +113,49 @@ export function createGarage(environment) {
       scene.add(can);
     });
 
+  // Everything so far is the car workshop; other kinds of vehicle get their own room (Rooms.js).
+  const home = new THREE.Group();
+  home.userData.sky = 0x2b2f36;
+  [...scene.children].filter((o) => !o.isLight).forEach((o) => home.add(o));
+  scene.add(home);
+  const rooms = { car: home };
+  const table = new THREE.Group(), studs = createKit();
+  for (let x = -12; x <= 12; x += 2)
+    for (let z = -12; z <= 12; z += 2) if (Math.hypot(x, z) < 12.4) studs.stud('grey', x, 0.7, z);
+  studs.build(table);
+  scene.add(table);
+  function room(name) {
+    if (!rooms[name]) {
+      const built = buildRoom(name);
+      if (!built) return room('car');
+      built.visible = false;
+      scene.add(built);
+      rooms[name] = built;
+    }
+    return rooms[name];
+  }
+  let view = { eye: [30, 50, 62], aim: [0, 4, 0], wide: 1 };
+  const workshop = view;
+  function enter(name) {
+    const next = room(name);
+    view = next.userData.view || workshop;
+    // Light bouncing off the floor: more of it in the big rooms, so their roofs are not black.
+    sky.groundColor.set(next.userData.view ? 0xd8d2c4 : 0x555a66);
+    for (const r of Object.values(rooms)) r.visible = r === next;
+    table.visible = !next.userData.water;
+    scene.background.set(next.userData.sky);
+  }
+  // Build the other rooms ahead, one at a time while nothing else is going on.
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
+  const waiting = [...ROOM_NAMES];
+  const ahead = () => { if (waiting.length) { room(waiting.shift()); idle(ahead); } };
+  setTimeout(() => idle(ahead), 1500);
+
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.4, 1.4, 48),
     new THREE.MeshPhysicalMaterial({ color: 0xa0a5a9, roughness: 0.25, clearcoat: 0.4 }));
   disc.receiveShadow = disc.castShadow = true;
   disc.position.y = -0.2;
-  scene.add(disc);
+  table.add(disc);
 
   const car = new THREE.Group();
   car.position.y = 0.7;
@@ -136,6 +173,7 @@ export function createGarage(environment) {
     camera,
     show(type, color, who, sticker, pet) {
       shown = type;
+      enter(document.querySelector(`[data-car="${type}"]`)?.closest('[data-list]')?.dataset.list || 'car');
       buildModel(car, type, color);
       // Everything is fitted to the turntable here; true relative sizes show out in the city.
       car.scale.setScalar(1);
@@ -175,13 +213,14 @@ export function createGarage(environment) {
       car.rotation.y = spin;
       extras.follow(car, shown);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
-      const fov = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
-      const key = `${aspect} ${cx} ${cy}`;
+      const narrow = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
+      const fov = (2 * Math.atan(Math.tan((narrow * Math.PI) / 360) * view.wide) * 180) / Math.PI;
+      const key = `${aspect} ${cx} ${cy} ${view.wide}`;
       if (framed !== key) {
         framed = key;
         Object.assign(camera, { aspect, fov });
-        camera.position.set(30, 50, 62);
-        camera.lookAt(0, 4, 0);
+        camera.position.set(...view.eye);
+        camera.lookAt(...view.aim);
         camera.setViewOffset(aspect, 1, (0.5 - cx) * aspect, 0.5 - cy, aspect, 1);
         camera.updateMatrixWorld();
         hub.set(0, 0.7, 0).project(camera);

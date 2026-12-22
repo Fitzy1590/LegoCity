@@ -65,14 +65,14 @@ export function createViews(camera, setBlur) {
     // Rise over anything between the figure and the camera, rather than look through it.
     // Giants are tall enough to see over, and flatten the rest.
     let up = giant?.up ?? UP;
-    for (const c of giant ? [] : colliders) {
+    for (const c of giant?.scale ? [] : colliders) {
       for (let k = 0.15; k <= 1; k += 0.05) {
         const x = s.x - fx * BACK * k, z = s.z - fz * BACK * k;
         if (x > c.minX - 1 && x < c.maxX + 1 && z > c.minZ - 1 && z < c.maxZ + 1) up = Math.max(up, (c.top + 3 - s.y - 4) / k);
       }
     }
     // Giants are seen from a little to one side, so their shape shows.
-    const turn = s.heading - (giant ? 0.65 : 0);
+    const turn = s.heading - (giant?.side ?? (giant?.scale ? 0.65 : 0));
     camera.position.lerp(aim.set(s.x - Math.sin(turn) * far, s.y + mid + Math.min(up, MAX_UP), s.z - Math.cos(turn) * far), ease(Math.min(1, dt * 6)));
     camera.lookAt(s.x + fx * 6, s.y + mid, s.z + fz * 6);
   }

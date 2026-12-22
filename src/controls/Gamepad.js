@@ -9,6 +9,7 @@ const HOLD = {
   0: ['Space', 'KeyE'],          // A / cross: vehicle action, feed
   1: ['KeyH'], 4: ['KeyH'],      // B / circle, L1: horn
   2: ['KeyF'],                   // X / square: missile, sword, pat
+  3: ['KeyX'],                   // Y / triangle: eject from a plane, then parachute
   5: ['ShiftLeft'],              // R1: boost
   6: ['KeyS'], 7: ['KeyW'],      // L2 reverse, R2 go
   12: ['KeyW'], 13: ['KeyS'], 14: ['KeyA'], 15: ['KeyD'],

@@ -50,14 +50,14 @@ export function createAbilities(scene, traffic, splash) {
       car.group.traverse((o) => {
         if (!o.isMesh) return;
         const solid = o.material;
-        o.material = solid.clone();
-        Object.assign(o.material, { transparent: true, opacity: 0.22, depthWrite: false });
+        const faded = [].concat(solid).map((m) => Object.assign(m.clone(), { transparent: true, opacity: 0.22, depthWrite: false }));
+        o.material = Array.isArray(solid) ? faded : faded[0];
         cloaked.swapped.push([o, solid]);
       });
     },
     uncloak() {
       if (!cloaked) return;
-      cloaked.swapped.forEach(([o, solid]) => { o.material.dispose(); o.material = solid; });
+      cloaked.swapped.forEach(([o, solid]) => { [].concat(o.material).forEach((m) => m.dispose()); o.material = solid; });
       cloaked.car.state.cloak = false;
       cloaked = null;
     },

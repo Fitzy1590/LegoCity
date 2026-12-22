@@ -1,6 +1,42 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v118';
+const CACHE = 'legocity-v130';
 const SHELL = [
+  './src/net/Multiplayer.js',
+  './src/vendor/peerjs.min.js',
+  './src/vendor/qrcode.mjs',
+  './src/vehicle/Aerial.js', './src/world/modes/HeroModes.js', './assets/missions/swing.jpg', './assets/missions/glide.jpg',
+  './src/world/Rooms.js',
+  './src/world/Eject.js',
+  './src/ui/Pictures.js',
+  './assets/missions/boards.jpg',
+  './assets/missions/build.jpg',
+  './assets/missions/delivery.jpg',
+  './assets/missions/fire.jpg',
+  './assets/missions/garbage.jpg',
+  './assets/missions/kart.jpg',
+  './assets/missions/moon.jpg',
+  './assets/missions/pigs.jpg',
+  './assets/missions/police.jpg',
+  './assets/missions/race.jpg',
+  './assets/missions/taxi.jpg',
+  './assets/missions/zoo.jpg',
+  './assets/thumbs/aatank.webp',
+  './assets/thumbs/amphib.webp',
+  './assets/thumbs/armoured.webp',
+  './assets/thumbs/battleship.webp',
+  './assets/thumbs/bomber.webp',
+  './assets/thumbs/fighter.webp',
+  './assets/thumbs/gunship.webp',
+  './assets/thumbs/heavytank.webp',
+  './assets/thumbs/jeep.webp',
+  './assets/thumbs/lighttank.webp',
+  './assets/thumbs/rockettank.webp',
+  './assets/thumbs/rockettruck.webp',
+  './assets/thumbs/stealthjet.webp',
+  './assets/thumbs/submarine.webp',
+  './assets/thumbs/swingwing.webp',
+  './assets/thumbs/tank.webp',
+  './assets/thumbs/twinjet.webp',
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
   './src/vehicle/Skies.js',
   './src/vehicle/Everyday.js',
@@ -94,7 +130,7 @@ const SHELL = [
   './assets/thumbs/woolies.webp',
   './assets/thumbs/xwing.webp',
   './assets/thumbs/yacht.webp',
-  './src/vehicle/Heroes.js',
+  './src/vehicle/Heroes.js', './src/vehicle/Horses.js',
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
@@ -108,7 +144,7 @@ const SHELL = [
   './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
@@ -124,7 +160,7 @@ const SHELL = [
   './src/world/Pads.js',
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
-  './src/world/Weather.js',
+  './src/world/Weather.js', './src/world/Mountains.js',
   './src/fx/Effects.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',
@@ -180,6 +216,14 @@ self.addEventListener('activate', (e) => {
 // Network first, cache as offline fallback: edits show on reload, offline still works.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Button pictures: saved copy first, so no button waits on the network. A new version refetches them.
+  if (/\/assets\/(thumbs|missions)\//.test(e.request.url)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }))));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then((res) => {
       if (res.ok) {
@@ -187,6 +231,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
       }
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }))
   );
 });
