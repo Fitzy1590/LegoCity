@@ -59,7 +59,7 @@ function makeSword(onTop) {
 
 const SWING_TIME = 0.35, REACH = 7;
 
-export function createHeroes(scene, walker) {
+export function createHeroes(scene, walker, burst) {
   const saved = JSON.parse(localStorage.getItem('legocity.hero') || '{}');
   let who = saved.who === 'driver' || HEROES[saved.who] || GIANTS[saved.who] ? saved.who : 'nova';
   let colour = SWORDS[saved.colour] ? saved.colour : 'cyan';
@@ -69,7 +69,7 @@ export function createHeroes(scene, walker) {
   view.visible = false;
   scene.add(view);
   let swinging = 0;
-  const giants = createGiants(walker), act = document.getElementById('swing');
+  const giants = createGiants(walker, burst), act = document.getElementById('swing');
 
   const sheet = document.getElementById('heroes');
   const mark = () => sheet.querySelectorAll('[data-hero], [data-sword]')
@@ -107,6 +107,7 @@ export function createHeroes(scene, walker) {
     // The second round button swings a sword, or does a giant's special move.
     document.body.classList.toggle('sword', !!(hero || giant));
     act.textContent = giant ? giant.special : 'SWING';
+    act.style.fontSize = act.textContent.length > 6 ? '12px' : '';   // long words stay inside the circle
     if (giant) giants.roar(giant);
   }
 

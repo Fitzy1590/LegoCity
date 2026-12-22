@@ -43,6 +43,32 @@ export const GIANTS = {
       [-1, 1].forEach((x) => [-8, -9.2].forEach((z) => box(k, 'white', x, 3, z, 0.4, 2.2, 0.4)));
     },
   },
+  crag: {
+    name: 'CRAG', special: 'QUAKE', scale: 3.2, walk: 18, run: 34, radius: 10, jump: 34, eye: 40, nose: 14, back: 90, up: 40, roar: [90, 40],
+    legs: [[-2.2, 0, 2.6, 4.4, 3, 'dark'], [2.2, 0, 2.6, 4.4, 3, 'dark']],
+    draw: (k) => {
+      box(k, 'grey', 0, 4.4, 0, 7, 4.6, 4.6); box(k, 'dark', 0, 9, -0.4, 5.4, 1.6, 3.6); box(k, 'grey', 0, 10.4, 0.4, 3.4, 3, 3); eyes(k, 0.8, 11.8, 2);
+      [-4.8, 4.8].forEach((x) => { box(k, 'grey', x, 5.4, 0, 2.2, 4.2, 2.4); box(k, 'glass', x, 3, 0.4, 2.8, 2.6, 2.8); box(k, 'purple', x, 2.2, 0.4, 1.2, 1, 1.2); });
+      [[-1.6, 2.6], [0.4, 3.6], [1.9, 2]].forEach(([x, h]) => box(k, 'glass', x, 10.4, -1.6, 1, h, 1));
+    },
+  },
+  wobble: {
+    name: 'WOBBLE', special: 'BOUNCE', scale: 3, walk: 20, run: 40, radius: 10, jump: 70, eye: 32, nose: 15, back: 84, up: 38, roar: [420, 160],
+    legs: [[-2, 0, 2.4, 1.6, 3.2, 'purple'], [2, 0, 2.4, 1.6, 3.2, 'purple']],
+    draw: (k) => {
+      box(k, 'pink', 0, 1.6, 0, 8.4, 3.2, 7); box(k, 'pink', 0, 4.8, 0, 6.8, 3, 5.8); box(k, 'pink', 0, 7.8, 0, 5, 2.6, 4.4);
+      box(k, 'purple', 0, 10.4, 0, 2, 1, 2); eyes(k, 1.4, 7.8, 2.4); box(k, 'black', 0, 5.4, 2.95, 3, 0.8, 0.2);
+      [-4.8, 4.8].forEach((x) => box(k, 'pink', x, 3.6, 0.6, 1.6, 2, 2));
+    },
+  },
+  frost: {
+    name: 'FROSTBEARD', special: 'BLIZZARD', scale: 3.2, walk: 18, run: 34, radius: 10, jump: 36, eye: 40, nose: 14, back: 90, up: 40, roar: [160, 60],
+    legs: [[-1.8, 0, 2.4, 4, 2.8, 'glass'], [1.8, 0, 2.4, 4, 2.8, 'glass']],
+    draw: (k) => {
+      box(k, 'white', 0, 4, 0, 6.4, 4.8, 4.2); box(k, 'white', 0, 8.8, 0, 4, 3.8, 3.6); box(k, 'glass', 0, 7.2, 2, 3.4, 2.6, 0.8); box(k, 'glass', 0, 5.8, 2.3, 1.8, 1.6, 0.6); eyes(k, 1, 10.8, 1.9);
+      [-1.4, 1.4].forEach((x) => { box(k, 'glass', x, 12.6, 0, 0.9, 2, 0.9); box(k, 'blue', x * 3, 3.4, 0.4, 1.8, 5.2, 2); box(k, 'white', x * 3, 1.8, 0.4, 2.2, 1.8, 2.4); box(k, 'glass', x * 2.6, 8.6, 0, 1.6, 1.2, 2.4); });
+    },
+  },
   neck: {
     name: 'LONG NECK', special: 'SWEEP', scale: 3, walk: 18, run: 34, radius: 10, jump: 34, eye: 48, nose: 30, back: 100, up: 48, roar: [260, 130],
     legs: four(2, 2.6, 2, 4.6, 'sand'),
@@ -58,8 +84,8 @@ export const GIANTS = {
 const PER_FRAME = 2;   // buildings broken per frame, so a big stomp never stalls the phone
 const REBUILD_HINT = 1.2;
 
-export function createGiants(walker) {
-  let queue = [], charge = 0, rest = 0;
+export function createGiants(walker, burst) {
+  let queue = [], charge = 0, rest = 0, blizzard = 0;
 
   const roar = (g) => GIANT_VOICES[g.name]?.roar(0.5);
   const stepSound = (g) => GIANT_VOICES[g.name]?.step(0.45, 0.94 + Math.random() * 0.12);
@@ -77,10 +103,14 @@ export function createGiants(walker) {
     if (rest > 0) return;
     rest = REBUILD_HINT;
     roar(g);
+    GIANT_VOICES[g.name]?.special(0.45);
     const s = walker.state;
     if (g.special === 'CHARGE') charge = 2;
     else if (g.special === 'TAIL') flatten(world, s.x, s.z, 32);
     else if (g.special === 'SWEEP') flatten(world, ...ahead(s, 30), 20);
+    else if (g.special === 'QUAKE') flatten(world, s.x, s.z, 45);
+    else if (g.special === 'BOUNCE') { s.airborne = true; s.vy = 110; }   // the landing is one huge stomp
+    else if (g.special === 'BLIZZARD') { blizzard = 1.5; flatten(world, ...ahead(s, 24), 30); }
     else flatten(world, ...ahead(s, 14), 28);
   }
 
@@ -92,10 +122,16 @@ export function createGiants(walker) {
       charge = Math.max(0, charge - dt);
       s.charge = charge;
       if (s.stepped) stepSound(g);
+      if (blizzard > 0) {   // snow blows out ahead, from the same 300 brick pool as the rubble
+        blizzard -= dt;
+        const [x, z] = ahead(s, 14);
+        burst.shatter(Array.from({ length: 3 }, () => ({ x: x + Math.random() * 16 - 8, y: 8 + Math.random() * 16, z: z + Math.random() * 16 - 8, w: 0.9, h: 0.9, d: 0.9, color: 0xf4f4f4 })),
+          Math.sin(s.heading) * 40, Math.cos(s.heading) * 40);
+      }
       if (s.landedAir) {   // a stomp: jump and come down hard
         flatten(world, s.x, s.z, g.radius + 18);
         effects.explode(s.x, s.y + 2, s.z, 40);
-        stepSound(g);
+        GIANT_VOICES[g.name]?.stomp(0.55);
       }
       if (s.speed) flatten(world, ...ahead(s, Math.sign(s.speed) * g.radius * 0.5), g.radius);
     }
@@ -107,5 +143,5 @@ export function createGiants(walker) {
     }
   }
 
-  return { update, special, roar, clear: () => { queue = []; charge = 0; } };
+  return { update, special, roar, clear: () => { queue = []; charge = 0; blizzard = 0; } };
 }
