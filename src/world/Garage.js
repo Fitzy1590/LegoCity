@@ -128,6 +128,9 @@ export function createGarage(environment) {
   const extras = createAccessories(scene);
 
   let spin = 0.6, boost = 0, shown = 'red', framed = '';
+  // Spun by hand: it follows the finger, carries a flick on, then drifts round again.
+  let held = false, flick = 0, rest = 0, moved = 0, radius = 150;   // radius: the turntable on screen, px
+  const hub = new THREE.Vector3(), rim = new THREE.Vector3();
   return {
     scene,
     camera,
@@ -144,11 +147,31 @@ export function createGarage(environment) {
       extras.set(who, sticker, pet);
     },
     spinFast() { boost = 8; },
-    turn(radians) { spin += radians; },
+    grab() { held = true; flick = boost = 0; moved = performance.now(); },
+    // dx: how far the finger moved, in px. A point on the rim of the turntable stays under it.
+    drag(dx) {
+      const now = performance.now(), dt = Math.max(0.008, (now - moved) / 1000), by = dx / radius;
+      spin += by;
+      flick += (by / dt - flick) * 0.5;
+      moved = now;
+    },
+    release() {
+      if (!held) return;
+      held = false;
+      if (performance.now() - moved > 120) flick = 0;   // it stopped before lifting
+      flick = Math.max(-14, Math.min(14, flick));
+      rest = 3;
+    },
+    stick(x) { flick = x * 3.5; rest = 3; boost = 0; },
     // cx, cy: where on screen (0..1) the middle of the free space above the buttons is.
     update(dt, aspect, cx = 0.5, cy = 0.5) {
       boost *= Math.exp(-1.5 * dt);
-      spin += dt * (0.5 + boost);
+      if (!held) {
+        spin += dt * (flick + boost);
+        flick *= Math.exp(-1.8 * dt);
+        if (Math.abs(flick) < 0.1) rest -= dt;
+        spin += dt * 0.5 * Math.max(0, Math.min(1, -rest));   // idle turning eases back in
+      }
       car.rotation.y = spin;
       extras.follow(car, shown);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
@@ -160,6 +183,10 @@ export function createGarage(environment) {
         camera.position.set(30, 50, 62);
         camera.lookAt(0, 4, 0);
         camera.setViewOffset(aspect, 1, (0.5 - cx) * aspect, 0.5 - cy, aspect, 1);
+        camera.updateMatrixWorld();
+        hub.set(0, 0.7, 0).project(camera);
+        rim.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(13).setY(0.7).project(camera);
+        radius = Math.max(60, Math.abs(rim.x - hub.x) * innerWidth / 2);
       }
     },
   };
