@@ -71,6 +71,11 @@ export const HORNS = {
   logger: () => { note([311, 370, 466], 0, 0.35, 'triangle', 0.1); note([311, 370, 466], 0.45, 0.9, 'triangle', 0.1); },
   flatbed: () => twice(523, 0.09, 'square'),
   plane: () => { note([233, 294], 0, 0.3, 'triangle', 0.13); note([311, 392], 0.35, 0.6, 'triangle', 0.13); },
+  batmobile: () => { note([87, 130], 0, 0.3, 'sawtooth', 0.14); note([73, 110], 0.34, 0.7, 'sawtooth', 0.14, 60); },
+  heli: () => twice([392, 494], 0.16, 'square'),
+  xwing: () => tune([880, 1175, 1760], 0.09, 'triangle', 0.14),
+  tie: () => { note(420, 0, 0.7, 'sawtooth', 0.07, 900); note(430, 0, 0.7, 'sawtooth', 0.07, 300); },
+  falcon: () => note([110, 165, 220], 0, 0.8, 'triangle', 0.14, 260),
   snowplough: () => tune([1568, 1319, 1568, 1319], 0.16, 'sine', 0.16),
 };
 
@@ -86,5 +91,6 @@ export const FX = {
   engine: (d) => { note(55, 0, d, 'sawtooth', 0.12, 140); hiss(0, d, 250, 0.2, 'lowpass'); },
   nitro: (d) => { note(200, 0, d, 'sawtooth', 0.05, 900); hiss(0, d, 3000, 0.12, 'highpass'); },
   beeper: (d) => { for (let t = 0; t < d; t += 0.5) note(1100, t, 0.25, 'square', 0.04); },
+  laser: (d) => { for (let t = 0; t < d; t += 0.18) note(1500, t, 0.14, 'sawtooth', 0.05, 200); },
   jingle: () => tune([523, 659, 784, 659, 880, 784, 659, 523, 587, 659, 523], 0.2, 'triangle', 0.13),
 };
