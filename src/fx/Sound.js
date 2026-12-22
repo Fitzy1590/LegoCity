@@ -137,12 +137,31 @@ export const HORNS = {
   miningtruck: honk('ship', [0.3, 0.45], ONE(1.6), 0.5),
   transporter: honk('blare', [0.9, 1.12], TWO(0.5, 0.1), 0.4),
   tractor: honk('signal', 0.85, TWO(0.2, 0.08)),
+  sailboat: honk('bell', 0.45, THREE(0.16), 0.55),
+  speedboat: honk('signal', [1.35, 1.7], TWO(0.16, 0.06), 0.35),
+  jetski: honk('beep', 2.1, THREE(0.07), 0.35),
+  yacht: honk('ship', [0.75, 1.12], TWO(0.5, 0.15), 0.4),
+  tug: honk('ship', 0.58, TWO(0.4, 0.12), 0.55),
+  fishing: honk('bell', 1.15, THREE(0.12), 0.55),
+  fireboat: honk('ship', [1.45, 1.82], THREE(0.25), 0.35),
+  pirate: honk('blare', [0.38, 0.57], ONE(1.4), 0.5),
+  cargoship: honk('ship', [0.27, 0.4], ONE(2.2), 0.5),
+  cruise: honk('ship', [0.37, 0.46, 0.55], TWO(1.1, 0.25), 0.4),
+  tank: honk('blare', [0.35, 0.44], TWO(0.5, 0.1), 0.5),
+  jeep: honk('beep', 1.55, TWO(0.12, 0.05), 0.4),
+  rockettruck: honk('signal', [0.42, 0.53], THREE(0.22), 0.4),
+  armoured: honk('blare', 0.95, TWO(0.18, 0.08), 0.5),
+  amphib: honk('ship', 1.15, TWO(0.2, 0.08), 0.4),
+  fighter: honk('signal', [1.75, 2.2], THREE(0.07), 0.3),
+  gunship: honk('signal', 1.9, ONE(0.6), 0.35),
+  battleship: honk('ship', [0.22, 0.33, 0.44], ONE(2.4), 0.45),
   digger: honk('beep', 0.55, TWO(0.3, 0.15)),
   fire: honk('ship', [1.25, 1.58], TWO(0.45, 0.06), 0.35),
   police: () => { note(500, 0, 0.35, 'square', 0.07, 1300); note(500, 0.37, 0.35, 'square', 0.07, 1300); },
   tipper: honk('beep', [0.55, 0.69], ONE(0.8), 0.35),
   mixer: honk('signal', 0.7, TWO(0.35)),
   tanker: honk('ship', [0.95, 1.19], ONE(1), 0.35),
+  tank: honk('blare', 0.5, TWO(0.3, 0.1), 0.6),
   tow: () => { toot('beep', 1, 0, 0.2); toot('beep', 0.75, 0.24, 0.4); },
   garbage: honk('signal', 0.5, TWO(0.25, 0.1)),
   dozer: honk('blare', 0.8, ONE(0.9), 0.6),
@@ -176,6 +195,9 @@ export const HORNS = {
   tie: () => { note(420, 0, 0.7, 'sawtooth', 0.07, 900); note(430, 0, 0.7, 'sawtooth', 0.07, 300); },
   falcon: () => note([110, 165, 220], 0, 0.8, 'triangle', 0.14, 260),
 };
+
+// Filled in by fx/Voices.js: the action button sound and gun shot of each vehicle.
+export const TRICKS = {}, SHOTS = {};
 
 export const horn = (type) => (HORNS[type] || HORNS.red)();
 

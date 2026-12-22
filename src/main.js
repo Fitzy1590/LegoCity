@@ -54,6 +54,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
+import './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -371,7 +372,7 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
-enemies = createEnemies(scene, { burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+enemies = createEnemies(scene, { world, burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
 // The menu switch for random enemies, remembered on the device. On unless turned off.
 const foeButton = document.getElementById('foes');
@@ -677,7 +678,8 @@ function loop(now) {
   }
   // Baddies only in free roam: never in a mode or a mission.
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
-  enemies.update(dt, s, foesOn && roaming, s.type === 'pirate' && !!shot);
+  const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
+  enemies.update(dt, s, foesOn && roaming && !byZoo, (s.type === 'pirate' || s.type === 'tank') && !!actions.reach(s));
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
