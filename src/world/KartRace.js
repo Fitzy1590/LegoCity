@@ -11,8 +11,11 @@ import { BOATS } from '../vehicle/Boats.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { note } from '../fx/Sound.js';
 import { engine, pop, boom } from '../fx/Engine.js';
+import { sizeOf } from '../vehicle/Scale.js';
 import { showEnd, closeEnd } from '../fx/EndScreen.js';
 
+// Racing sizes: nothing bigger than it was drawn, so six of them fit the road.
+const raceSize = (type) => Math.min(1, sizeOf(type));
 const AT = { x: -14000, z: 0 };
 const HALF = 19;            // half the road width
 const COOLDOWN = 6;
@@ -214,6 +217,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       const g = new THREE.Group(), kit = createKit();
       MODELS[type](kit, paint, g);
       kit.build(g);
+      g.scale.setScalar(raceSize(type));
       cache.set(key, g);
     }
     return cache.get(key).clone();
@@ -363,6 +367,8 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     document.body.classList.add('kart');
     document.body.classList.remove('boating');
     car.setType(type, paintOf(type));
+    car.state.size = car.group.userData.base = raceSize(type);
+    car.group.scale.setScalar(car.state.size);
     group.visible = true;
     // Two columns, three rows; the player starts at the back.
     const slot = (i) => ({ d: -12 - Math.floor(i / 2) * 18, side: i % 2 ? -8 : 8 });
