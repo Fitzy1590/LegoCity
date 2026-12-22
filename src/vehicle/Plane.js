@@ -9,7 +9,7 @@ const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
 const ROLL = 3;                   // seconds of rolling before that; big planes take longer
 const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
-const ceiling = (world) => (world.tallest || TALLEST) + HEADROOM;
+const ceiling = (world, s) => Math.max(world.tallest || TALLEST, (s && world.lift?.(s.x, s.z)) || 0) + HEADROOM;
 const CLIMB = 22, DIVE = 28;      // units per second
 const EDGE = 1090;                // used when the world does not say how big it is
 export const RUNWAY = { x: -500, z: 480, heading: Math.PI / 2 };   // fallback if the world has none
@@ -100,13 +100,13 @@ export function fly(s, dt, input, world) {
   let climb = 0;
   const held = boostHolds(s, boost, ground);
   if (input.back && flying) climb = -DIVE;
-  else if (!held && go && s.speed > spec.takeoff && s.y < ceiling(world)) {
+  else if (!held && go && s.speed > spec.takeoff && s.y < ceiling(world, s)) {
     // Nose up first, then the climb builds, smoothly.
     s.lift = flying ? Math.min(1, (s.lift ?? 1) + dt / 1.5) : 0.12;
     climb = spec.climb * s.lift;
   }
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
-  s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
+  s.y = Math.max(ground, Math.min(ceiling(world, s), s.y + climb * dt));
   if (landed) s.speed = Math.min(s.speed, spec.taxi);
   s.airborne = s.y > ground + 0.05;
 
@@ -133,7 +133,7 @@ export function flyHeli(s, dt, input, world) {
   }
   const ground = world.groundAt(s.x, s.z);
   const held = boostHolds(s, boost, ground);
-  const top = s.type === 'rescue' ? Math.min(45, ceiling(world)) : ceiling(world);   // rescue stays low
+  const top = s.type === 'rescue' ? Math.min(45, ceiling(world, s)) : ceiling(world, s);   // rescue stays low
   const climb = input.back ? -22 : !held && (input.go || boost) && s.y < top ? 18 : 0;
   s.y = Math.max(ground, Math.min(top, s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;

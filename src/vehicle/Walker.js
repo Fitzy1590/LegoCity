@@ -146,7 +146,7 @@ export function createWalker(scene) {
 
     const wet = world.isWater?.(state.x, state.z);
     const g = world.groundAt(state.x, state.z) || (wet ? SINK : 0);
-    if (state.airborne || g < state.y - 0.6) {
+    if (state.airborne || g < state.y - (world.hill?.(state.x, state.z) ? 4 : 0.6)) {
       state.airborne = true;
       state.vy -= GRAVITY * dt;
       state.y += state.vy * dt;

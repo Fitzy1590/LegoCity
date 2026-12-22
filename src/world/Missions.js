@@ -1,3 +1,4 @@
+import { picture } from '../ui/Pictures.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createColorMaterial } from '../gfx/LegoMaterials.js';
@@ -508,7 +509,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     left = limit = seconds;
     holding = id === 'race';
     goal.textContent = what;
-    document.getElementById('mission-pic').src = pictureOf(id);
+    picture(document.getElementById('mission-pic'), pictureOf(id));
     show();
     tick(0);
     card.hidden = false;
@@ -527,7 +528,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   function tile(name, src, pick, before = null) {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.append(Object.assign(new Image(), { src, alt: '' }), name);
+    b.append(picture(Object.assign(new Image(), { alt: '' }), src), name);
     b.setAttribute('aria-label', name);
     b.addEventListener('click', () => {
       sheet.hidden = true;

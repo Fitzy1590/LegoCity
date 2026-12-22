@@ -193,9 +193,17 @@ export function createVehicle(scene, type = 'red') {
     }
 
     state.prevX = state.x;
+    const fromX = state.x, fromZ = state.z;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
     collide(w.colliders);
+    // Mountains: slower uphill, and a cliff stops you.
+    const slope = w.hill?.(state.x, state.z);
+    if (slope && !state.airborne) {
+      const run = Math.hypot(state.x - fromX, state.z - fromZ), grade = run > 0.01 ? (slope.h - w.groundAt(fromX, fromZ)) / run : 0;
+      if (grade > 0.75) Object.assign(state, { x: fromX, z: fromZ, speed: -state.speed * 0.25 });
+      else if (grade > 0) state.speed *= 1 - grade * dt * 0.7;
+    }
 
     // Flaming ring: crossing its plane at road level gives a boost.
     const R0 = w.ring;
@@ -231,7 +239,7 @@ export function createVehicle(scene, type = 'red') {
         // The bouncy car lands with a couple of smaller bounces.
         if (state.bounces?.length) { state.vy = state.bounces.shift(); state.airborne = true; state.y += 0.2; }
       }
-    } else if (g < state.y - 0.01) {
+    } else if (g < state.y - (slope ? 4 : 0.01)) {   // on a hillside the wheels stay down going downhill
       state.airborne = true;
       state.vy = state.launchVy;
       state.airtime = 0;

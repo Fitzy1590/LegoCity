@@ -253,3 +253,15 @@ const moves = {
       ...[0.3, 0.45, 0.7, 0.85, 1.1, 1.35].map((at, i) => [at, note(1900 + (i * 5 % 4) * 320, 0.22, { drive: 0.6 })]))],
 };
 for (const [name, [stomp, special]] of Object.entries(moves)) Object.assign(GIANT_VOICES[name], { stomp, special });
+
+// The mountain volcano erupting; louder the closer you are.
+MOMENTS.erupt = sound([0, { len: 2.6, f: line(48, 30, 2.6), noise: 5, low: 0.03, am: 9, depth: 0.4, rise: 0.15, fall: 1.8, drive: 2.5 }],
+  [0.1, { len: 1.2, noise: 3, low: 0.2, fall: 1 }], ...[0.5, 0.9, 1.2, 1.7].map((at) => [at, { len: 0.12, f: line(400, 120, 0.12), noise: 2, low: 0.3, fall: 0.1 }]));
+addEventListener('volcano', (e) => MOMENTS.erupt(0.12 + 0.45 * e.detail.near));
+
+// Horses: a two note "come here" whistle, a neigh and one soft hoof fall.
+Object.assign(MOMENTS, {
+  whistle: sound([0, { len: 0.28, f: line(1100, 1900, 0.2), rise: 0.03, fall: 0.06, drive: 0.6 }], [0.36, { len: 0.45, f: arc(1350, 2250, 0.45), rise: 0.03, fall: 0.15, drive: 0.6 }]),
+  neigh: sound([0, { len: 1.2, f: wobble((t) => (t < 0.2 ? line(600, 1150, 0.2)(t) : line(1150, 360, 1)(t - 0.2)), 13, 0.11), saw: 0.7, noise: 0.5, low: 0.4, am: 13, depth: 0.35, rise: 0.05, fall: 0.4, drive: 2 }]),
+  hoof: sound([0, { len: 0.09, f: line(150, 70, 0.07), noise: 2, low: 0.14, rise: 0.003, fall: 0.07, drive: 2 }]),
+});

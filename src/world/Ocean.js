@@ -39,7 +39,7 @@ function sea() {
   const tex = createStudTexture(0x0f74c8, 256);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 4;
-  const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, side: THREE.DoubleSide });
   const uniforms = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector2(OCEAN.x, OCEAN.z) } };
   const sum = SWELL.map(([a, b, w, amp]) => `p = dot(at, vec2(${a}, ${b})) + uTime * ${w.toFixed(2)};
     h += sin(p) * ${amp}; slope += cos(p) * ${amp} * vec2(${a}, ${b});`).join('\n');

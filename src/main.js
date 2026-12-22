@@ -4,11 +4,14 @@ import { primeModels } from './vehicle/Models.js';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
+import { createMountains } from './world/Mountains.js';
+import { MOUNTAINS, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
+import { picture } from './ui/Pictures.js';
 import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
@@ -72,6 +75,7 @@ document.querySelector('[aria-label="Night"]').addEventListener('click', toggleN
 const input = createInput(document);
 createTilt(document.getElementById('tilt'), input.steer);
 const world = createWorld(scene);
+const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
@@ -257,13 +261,13 @@ const replay = createReplay(document.getElementById('replay'), car, camera, effe
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
-// Vehicle buttons show a small picture (made by tools/thumbs.js); the word stays if it is missing.
+// Vehicle buttons show a small picture (made by tools/thumbs.js). The name stays until it has arrived.
 garageUI.querySelectorAll('[data-car]').forEach((b) => {
-  const img = Object.assign(new Image(), { alt: '', loading: 'lazy', src: `./assets/thumbs/${b.dataset.car}.webp` });
-  img.onerror = () => { img.remove(); b.classList.remove('pic'); };
   if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent);
-  b.classList.add('pic');
-  b.replaceChildren(img);
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => { b.classList.add('pic'); b.replaceChildren(img); };
+  picture(img, `./assets/thumbs/${b.dataset.car}.webp`);
 });
 const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
@@ -346,20 +350,32 @@ garageUI.addEventListener('click', (e) => {
     if (picked === 'submarine') setDive(true);   // straight down under the sea
   }
 });
-// Drag across the workshop to turn the vehicle.
-let dragX = null;
-canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
-window.addEventListener('pointerup', () => { dragX = null; });
-window.addEventListener('pointermove', (e) => {
-  if (dragX === null || garageUI.hidden) return;
-  garage.turn((e.clientX - dragX) * 0.015);
+// Drag across the workshop to spin the vehicle. Only drags that start on the picture count.
+let spinner = null, dragX = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  if (garageUI.hidden || spinner !== null) return;
+  spinner = e.pointerId;
+  dragX = e.clientX;
+  canvas.setPointerCapture(e.pointerId);
+  garage.grab();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== spinner) return;
+  garage.drag(e.clientX - dragX);
   dragX = e.clientX;
 });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, (e) => {
+  if (e.pointerId !== spinner) return;
+  spinner = null;
+  garage.release();
+});
+addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controller's right stick
 
 // The menu's map: tap anywhere on it to be put on the nearest road there.
 const map = createMap(document.getElementById('map'), car, (x, z) => {
   setGarage(false);
-  jumpTo(world.roadPoint(x, z), '');
+  // No roads in the mountains: arrive at the foot of them, facing the peaks.
+  jumpTo(inMountains(x, z) ? { x: MOUNTAINS.x, z: MOUNTAINS.z + MOUNTAINS.r - 20, heading: Math.PI } : world.roadPoint(x, z), '');
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
 let nextStop = 0;
@@ -854,6 +870,7 @@ function loop(now) {
   effects.update(dt, camera);
   follow(target);
 
+  mountains.update(dt, s, camera);
   update();
   extras.frame();
   requestAnimationFrame(loop);
@@ -897,6 +914,7 @@ function stroll(dt, raw, now) {
   heroes.update(raw, camera, views.first && !horses.riding);
   effects.update(dt, camera);
   follow(walker.group.position);
+  mountains.update(dt, walker.state, camera);
 }
 
 if ('serviceWorker' in navigator) {
