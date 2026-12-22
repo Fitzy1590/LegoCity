@@ -11,6 +11,7 @@ import { startPolice } from './modes/PoliceChaseMode.js';
 import { startPizza } from './modes/PizzaMode.js';
 import { startDemolition } from './modes/DemolitionMode.js';
 import { startVolcano } from './modes/VolcanoMode.js';
+import { startCoast } from './modes/CoastGuardMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -30,6 +31,7 @@ const LIST = {
   boards: ['BOARDS', 'Smash the purple boards!', 150, 'SMASH BOARDS'],
   demolish: ['DEMOLITION', 'Swing the wrecking ball and knock the towers down!', 150, 'SMASH THE TOWERS'],
   volcano: ['VOLCANO', 'The volcano! Follow the arrow to the safe flag.', 75, 'GET TO SAFETY'],
+  coast: ['COAST GUARD', 'Fly to the swimmers and lift them up!', 180, 'SAVE THE SWIMMERS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -200,6 +202,8 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     gauge(null);
     lit(false);
     release();
+    cleanup?.(player);
+    cleanup = null;
     giveBack?.();
     giveBack = null;
   }
@@ -235,8 +239,8 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger' };
-  let giveBack = null;
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue' };
+  let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
     jumpTo(world.roadPoint(s.x, s.z), type || 'road');
@@ -244,7 +248,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
-    claim, jumpTo: (at) => jumpTo(at, ''),
+    claim, onStop: (fn) => { cleanup = fn; }, jumpTo: (at) => jumpTo(at, ''),
     target: (t) => { target = t; },
     goal: (text) => { goal.textContent = text; },
   };
@@ -256,6 +260,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     delivery: (s) => startPizza(ctx, s),
     demolish: (s) => startDemolition(ctx, s),
     volcano: (s) => startVolcano(ctx, s),
+    coast: (s) => startCoast(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);
@@ -525,7 +530,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'volcano', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'volcano', 'coast', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.

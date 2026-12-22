@@ -2,6 +2,7 @@
 // hold GO and it takes off by itself, steer with the arrows, hold the down arrow to land.
 // Nothing can go wrong: flying into a building just smashes it.
 
+import { inOcean } from '../world/Ocean.js';
 import { prop } from './Planes.js';
 
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
@@ -120,8 +121,10 @@ export function flyHeli(s, dt, input, world) {
   s.x += Math.sin(s.heading) * s.speed * dt;
   s.z += Math.cos(s.heading) * s.speed * dt;
   const edge = (world.edge || EDGE) - 20;
-  s.x = Math.max(-edge, Math.min(edge, s.x));
-  s.z = Math.max(-edge, Math.min(edge, s.z));
+  if (!inOcean(s.x, s.z)) {   // the open sea lies beyond the map's edge
+    s.x = Math.max(-edge, Math.min(edge, s.x));
+    s.z = Math.max(-edge, Math.min(edge, s.z));
+  }
   const ground = world.groundAt(s.x, s.z);
   const held = boostHolds(s, boost, ground);
   const top = s.type === 'rescue' ? Math.min(45, ceiling(world)) : ceiling(world);   // rescue stays low
