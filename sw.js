@@ -11,7 +11,7 @@ const SHELL = [
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js', './src/vehicle/Helper.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
-  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Extras.js',
+  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',
   './src/world/Jumps.js',
