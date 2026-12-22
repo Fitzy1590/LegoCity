@@ -155,6 +155,7 @@ export function createHeroes(scene, walker, burst) {
   return {
     dress, swing, update,
     get giant() { return GIANTS[who]; },
+    person() { if (GIANTS[who]) { who = 'driver'; save(); } },   // giants don't ride
     step: giants.update,
     roar: () => GIANTS[who] && giants.roar(GIANTS[who]),
     hide: () => { view.visible = false; giants.clear(); },
