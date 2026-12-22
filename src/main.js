@@ -24,6 +24,7 @@ import { createSky } from './world/Sky.js';
 import { createRailway } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
+import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
@@ -82,6 +83,7 @@ const weapons = createWeapons(scene, {
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
+const HANG_SCALE = 0.45;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
@@ -196,7 +198,14 @@ let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const dt = raw * slowMo.scale(now);
+  // Boost ramps hang in slow motion up in the air, back to full speed before the wheels touch down.
+  const c = car.state, jump = c.airborne && c.jump?.boost ? c.jump : null;
+  let hang = 1;
+  if (jump) {
+    const toGround = (c.vy + Math.sqrt(Math.max(0, c.vy * c.vy + 2 * jump.gravity * c.y))) / jump.gravity;   // seconds
+    hang = HANG_SCALE + (1 - HANG_SCALE) * Math.min(1, Math.max(0, (0.7 - toGround) / 0.5));
+  }
+  const dt = raw * (jump ? hang : slowMo.scale(now));
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -277,7 +286,12 @@ function loop(now) {
     replay.offer();
     burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
   };
-  traffic.update(dt, s, (...hit) => { wrecked(...hit); s.speed *= 0.8; });
+  traffic.update(dt, s, (...hit) => {
+    wrecked(...hit);
+    // Monster trucks ride up and over; everything else is slowed by the knock.
+    if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
+    else s.speed *= 0.8;
+  });
   // Water, bins, digger and dozer knock away traffic and anything low in front or behind.
   const reach = actions.reach(s);
   if (reach) {

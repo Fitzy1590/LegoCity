@@ -39,6 +39,23 @@ ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: {
 ['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
 ACTIONS.motorbike = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.5 };
 
+// The monster truck series: each one does its own party trick.
+const puff = (from, v, colors, shape, rate, size, gravity) => ({ from, v, colors, shape, rate, size, gravity });
+Object.assign(ACTIONS, {
+  eltoro: { label: 'SNORT', sound: 'engine', time: 2.5, boost: true, shake: 0.05, spray: puff([0, 0.6, 1.1], [20, 4, 18], [0xffffff, 0xd9d9d9], 'ball', 40, 2, -8) },
+  gravedigger: { label: 'SPOOK', sound: 'engine', time: 2.5, shake: 0.03, spray: puff([0, 1, 0], [10, 20, 0], [0x7dff4a, 0x8a3fc0, 0xd8ffc8], 'ball', 40, 2.4, -6) },
+  dalmatian: { label: 'WOOF', sound: 'jingle', time: 2.5, hop: 30, spray: puff([0, 1.2, 0], [0, 28, 0], [0xf4f4f4, 0xe4cd9e], 'log', 22, 1.8, 55) },
+  megalodon: { label: 'CHOMP', sound: 'water', time: 2.5, tilt: -0.3, shake: 0.06, spray: puff([0, 0.4, 1.3], [0, 14, 30], [0x2f9be8, 0x7fd0ff, 0xffffff], 'ball', 50, 1.6, 55) },
+  dragon: { label: 'FIRE', sound: 'nitro', time: 2.5, spray: puff([0, 0.7, 1.3], [0, 4, 55], [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a], 'cube', 90, 1.8, -10) },
+});
+
+Object.assign(ACTIONS, {
+  dino: { label: 'ROAR', sound: 'engine', time: 2.5, hop: 22, shake: 0.07, spray: puff([0, 0.6, 1.4], [6, 8, 34], [0xb6ff5a, 0x35a352, 0xffffff], 'ball', 50, 2, 0) },
+  unicorn: { label: 'RAINBOW', sound: 'jingle', time: 3, boost: true, spray: puff([0, 0.8, -1.1], [6, 10, -18], [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], 'ball', 80, 1.8, 6) },
+  sheriff: { label: 'SIREN', sound: 'siren', time: 6, lights: [0xff2030, 0x2060ff] },
+  firemonster: { label: 'WATER', sound: 'water', time: 2.5, spray: puff([0, 1.1, 0.4], [0, 22, 48], [0x2f9be8, 0x7fd0ff, 0xd8f0ff], 'ball', 110, 1.3, 55) },
+});
+
 const MAX = 320;
 
 export function createActions(scene) {

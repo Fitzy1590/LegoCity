@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { FLIERS } from './Plane.js';
+import { MONSTERS } from './MonsterJam.js';
 import { SPRINGS } from '../world/Party.js';
 
 // Kinematic brick car: speed and heading on the ground, gravity for jumps.
@@ -242,6 +243,15 @@ export function createVehicle(scene, type = 'red') {
     group.position.set(state.x, state.y, state.z);
     group.quaternion.identity();
     group.rotation.y = state.heading;
+    if (MONSTERS.includes(state.type)) {
+      // Soft springs: it rocks as it goes and bounces after a landing.
+      state.spring = state.landedAir ? 1 : Math.max(0, (state.spring || 0) - dt * 1.2);
+      state.rock = (state.rock || 0) + dt * (4 + Math.abs(state.speed) * 0.2);
+      const moving = Math.min(1, Math.abs(state.speed) / 15);
+      group.position.y += Math.abs(Math.sin(state.rock * 2.4)) * (0.5 * moving + 2 * state.spring);
+      group.rotation.order = 'YXZ';
+      group.rotation.z = Math.sin(state.rock) * 0.04 * moving;
+    }
     if (state.type === 'motorbike') {   // lean into the bends
       const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
       state.lean = (state.lean || 0) + (want - (state.lean || 0)) * Math.min(1, dt * 6);
