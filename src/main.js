@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { primeModels } from './vehicle/Models.js';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
@@ -67,7 +68,7 @@ const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
-const CHASE_BACK = 62, CHASE_UP = 58, LOOK_AHEAD = 14;
+const CHASE_BACK = 62, CHASE_UP = 50, LOOK_AHEAD = 14;
 const target = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const lookAt = new THREE.Vector3();
@@ -321,6 +322,7 @@ function loop(now) {
       ocean.group.visible = true;   // so going to sea doesn't stall either
       warm();
       ocean.group.visible = false;
+      primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.

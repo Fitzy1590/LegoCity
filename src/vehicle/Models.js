@@ -124,9 +124,42 @@ const LDRAW = {
   logger: ['logger', 0, [4]], flatbed: ['flatbed', 0, [5]],
 };
 
+// Empties a vehicle group and frees what was made just for it, or memory grows with every switch.
+// Set model shapes and kit shapes are shared and kept.
+function release(group) {
+  group.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
+    else if (o.geometry?.type === 'PlaneGeometry') {
+      o.geometry.dispose();
+      o.material.map?.dispose();
+      o.material.dispose();
+    }
+  });
+  group.clear();
+}
+
+// Loads every set model ahead of time and draws each once, too small to see, one at a time, so
+// picking that vehicle later does not have to prepare it.
+export async function primeModels(scene) {
+  if ((navigator.deviceMemory || 4) < 4) return;
+  const frame = () => new Promise(requestAnimationFrame);
+  for (const [set, yaw] of new Map(Object.values(LDRAW).map((r) => [r[0], r])).values()) {
+    try {
+      const mesh = await loadModel(set, 10, 16, yaw);
+      mesh.scale.setScalar(1e-4);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      await frame();
+      await frame();
+      scene.remove(mesh);
+    } catch (e) { console.warn(e); }   // offline and uncached: it loads when picked
+    for (let i = 0; i < 20; i++) await frame();
+  }
+}
+
 // Builds the named model into group. color (a palette key) repaints the bodywork.
 export function buildModel(group, type, color) {
-  group.clear();
+  release(group);
   const kit = createKit();
   (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
   kit.build(group);
@@ -138,7 +171,7 @@ export function buildModel(group, type, color) {
   const paint = rgb === undefined ? undefined : Object.fromEntries(body.map((i) => [i, rgb]));
   loadModel(set, 10, 16, yaw, paint).then((mesh) => {
     if (group.userData.token !== token) return;   // another vehicle was picked meanwhile
-    group.clear();
+    release(group);
     group.add(mesh);
   }).catch((e) => console.warn(e));               // offline and uncached: keep the simple model
 }
