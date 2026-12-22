@@ -18,6 +18,7 @@ import { createPickups } from './world/Pickups.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { steerHelp } from './vehicle/Helper.js';
+import { createExtras, speak, award } from './fx/Extras.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -137,12 +138,16 @@ function jumpTo(at, name) {
   say(name);
 }
 function say(text) {
+  speak(text.toLowerCase());
+  if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
+  if (/GOLD/.test(text)) award('gold');
   stuntName.textContent = text;
   stuntName.hidden = false;
   clearTimeout(stuntName.timer);
   stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
 }
 const pickups = createPickups(scene, world.lanes, say);
+const extras = createExtras(canvas, say);
 
 let last = performance.now();
 function loop(now) {
@@ -187,6 +192,8 @@ function loop(now) {
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
+    speak('Wow! Great jump!');
+    award('jump');
   }
   // Arena: the wheels throw up clumps of dirt.
   const A = world.arena;
@@ -256,6 +263,7 @@ function loop(now) {
   follow(target);
 
   update();
+  extras.frame();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

@@ -9,7 +9,7 @@ const SHELL = [
   './src/world/Traffic.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js', './src/vehicle/Helper.js',
   './src/vehicle/Plane.js',
-  './src/fx/Actions.js', './src/fx/Sound.js',
+  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',
   './src/world/Jumps.js',

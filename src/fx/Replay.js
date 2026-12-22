@@ -2,7 +2,7 @@
 // from the side. The button shows for a while after a crash or a big jump.
 const KEEP = 4;        // seconds recorded
 const SPEED = 0.4;     // playback speed
-const OFFER = 6000;    // ms the button stays up
+const OFFER = 8000;    // ms the button stays up
 
 export function createReplay(button, car, camera, effects) {
   let frames = [], clock = 0, playing = null, timer = 0;
@@ -45,7 +45,7 @@ export function createReplay(button, car, camera, effects) {
     car.group.position.lerpVectors(a.p, b.p, k);
     car.group.quaternion.slerpQuaternions(a.q, b.q, k);
     const p = car.group.position, turn = (playing.t - frames[0].t) * 0.35;
-    camera.position.set(playing.side.x + Math.cos(turn) * 42, p.y + 22, playing.side.z + Math.sin(turn) * 42);
+    camera.position.set(playing.side.x + Math.cos(turn) * 28, p.y + 50, playing.side.z + Math.sin(turn) * 28);   // high enough to clear roofs
     camera.lookAt(p.x, p.y + 4, p.z);
     effects.update(dt * SPEED, camera);
     return true;
