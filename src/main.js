@@ -7,6 +7,7 @@ import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { MOUNTAINS, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
+import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
@@ -90,6 +91,7 @@ const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
+const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
@@ -933,13 +935,14 @@ function loop(now) {
   }
   party.update(dt);
   skyPlanes.update(dt, s);
-  const wrecked = (x, y, z, pieces) => {
-    blast = [x, y, z, Math.max(30, Math.abs(s.speed))];
-    effects.explode(...blast);
+  const wrecked = (x, y, z, pieces, size, heading, speed = Math.abs(s.speed)) => {
+    const vx = Math.sin(s.heading) * s.speed, vz = Math.cos(s.heading) * s.speed;
+    const smashed = crash.smash(x, y, z, pieces, size, heading, speed, vx, vz);
+    buzz(smashed ? 80 : 30);
+    if (!smashed) return;   // a tap: sparks only
+    blast = smashed;
     actions.tyres(x, y, z);
-    buzz(80);
     replay.offer();
-    burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
   };
   traffic.update(dt, s, (...hit) => {
     wrecked(...hit);
@@ -950,7 +953,8 @@ function loop(now) {
   // Water, bins, digger and dozer knock away traffic and anything low in front or behind.
   const reach = actions.reach(s);
   if (reach) {
-    traffic.strike(reach.x, reach.z, reach.r, wrecked);
+    // Vehicle tricks (water, bins, blades) always look like a proper hit, even standing still.
+    traffic.strike(reach.x, reach.z, reach.r, (x, y, z, pieces, size, heading) => wrecked(x, y, z, pieces, size, heading, Math.max(30, Math.abs(s.speed))));
     for (let i = world.colliders.length - 1; i >= 0; i--) {
       const c = world.colliders[i];
       if (c.wall || c.top > 12 || Math.hypot((c.minX + c.maxX) / 2 - reach.x, (c.minZ + c.maxZ) / 2 - reach.z) > reach.r) continue;
@@ -978,6 +982,7 @@ function loop(now) {
     camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4))));   // the plane is fast: stay with it
     camera.lookAt(lookAt);
   }
+  crash.update(dt, camera);
   effects.update(dt, camera);
   follow(target);
 
@@ -1053,6 +1058,7 @@ function stroll(dt, raw, now) {
   else views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first && !horses.riding);
+  crash.update(dt, camera);
   effects.update(dt, camera);
   follow(walker.group.position);
   mountains.update(dt, walker.state, camera);
