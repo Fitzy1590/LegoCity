@@ -12,7 +12,7 @@ export const ENGINES = {
   amphib: ['float', 0.55, 1], fighter: ['rocket', 2, 3.2], gunship: ['rotor', 1.25, 1.5, 1.2], battleship: ['deep', 0.45, 0.75, 1.3],
   red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
   tractor: ['chug', 0.7, 1.15, 1.3],
-  sailboat: ['float', 0.35, 0.6, 0.6], speedboat: ['v8', 1.5, 2.8], jetski: ['moto', 1.15, 2.4], yacht: ['growl', 0.8, 1.4],
+  sailboat: ['float', 0.35, 0.6, 0.6], submarine: ['growl', 0.6, 1.1], speedboat: ['v8', 1.5, 2.8], jetski: ['moto', 1.15, 2.4], yacht: ['growl', 0.8, 1.4],
   tug: ['chug', 1.1, 1.6, 1.2], fishing: ['chug', 0.85, 1.3], fireboat: ['diesel', 1.05, 1.8, 1.2], pirate: ['float', 0.5, 0.8],
   cargoship: ['deep', 0.45, 0.7, 1.3], cruise: ['deep', 0.65, 0.95, 1.2],
   tank: ['deep', 0.62, 1.05, 1.4], jeep: ['sedan', 1.2, 2.3], rockettruck: ['diesel', 0.6, 1.2, 1.3], armoured: ['growl', 0.62, 1.15, 1.3],
