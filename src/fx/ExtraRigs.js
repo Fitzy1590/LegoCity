@@ -289,6 +289,61 @@ export const EXTRA_RIGS = {
       ring.rotation.set(u * 2, u * 4, 0);
     };
   },
+  balloon(root) {   // the burner roars under the envelope
+    const flame = pivot(root, 0, 7.8, 0);
+    cyl(flame, ORANGE, [2.4, 4, 2.4], [0, 2, 0]);
+    cyl(flame, YELLOW, [1.4, 5.4, 1.4], [0, 2.7, 0]);
+    return (t, k) => flame.scale.set(1, Math.max(0.01, k * (1 + Math.sin(t * 25) * 0.35)), 1);
+  },
+  airship(root) {   // a long rainbow banner unrolls behind
+    const colours = [RED, ORANGE, YELLOW, LIME, BLUE, PURPLE];
+    const strips = colours.map((c, i) => box(root, c, [0.3, 1.1, 1], [0, 3 + i * 1.1, -22]));
+    return (t, k) => strips.forEach((s) => {
+      s.scale.z = Math.max(0.01, k * 24);
+      s.position.z = -20 - k * 12;
+      s.position.x = Math.sin(t * 6) * 0.9;
+    });
+  },
+  saucer(root) {   // a tractor beam and spinning lights
+    const beam = [9, 7, 5].map((w, i) => {
+      const m = cyl(root, 0x9fffd0, [w, 0.4, w], [0, 1.8 - i * 0.8, 0]);
+      return m;
+    });
+    const spinner = pivot(root, 0, 5, 0);
+    for (let i = 0; i < 6; i++) ball(spinner, i % 2 ? 0x35ff5a : YELLOW, 2, [Math.cos(i * 1.047) * 12, 0, Math.sin(i * 1.047) * 12]);
+    return (t, k) => {
+      spinner.rotation.y = t * 7;
+      spinner.scale.setScalar(Math.max(0.01, k));
+      beam.forEach((m, i) => {
+        const u = (t * 1.5 + i / 3) % 1;
+        m.position.y = 2 - u * 16;
+        m.scale.x = m.scale.z = (4 + u * 16) * Math.max(0.01, k);
+        m.visible = k > 0.1;
+      });
+    };
+  },
+  moonbuggy(root) {   // the dish opens out and turns while it floats
+    const dish = pivot(root, 2.4, 11, 4.8);
+    cyl(dish, GREY, [8, 0.4, 8], [0, 0, 0]);
+    ball(dish, RED, 1.4, [0, 1.6, 0]);
+    return (t, k) => {
+      dish.scale.setScalar(Math.max(0.01, k));
+      dish.rotation.set(0.5 * k, t * 3, 0);
+    };
+  },
+  robot(root) {   // both arms swing up and down, fists clenched
+    const arms = sides.map((s) => {
+      const p = pivot(root, s * 5.2, 12.4, 0);
+      box(p, GREY, [1.8, 6, 1.8], [0, -3, 0]);
+      box(p, RED, [2.8, 2.6, 2.8], [0, -6.8, 0]);
+      return p;
+    });
+    const spark = ball(root, YELLOW, 2, [0, 21, 0]);
+    return (t, k) => {
+      arms.forEach((p, i) => { p.rotation.x = -(1.4 + Math.sin(t * 9 + i * Math.PI) * 1.2) * k; });
+      spark.visible = k > 0.1 && Math.sin(t * 20) > 0;
+    };
+  },
   heli(root, { W, L }) {   // the side doors slide back and a crate is lowered
     const doors = sides.map((s) => box(root, WHITE, [0.4, 5, 4], [s * W * 0.2, 5, 0]));
     const crate = pivot(root, 0, 3, 0);
