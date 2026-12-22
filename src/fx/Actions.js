@@ -108,6 +108,8 @@ Object.assign(ACTIONS, {
 Object.assign(ACTIONS, MACHINE_ACTIONS);
 Object.assign(RIGS, MACHINE_RIGS);
 
+ACTIONS.tank = { label: 'CANNON', reach: { at: 26, r: 12 }, sound: 'gravel', time: 0.7, tilt: -0.07, spray: puff([0, 0.7, 1.7], [8, 4, 60], [0xfff3b0, 0xfe8a18, 0x9aa0a6], 'ball', 60, 1.6, 0) };
+
 const MAX = 320;
 
 export function createActions(scene, traffic) {

@@ -153,6 +153,7 @@ export const HORNS = {
   tipper: honk('beep', [0.55, 0.69], ONE(0.8), 0.35),
   mixer: honk('signal', 0.7, TWO(0.35)),
   tanker: honk('ship', [0.95, 1.19], ONE(1), 0.35),
+  tank: honk('blare', 0.5, TWO(0.3, 0.1), 0.6),
   tow: () => { toot('beep', 1, 0, 0.2); toot('beep', 0.75, 0.24, 0.4); },
   garbage: honk('signal', 0.5, TWO(0.25, 0.1)),
   dozer: honk('blare', 0.8, ONE(0.9), 0.6),
