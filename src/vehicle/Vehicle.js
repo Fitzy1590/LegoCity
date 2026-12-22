@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { FLIERS } from './Plane.js';
 import { BOATS, sailBoat } from './Boats.js';
+import { sizeOf } from './Scale.js';
 import { MONSTERS } from './MonsterJam.js';
 import { SPRINGS } from '../world/Party.js';
 
@@ -27,7 +28,10 @@ export function createVehicle(scene, type = 'red') {
   scene.add(group);
   function setType(t, color) {
     state.type = t;
+    state.size = sizeOf(t);
     buildModel(group, t, color);
+    group.userData.base = state.size;
+    group.scale.setScalar(state.size);
   }
 
   // Per-frame events: crashed = impact speed (0 if none), landedAir = airtime in s (0 if none),
@@ -54,6 +58,7 @@ export function createVehicle(scene, type = 'red') {
 
   function collide(colliders) {
     state.crashed = 0;
+    const radius = RADIUS * Math.max(0.7, Math.min(2, state.size || 1));   // bigger vehicles, bigger hit box
     for (let i = colliders.length - 1; i >= 0; i--) {
       const c = colliders[i];
       if (state.y >= c.top) continue;
@@ -61,7 +66,7 @@ export function createVehicle(scene, type = 'red') {
       const nz = Math.max(c.minZ, Math.min(state.z, c.maxZ));
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
-      if (d2 >= RADIUS * RADIUS) continue;
+      if (d2 >= radius * radius) continue;
       if (!c.wall && (state.cloak || state.y > c.top)) continue;   // cloaked: slip through   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
@@ -73,14 +78,14 @@ export function createVehicle(scene, type = 'red') {
       }
       if (d2 > 1e-6) {
         const d = Math.sqrt(d2);
-        const push = RADIUS - d;
+        const push = radius - d;
         state.x += (dx / d) * push;
         state.z += (dz / d) * push;
       } else {
         // Centre inside the box: push out along the shortest axis.
         const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
-        const ox = (c.maxX - c.minX) / 2 + RADIUS - Math.abs(state.x - cx);
-        const oz = (c.maxZ - c.minZ) / 2 + RADIUS - Math.abs(state.z - cz);
+        const ox = (c.maxX - c.minX) / 2 + radius - Math.abs(state.x - cx);
+        const oz = (c.maxZ - c.minZ) / 2 + radius - Math.abs(state.z - cz);
         if (ox < oz) state.x += (state.x >= cx ? 1 : -1) * ox;
         else state.z += (state.z >= cz ? 1 : -1) * oz;
       }
@@ -137,6 +142,7 @@ export function createVehicle(scene, type = 'red') {
     world = w;
     state.loopEntered = false;
     state.sprung = -1;
+    group.children.forEach((o) => { if (o.userData.gear) o.visible = !(state.airborne && state.y - (w.groundAt?.(state.x, state.z) ?? 0) > 7); });
     group.children.forEach((o) => { if (o.userData.spin) o.rotation[o.userData.spin] += dt * 22; });
     if (FLIERS[state.type] && !state.loop) return updateFlier(dt, input, w);
     if (BOATS[state.type]) return updateAfloat(dt, input);

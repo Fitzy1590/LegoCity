@@ -1,3 +1,5 @@
+import { Group } from 'three';
+import { createKit } from '../gfx/Kit.js';
 import { prop } from './Planes.js';
 
 // Four more aircraft, told apart by shape, in our own paint: no airline or maker markings.
@@ -34,45 +36,50 @@ function flying(kit, color, stripe, { span, chord, y, z = 0, sweep = 0.34, engin
   for (let i = 0; i < 4; i++) kit.box(stripe, 0, y + 1 + i * fin, tailAt - i * 1.1, 0.9, fin, 6 - i * 0.8);
 }
 
-function gear(kit, points, r) {
+// Wheels in their own group, so they can fold away in flight.
+export function gear(group, points, r) {
+  const own = createKit(), g = new Group();
+  g.userData.gear = true;
   points.forEach(([x, z, top]) => {
-    kit.box('grey', x, r, z, 0.7, top - r, 0.7);
-    kit.wheel(x, r, z, r, r);
+    own.box('grey', x, r, z, 0.7, top - r, 0.7);
+    own.wheel(x, r, z, r, r);
   });
+  own.build(g);
+  group.add(g);
 }
 
-export function b737(kit, color = 'white') {
-  body(kit, color, 'green', 5, 5, 3.4, -10, 10, [2.4]);
-  flying(kit, color, 'green', { span: 30, chord: 5, y: 4.4, engines: [6], pod: 1.5, tailAt: -12, fin: 2 });
-  gear(kit, [[-3, -1, 3.6], [3, -1, 3.6], [0, 9, 3.6]], 1.4);
+export function b737(kit, color = 'white', group) {
+  body(kit, color, 'green', 5, 5, 3.4, -14, 14, [2.4]);
+  flying(kit, color, 'green', { span: 30, chord: 5, y: 4.4, engines: [6], pod: 1.5, tailAt: -16, fin: 2 });
+  gear(group, [[-3, -1, 3.6], [3, -1, 3.6], [0, 12, 3.6]], 1.4);
 }
 
-export function b747(kit, color = 'white') {
-  body(kit, color, 'purple', 7, 6.4, 3.8, -15, 15, [3]);
+export function b747(kit, color = 'white', group) {
+  body(kit, color, 'purple', 7, 6.4, 3.8, -23, 23, [3]);
   // The hump: an upper deck behind the cockpit.
-  kit.brick(color, 0, 10.2, 9.5, 5.4, 2.6, 11);
-  kit.box(color, 0, 10.2, 3, 4, 1.4, 2);
-  kit.box('glass', 0, 11, 15.2, 4.6, 1.3, 0.6);
-  [-2.75, 2.75].forEach((x) => { for (let z = 6; z <= 13; z += 2.3) kit.box('glass', x, 11, z, 0.2, 1, 1.1); });
-  flying(kit, color, 'purple', { span: 48, chord: 7, y: 5, z: 2, sweep: 0.45, engines: [9, 17], pod: 1.6, tailAt: -17, fin: 2.8 });
-  gear(kit, [[-3.6, -2, 4], [3.6, -2, 4], [0, 13, 4]], 1.7);
+  kit.brick(color, 0, 10.2, 15, 5.4, 2.6, 16);
+  kit.box(color, 0, 10.2, 6, 4, 1.4, 2);
+  kit.box('glass', 0, 11, 23.2, 4.6, 1.3, 0.6);
+  [-2.75, 2.75].forEach((x) => { for (let z = 9; z <= 21; z += 2.3) kit.box('glass', x, 11, z, 0.2, 1, 1.1); });
+  flying(kit, color, 'purple', { span: 54, chord: 8, y: 5, z: 4, sweep: 0.55, engines: [10, 18], pod: 1.6, tailAt: -26, fin: 3 });
+  gear(group, [[-3.6, -2, 4], [3.6, -2, 4], [-3.6, 2, 4], [3.6, 2, 4], [0, 20, 4]], 1.7);
 }
 
-export function a380(kit, color = 'white') {
-  body(kit, color, 'orange', 8.4, 10, 3.8, -15, 15, [2.8, 6.8]);
-  flying(kit, color, 'orange', { span: 56, chord: 9, y: 6, z: 3, sweep: 0.4, engines: [11, 20], pod: 2.2, tailAt: -17, fin: 3.2 });
-  gear(kit, [[-4.4, -3, 4], [4.4, -3, 4], [-4.4, 1, 4], [4.4, 1, 4], [0, 13, 4]], 1.7);
+export function a380(kit, color = 'white', group) {
+  body(kit, color, 'orange', 8.4, 10, 3.8, -23, 23, [2.8, 6.8]);
+  flying(kit, color, 'orange', { span: 62, chord: 10, y: 6, z: 6, sweep: 0.5, engines: [12, 22], pod: 2.2, tailAt: -26, fin: 3.6 });
+  gear(group, [[-4.4, -3, 4], [4.4, -3, 4], [-4.4, 1, 4], [4.4, 1, 4], [0, 20, 4]], 1.7);
 }
 
 export function orion(kit, color = 'grey', group) {
   body(kit, color, 'blue', 4.6, 4.6, 3.4, -9, 9, [2.4]);
-  flying(kit, color, 'blue', { span: 40, chord: 5, y: 5, sweep: 0.06, engines: [], pod: 1, tailAt: -11, fin: 2 });
-  [-12, -6, 6, 12].forEach((x) => {
-    kit.cyl('dark', x, 4.7, 2.4, 1.2, 4.6, 'z');
-    prop(group, x, 4.7, 5.2, 2.9);
+  flying(kit, color, 'blue', { span: 34, chord: 5, y: 5, sweep: 0.06, engines: [], pod: 1, tailAt: -11, fin: 2 });
+  [-11, -6, 6, 11].forEach((x) => {
+    kit.cyl(color, x, 4.7, 2.4, 1.1, 4.6, 'z');
+    prop(group, x, 4.7, 5.2, 2.5);
   });
-  // The long sting out of the tail.
-  kit.cyl('dark', 0, 5.6, -19, 0.45, 9, 'z');
-  kit.cyl('yellow', 0, 5.6, -23.8, 0.6, 0.8, 'z');
-  gear(kit, [[-6, -1, 4.6], [6, -1, 4.6], [0, 8, 3.6]], 1.3);
+  // The short, slim tail boom, tapering in the body colour.
+  kit.box(color, 0, 5.3, -16, 1, 1, 3);
+  kit.box(color, 0, 5.5, -18.2, 0.6, 0.6, 1.6);
+  gear(group, [[-6, -1, 4.6], [6, -1, 4.6], [0, 8, 3.6]], 1.3);
 }

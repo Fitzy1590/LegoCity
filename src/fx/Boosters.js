@@ -42,6 +42,7 @@ export function createBoosters(scene) {
     if (!nozzles) return;
     root.position.copy(car.group.position);
     root.quaternion.copy(car.group.quaternion);
+    root.scale.copy(car.group.scale);
     flames.forEach((g, i) => {
       g.visible = i < nozzles.length;
       if (!g.visible) return;
