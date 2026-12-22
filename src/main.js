@@ -33,12 +33,13 @@ import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createMissions } from './world/Missions.js';
+import { createTargets } from './world/Targets.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, toggleNight, showScene, environment } = createScene(canvas);
+const { scene, camera, follow, update, warm, toggleNight, showScene, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -194,7 +195,10 @@ world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chu
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
 const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
+const targets = createTargets(scene, world, burst);
+const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
+let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -211,6 +215,9 @@ function loop(now) {
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
+    // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
+    world.city.update(car.state.x, car.state.z);
+    if (++waited === 150) warm();
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
@@ -235,7 +242,7 @@ function loop(now) {
   }
   const s = car.update(dt, input.state, world);
   let blast;
-  engine(s, input.state);
+  engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
   weapons.update(dt, car, input.state);
@@ -256,11 +263,14 @@ function loop(now) {
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
+  targets.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
     effects.explode(...blast);
+    actions.tyres(blast[0], blast[1], blast[2]);
+    buzz([60, 40, 90]);
     replay.offer();
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (!s.airborne && now - landed > 1500) slowMo.start(BULLET_MS, 8000);
@@ -282,15 +292,31 @@ function loop(now) {
   }
   party.update(dt);
   skyPlanes.update(dt, s);
-  traffic.update(dt, s, (x, y, z, pieces) => {
+  const wrecked = (x, y, z, pieces) => {
     blast = [x, y, z, Math.max(30, Math.abs(s.speed))];
     effects.explode(...blast);
+    actions.tyres(x, y, z);
+    buzz(80);
     replay.offer();
     burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
+  };
+  traffic.update(dt, s, (...hit) => {
+    wrecked(...hit);
     // Monster trucks ride up and over; everything else is slowed by the knock.
     if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
     else s.speed *= 0.8;
   });
+  // Water, bins, digger and dozer knock away traffic and anything low in front or behind.
+  const reach = actions.reach(s);
+  if (reach) {
+    traffic.strike(reach.x, reach.z, reach.r, wrecked);
+    for (let i = world.colliders.length - 1; i >= 0; i--) {
+      const c = world.colliders[i];
+      if (c.wall || c.top > 12 || Math.hypot((c.minX + c.maxX) / 2 - reach.x, (c.minZ + c.maxZ) / 2 - reach.z) > reach.r) continue;
+      world.smash(c, s);
+      world.colliders.splice(i, 1);
+    }
+  }
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }
