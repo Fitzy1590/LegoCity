@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PALETTE } from '../gfx/LegoMaterials.js';
+import { groundNoise } from '../gfx/Textures.js';
 import { hash, MOUNTAINS } from './Layout.js';
 
 // Snowy peaks, rocky foothills and a volcano at the far edge of the map. The ground is one mesh on
@@ -59,19 +60,26 @@ export function createMountains(scene) {
   scene.add(group);
   const add = (mesh) => { mesh.userData.debris = true; mesh.receiveShadow = false; group.add(mesh); return mesh; };
   let built = false, lava, streamMap, sparks, smoke, tracks, clock = 0, burst = 0, laid = 0;
-  const flying = [], puffs = [], last = new THREE.Vector2(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const flying = [], puffs = [], last = new THREE.Vector2(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), pos = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), normal = new THREE.Vector3(), yaw = new THREE.Quaternion();
 
   function build() {
     built = true;
-    const points = [], colours = [], tint = new THREE.Color();
-    const corner = (i, j) => { const x = MOUNTAINS.x - R + i * STEP, z = MOUNTAINS.z - R + j * STEP; return [x, heights()[j * (CELLS + 1) + i], z]; };
+    const points = [], colours = [], normals = [], volcanic = [], tint = new THREE.Color();
+    const at = (i, j) => heights()[Math.min(CELLS, Math.max(0, j)) * (CELLS + 1) + Math.min(CELLS, Math.max(0, i))];
+    const corner = (i, j) => [MOUNTAINS.x - R + i * STEP, at(i, j), MOUNTAINS.z - R + j * STEP, i, j];
     const face = (...three) => {
       const [x, h, z] = [0, 1, 2].map((k) => (three[0][k] + three[1][k] + three[2][k]) / 3);
       if (h < 0.05) return;
-      const fire = Math.hypot(x - VOLCANO.x, z - VOLCANO.z), steep = Math.max(...three.map((p) => p[1])) - Math.min(...three.map((p) => p[1]));
-      const name = fire < VOLCANO.r * 0.7 ? (steep > 12 || hash(x, z) > 0.7 ? 'dark' : 'brown') : snowy(x, z, h) ? (steep > 17 ? 'grey' : 'white') : h > 75 || steep > 13 ? 'grey' : h > 35 ? 'leaf' : 'green';
-      tint.set(PALETTE[name]).multiplyScalar(0.92 + hash(z, x) * 0.16);
-      for (const p of three) { points.push(p[0], p[1] + 0.2, p[2]); colours.push(tint.r, tint.g, tint.b); }
+      const fire = Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r * 0.7, steep = Math.max(...three.map((p) => p[1])) - Math.min(...three.map((p) => p[1]));
+      tint.set(PALETTE[steep > 12 || hash(x, z) > 0.7 ? 'dark' : 'brown']).multiplyScalar(0.92 + hash(z, x) * 0.16);
+      for (const [px, py, pz, i, j] of three) {
+        points.push(px, py + 0.2, pz);
+        // Normals from the slope through each corner, so the shading flows instead of showing triangles.
+        normal.set(at(i - 1, j) - at(i + 1, j), 2 * STEP, at(i, j - 1) - at(i, j + 1)).normalize();
+        normals.push(normal.x, normal.y, normal.z);
+        colours.push(tint.r, tint.g, tint.b);
+        volcanic.push(fire ? 1 : 0);
+      }
     };
     for (let j = 0; j < CELLS; j++)
       for (let i = 0; i < CELLS; i++) {
@@ -81,14 +89,40 @@ export function createMountains(scene) {
     const land = new THREE.BufferGeometry();
     land.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     land.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-    land.computeVertexNormals();
-    // The higher the ground, the less the haze hides it, so the peaks stand out from a distance.
+    land.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    land.setAttribute('volcanic', new THREE.Float32BufferAttribute(volcanic, 1));
+    // Grass, rock and snow are chosen per pixel, so their edges wander naturally. The higher the
+    // ground, the less the haze hides it, so the peaks stand out from a distance.
     const rock = new THREE.MeshLambertMaterial({ vertexColors: true });
     rock.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vPeak;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPeak = position.y;');
-      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPeak;')
-        .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.75 * smoothstep(20.0, 130.0, vPeak)));');
+      shader.uniforms.tNoise = { value: groundNoise() };
+      for (const [name, colour] of [['uGrass', PALETTE.green], ['uLeaf', PALETTE.leaf], ['uRock', PALETTE.grey], ['uSnow', 0xf6faff], ['uShade', 0xa6c6f4]])
+        shader.uniforms[name] = { value: new THREE.Color(colour) };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float volcanic;\nvarying float vFire;\nvarying vec3 vSpot;\nvarying vec3 vSlope;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot = position;\nvSlope = normal;\nvFire = volcanic;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+        uniform sampler2D tNoise;
+        uniform vec3 uGrass, uLeaf, uRock, uSnow, uShade;
+        varying float vFire;
+        varying vec3 vSpot, vSlope;`)
+        .replace('#include <color_fragment>', `
+        float broad = texture2D(tNoise, vSpot.xz / 190.0).r - 0.5;
+        float speck = texture2D(tNoise, vSpot.xz / 23.0).g - 0.5;
+        vec3 n = normalize(vSlope);
+        float steep = 1.0 - n.y;
+        vec3 ground = mix(uGrass, uLeaf, smoothstep(-0.12, 0.12, broad));
+        ground = mix(ground, uRock, max(smoothstep(55.0, 100.0, vSpot.y + broad * 40.0 + speck * 8.0), smoothstep(0.2, 0.34, steep + broad * 0.12)));
+        ground *= 1.0 + broad * 0.3 + speck * 0.18;
+        float snow = smoothstep(-4.0, 4.0, vSpot.y - ${SNOW}.0 - broad * 50.0 - speck * 9.0);
+        snow *= 1.0 - smoothstep(0.34, 0.46, steep + speck * 0.12);   // rock shows through on cliffs
+        // Blue in the shade, and wind ripples that show the lie of the land and how fast you move.
+        float lit = smoothstep(0.35, 0.95, dot(n, vec3(0.45, 0.78, 0.43)));
+        vec3 white = mix(uShade, uSnow, lit) * vec3(0.93, 0.99, 1.08);
+        white *= 1.0 + 0.09 * sin(dot(vSpot.xz, vec2(0.23, 0.13)) + broad * 22.0) + speck * 0.1;
+        vec2 grainCell = floor(vSpot.xz * 1.3);
+        white += step(0.993, fract(sin(dot(grainCell, vec2(12.9898, 78.233))) * 43758.5453)) * 0.3;   // sparkle
+        diffuseColor.rgb = vFire > 0.5 ? vColor.rgb * (1.0 + speck * 0.35) : mix(ground, white, snow);`)
+        .replace('#include <fog_fragment>', 'gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.75 * smoothstep(20.0, 130.0, vSpot.y)));');
     };
     add(new THREE.Mesh(land, rock));
 
@@ -104,7 +138,18 @@ export function createMountains(scene) {
       if (Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r * 0.75) { if (rocks.length < 90 && h > 3) rocks.push([x, h + 1, z, 3 + hash(n, 3) * 4]); } else if (h < SNOW + 30) pines.push([x, h, z, 0.8 + hash(n, 4) * 0.7]);
     }
     const pine = new THREE.ConeGeometry(5, 14, 6).translate(0, 8, 0);
-    many(pine, pines, (x, y, z) => (y > SNOW - 20 ? 'white' : hash(z, x) > 0.5 ? 'leaf' : 'green'));
+    many(pine, pines, (x, y, z) => (hash(z, x) > 0.5 ? 'leaf' : 'green'));
+    // Snow caps on the high pines; boulders and red marker poles on the snow, so distance is easy to judge.
+    many(new THREE.ConeGeometry(2.7, 6, 6).translate(0, 12.4, 0), pines.filter((p) => p[1] > SNOW - 45), () => 'white');
+    const stones = [], poles = [];
+    for (let n = 0; n < 9000 && (stones.length < 170 || poles.length < 150); n++) {
+      const x = MOUNTAINS.x + (hash(n, 21) - 0.5) * 2 * R, z = MOUNTAINS.z + (hash(n, 22) - 0.5) * 2 * R, h = height(x, z);
+      if (!h || !snowy(x, z, h)) continue;
+      if (n % 2 && stones.length < 170) stones.push([x, h, z, 2 + hash(n, 23) * 5]);
+      else if (poles.length < 150) poles.push([x, h, z, 1]);
+    }
+    many(new THREE.DodecahedronGeometry(0.8, 0), stones, () => 'dark');
+    many(new THREE.BoxGeometry(0.8, 7, 0.8).translate(0, 3.5, 0), poles, () => 'red');
     many(new THREE.BoxGeometry(1, 0.7, 1), rocks, () => 'dark');
 
     // Lava: a lake in the crater and three glowing streams down the sides.
@@ -149,7 +194,7 @@ export function createMountains(scene) {
     };
     sparks = loose(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xff8a10 }), 90);
     smoke = loose(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x5b5e63, transparent: true, opacity: 0.6, depthWrite: false }), 22);
-    tracks = loose(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9fb3c8 }), 240);
+    tracks = loose(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7f9cc9 }), 240);
     for (let i = 0; i < 22; i++) puffs.push(i / 22);
   }
 
@@ -169,7 +214,10 @@ export function createMountains(scene) {
     const side = [Math.cos(s.heading) * 2, -Math.sin(s.heading) * 2];
     for (const k of [-1, 1]) {
       const x = s.x + side[0] * k, z = s.z + side[1] * k;
-      tracks.setMatrixAt(laid % 240, m.compose(pos.set(x, height(x, z) + 0.45, z), q.setFromAxisAngle(up, s.heading), size.set(1.3, 1, 3.6)));
+      // Laid along the slope, so a mark never sinks into the hillside.
+      normal.set(height(x - 2, z) - height(x + 2, z), 4, height(x, z - 2) - height(x, z + 2)).normalize();
+      q.setFromUnitVectors(up, normal).multiply(yaw.setFromAxisAngle(up, s.heading));
+      tracks.setMatrixAt(laid % 240, m.compose(pos.set(x, height(x, z) + 0.55, z), q, size.set(1.3, 1, 3.6)));
       laid++;
     }
     tracks.count = Math.min(laid, 240);

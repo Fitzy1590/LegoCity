@@ -84,6 +84,18 @@
     .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
     #foes::after { content: "ENEMIES"; }
+    #to-friend::after { content: "FRIEND"; }
+    #menu.linked { box-shadow: 0 0 0 4px #10B981; }
+    #friend > div { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    #friend > div[hidden] { display: none; }
+    #friend p { margin: 0; max-width: 300px; text-align: center; font: 600 16px/1.4 system-ui, sans-serif; }
+    #friend-qr svg { width: min(240px, 60vw, 40vh); height: auto; display: block; border-radius: 12px; }
+    #friend-code, #friend-typed { display: flex; gap: 8px; }
+    #friend-code svg { width: 48px; height: 48px; }
+    #friend-typed i { width: 48px; height: 48px; border-radius: 12px; border: 3px solid #475569; }
+    #friend-typed svg { width: 40px; height: 40px; margin: 4px; }
+    #friend #friend-keys { display: grid; grid-template-columns: repeat(4, 72px); }
+    #friend-keys button { width: 72px; height: 72px; border-radius: 16px; background: #1e293b; padding: 12px; }
     #left { position: fixed; left: 12px; top: 124px; display: none; flex-direction: column; gap: 12px; }
     #left button { width: 52px; height: 52px; padding: 0; }
     #left button.lit { background: #00B8C4; }
@@ -229,6 +241,7 @@
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
+      <button class="btn small" id="to-friend" aria-label="Play with a friend"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -274,6 +287,28 @@
   <div id="play-sheet" class="sheet" hidden>
     <h2>GAME MODES</h2>
     <div id="play-list"></div>
+    <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="friend" class="sheet" hidden>
+    <h2>PLAY TOGETHER</h2>
+    <div id="friend-choose">
+      <button class="btn wide-btn" id="friend-start">START A GAME</button>
+      <button class="btn wide-btn" id="friend-enter">JOIN A GAME</button>
+    </div>
+    <div id="friend-host" hidden>
+      <p>On the other device, scan this or tap JOIN and these pictures.</p>
+      <div id="friend-qr"></div>
+      <div id="friend-code"></div>
+    </div>
+    <div id="friend-join" hidden>
+      <div id="friend-typed"></div>
+      <div id="friend-keys"></div>
+    </div>
+    <div id="friend-linked" hidden>
+      <button class="btn wide-btn" id="friend-find">GO TO FRIEND</button>
+      <button class="btn wide-btn close" id="friend-leave">LEAVE</button>
+    </div>
+    <p id="friend-status" role="status"></p>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="stickers" class="sheet" hidden>

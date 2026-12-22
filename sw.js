@@ -1,6 +1,9 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v125';
+const CACHE = 'legocity-v127';
 const SHELL = [
+  './src/net/Multiplayer.js',
+  './src/vendor/peerjs.min.js',
+  './src/vendor/qrcode.mjs',
   './src/world/Rooms.js',
   './src/world/Eject.js',
   './src/ui/Pictures.js',
@@ -227,6 +230,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
       }
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }))
   );
 });
