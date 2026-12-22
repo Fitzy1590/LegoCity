@@ -184,5 +184,13 @@ Object.assign(SHOTS, {
   amphib: gun([0, pew(300, 750, 0.14)], [0.03, crack(0.16, 0.15, 2)]),
   fighter: gun([0, pew(1400, 700, 0.08, 1, { noise: 1.5, low: 0.7 })]),
   gunship: gun([0, crack(0.05, 0.35, 4)], [0.055, crack(0.05, 0.3, 4)]),
+  lighttank: gun([0, crack(0.16, 0.3, 2)], [0, pew(520, 140, 0.18)]),
+  heavytank: gun([0, crack(1.1, 0.045, 5)], [0, pew(105, 26, 0.9, 0.5)]),
+  rockettank: gun([0, crack(0.45, 0.45, 1.8)], [0.05, pew(320, 1300, 0.4, 0.3)]),
+  aatank: gun([0, crack(0.06, 0.6)], [0.06, crack(0.06, 0.45)], [0.12, pew(700, 350, 0.07, 1)]),
+  twinjet: gun([0, pew(1100, 500, 0.08, 1, { noise: 1, low: 0.6 })], [0.05, pew(1250, 560, 0.08, 1)]),
+  swingwing: gun([0, pew(820, 380, 0.12, 0.8, { noise: 1.5, low: 0.4 })]),
+  stealthjet: gun([0, pew(2600, 900, 0.16, 0, { am: 60 })]),
+  bomber: gun([0, pew(1300, 280, 0.42)], [0.4, crack(0.25, 0.1, 3)]),
   battleship: gun([0, crack(1.3, 0.025, 6)], [0, pew(80, 24, 1.1, 0.5)], [0.12, crack(0.6, 0.06, 3)]),
 });
