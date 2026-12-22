@@ -62,7 +62,7 @@ export function createVehicle(scene, type = 'red') {
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
       if (d2 >= RADIUS * RADIUS) continue;
-      if (!c.wall && state.y > c.top) continue;   // jumping clean over it
+      if (!c.wall && (state.cloak || state.y > c.top)) continue;   // cloaked: slip through   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
         world.smash(c, state);

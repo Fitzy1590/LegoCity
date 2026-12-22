@@ -40,7 +40,7 @@ export const STICKERS = [
   ['jump', 'Big jump', '#f59e0b'], ['power', 'Power up', '#8a3fc0'], ['gold', '25 gold', '#d4a017'],
   ['photo', 'Photo', '#00808a'], ['fire', 'Fire hero', '#c91a09'], ['police', 'Police', '#0055bf'],
   ['delivery', 'Delivery', '#287f46'], ['taxi', 'Taxi', '#b98900'], ['pigs', 'Pig rescue', '#d13c8e'],
-  ['build', 'Builder', '#8a5a30'], ['boards', 'Smasher', '#6d28d9'], ['race', 'Racer', '#0f766e'],
+  ['build', 'Builder', '#8a5a30'], ['garbage', 'Recycler', '#4d7c0f'], ['boards', 'Smasher', '#6d28d9'], ['race', 'Racer', '#0f766e'],
 ];
 
 export function award(id) {
