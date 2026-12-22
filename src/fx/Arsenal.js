@@ -1,0 +1,190 @@
+// A different toy weapon for every armed vehicle and boat (the starfighters' lasers are in
+// Weapons.js). Hold ACTION to fire. Shots lean towards a baddie ahead, and people never get hurt.
+import * as THREE from 'three';
+import { note, SHOTS } from './Sound.js';
+
+const ball = new THREE.SphereGeometry(1, 10, 8);
+const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
+const stud = new THREE.CylinderGeometry(1, 1, 0.8, 10).rotateX(Math.PI / 2);
+
+// speed and gravity shape the flight; every = seconds between volleys; muzzles in the vehicle's own
+// space; size, colours and shape give the look; damage and reach are what a hit does.
+const gun = (o) => ({ speed: 120, gravity: 0, every: 0.5, fan: 0, size: 1, shape: ball, damage: 1, reach: 5, muzzles: [[0, 7, 12]], ...o });
+export const GUNS = {
+  tank: gun({ label: 'CANNON', speed: 130, gravity: 40, every: 0.9, size: 2, colors: [0x16171a], damage: 2, reach: 8, muzzles: [[0, 7.4, 13]], sound: () => note([90, 60], 0, 0.3, 'sawtooth', 0.16, 30) }),
+  lighttank: gun({ label: 'POP GUN', speed: 150, gravity: 30, every: 0.28, size: 1, colors: [0xfe8a18], muzzles: [[0, 6.2, 9]], sound: () => note(420, 0, 0.08, 'square', 0.08, 90) }),
+  heavytank: gun({ label: 'BIG BOOM', speed: 95, gravity: 36, lob: true, every: 1.7, size: 3.6, colors: [0x4a4f57], trail: 0x6c6e68, damage: 3, reach: 13, muzzles: [[0, 9.4, 16]], sound: () => { note([48, 70], 0, 0.7, 'sawtooth', 0.22, 22); note(220, 0.04, 0.3, 'square', 0.06, 40); } }),
+  rockettank: gun({ label: 'ROCKETS', speed: 80, every: 0.8, size: 1.2, shape: rocket, colors: [0xc91a09, 0xf2cd37], homing: 4, trail: 0xf4f4f4, muzzles: [[-4, 10, 2], [4, 10, 2]], sound: () => note(120, 0, 0.5, 'sawtooth', 0.07, 1100) }),
+  aatank: gun({ label: 'FLAK', speed: 200, every: 0.12, size: 0.9, colors: [0x4fc3ff, 0xffffff], muzzles: [[-3.8, 12.5, 8], [3.8, 12.5, 8]], alternate: true, damage: 0.5, sound: () => note(900, 0, 0.05, 'sawtooth', 0.045, 200) }),
+  twinjet: gun({ label: 'MISSILES', speed: 160, every: 0.8, size: 1.8, shape: rocket, colors: [0xf4f4f4], homing: 2.5, trail: 0xfe8a18, damage: 2, reach: 8, muzzles: [[-8, 3.4, 4], [8, 3.4, 4]], sound: () => [0, 0.12].forEach((t) => note(200, t, 0.45, 'sawtooth', 0.07, 1300)) }),
+  swingwing: gun({ label: 'STAR SPRAY', speed: 150, every: 0.35, size: 1.4, shape: stud, colors: [0xfe8a18, 0x9bbf2a, 0xe4509a, 0x7fd0ff, 0xf2cd37], fan: 0.13, damage: 0.5, muzzles: [-2, -1, 0, 1, 2].map((i) => [i, 4, 14]), sound: () => [0, 0.04, 0.08].forEach((t, i) => note(700 + i * 250, t, 0.06, 'triangle', 0.08)) }),
+  stealthjet: gun({ label: 'ZAP', cloak: true, speed: 230, every: 0.2, size: 1.2, shape: rocket, colors: [0xb070ff], muzzles: [[-2.5, 4, 12], [2.5, 4, 12]], sound: () => note(1800, 0, 0.12, 'sine', 0.09, 300) }),
+  bomber: gun({ label: 'BOMBS', cloak: true, speed: 20, gravity: 55, every: 0.45, size: 2.6, colors: [0xf2cd37], drop: true, damage: 3, reach: 15, trail: 0xd9d9d9, muzzles: [[-3, 2, 0], [3, 2, 0]], sound: () => note(1500, 0, 0.7, 'sine', 0.05, 250) }),
+  jeep: gun({ label: 'PAINT', speed: 110, gravity: 30, every: 0.16, size: 1.3, colors: [0xe4509a, 0x9bbf2a, 0x0055bf, 0xfe8a18, 0x8a3fc0], splat: true, muzzles: [[0, 8, 4]], sound: () => note(220 + Math.random() * 300, 0, 0.09, 'square', 0.05, 90) }),
+  rockettruck: gun({ label: 'ROCKETS', speed: 75, gravity: 26, lob: true, every: 1.1, size: 1.1, shape: rocket, colors: [0xfe8a18, 0xf4f4f4], trail: 0xd9d9d9, damage: 1, reach: 8,
+    muzzles: [[-3, 12, -4], [0, 12, -4], [3, 12, -4], [-1.5, 13.5, -5], [1.5, 13.5, -5]], sound: () => [0, 0.08, 0.16].forEach((t) => note(180, t, 0.4, 'sawtooth', 0.05, 900)) }),
+  armoured: gun({ label: 'WATER', speed: 95, gravity: 55, every: 0.05, size: 1.1, colors: [0x7fd0ff, 0x2f9be8, 0xd8f3ff], muzzles: [[0, 9.4, 6]], sound: () => note(700 + Math.random() * 500, 0, 0.05, 'triangle', 0.03) }),
+  amphib: gun({ label: 'BUBBLES', speed: 48, every: 0.3, size: 3.2, colors: [0xbff4ff, 0xffd6f5, 0xd8ffc8], clear: true, wobble: 14, reach: 9, muzzles: [[0, 8, 9]], sound: () => note(350, 0, 0.14, 'sine', 0.1, 900) }),
+  fighter: gun({ label: 'DARTS', speed: 190, every: 0.4, size: 1.3, shape: rocket, colors: [0xfe8a18], homing: 3, trail: 0xfff3b0, muzzles: [[-9, 3, 2], [9, 3, 2]], sound: () => note([600, 900], 0, 0.18, 'square', 0.05, 1600) }),
+  gunship: gun({ label: 'STUDS', speed: 170, every: 0.09, size: 0.9, shape: stud, colors: [0xf2cd37], damage: 0.5, muzzles: [[-5, 3, 6], [5, 3, 6]], sound: () => note(1300, 0, 0.04, 'square', 0.035, 600) }),
+  pirate: gun({ label: 'CANNON', speed: 105, gravity: 34, every: 0.9, size: 2.1, colors: [0x16171a], damage: 1, reach: 7, broadside: true,
+    muzzles: [[-7, 5, -8], [-7, 5, 0], [-7, 5, 8], [7, 5, -8], [7, 5, 0], [7, 5, 8]], sound: () => [0, 0.07, 0.14].forEach((t) => note(75, t, 0.25, 'sawtooth', 0.14, 30)) }),
+  battleship: gun({ label: 'BIG GUNS', speed: 150, gravity: 45, lob: true, every: 1.4, size: 3, colors: [0xfe8a18], trail: 0x9aa0a6, damage: 3, reach: 12,
+    muzzles: [[-3, 14, 18], [0, 14, 20], [3, 14, 18]], sound: () => { note([55, 82], 0, 0.6, 'sawtooth', 0.2, 25); note(400, 0.05, 0.3, 'square', 0.05, 60); } }),
+};
+
+const MAX = 70, LIFE = 2.6, RANGE = 230;
+
+export function createArsenal(scene, { world, effects, traffic, onWreck, foes, hit }) {
+  const paints = new Map();
+  const paint = (color, clear) => {
+    const key = `${color}${clear ? 'c' : ''}`;
+    if (!paints.has(key)) paints.set(key, new THREE.MeshBasicMaterial({ color, transparent: !!clear, opacity: clear ? 0.55 : 1 }));
+    return paints.get(key);
+  };
+  const shots = Array.from({ length: MAX }, () => {
+    const mesh = new THREE.Mesh(ball, paint(0x16171a));
+    mesh.visible = false;
+    mesh.userData.debris = true;
+    scene.add(mesh);
+    return { mesh, v: new THREE.Vector3(), age: 0, spec: null, trail: 0 };
+  });
+  // Splats, pops and smoke: little pieces that shrink away.
+  const bits = Array.from({ length: 80 }, () => {
+    const mesh = new THREE.Mesh(ball, paint(0xffffff));
+    mesh.visible = false;
+    mesh.userData.debris = true;
+    scene.add(mesh);
+    return { mesh, v: new THREE.Vector3(), age: 0, life: 0.5, size: 1 };
+  });
+  let next = 0, wait = 0, quiet = 0, n = 0;
+  const from = new THREE.Vector3(), to = new THREE.Vector3();
+
+  function puff(at, color, size, spread, life = 0.5) {
+    const b = bits[next = (next + 1) % bits.length];
+    b.mesh.material = paint(color);
+    b.mesh.position.copy(at);
+    b.v.set(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).multiplyScalar(spread);
+    Object.assign(b, { age: 0, life, size });
+    b.mesh.visible = true;
+  }
+
+  // The nearest baddie roughly ahead (any way round for a broadside), or null.
+  function mark(s, spec) {
+    let best = null, near = RANGE;
+    for (const f of foes()) {
+      const d = Math.hypot(f.x - s.x, f.z - s.z);
+      const ahead = (Math.sin(s.heading) * (f.x - s.x) + Math.cos(s.heading) * (f.z - s.z)) / (d || 1);
+      if (d < near && (spec.broadside || ahead > 0.8)) { near = d; best = f; }
+    }
+    return best;
+  }
+
+  function volley(car, spec) {
+    const s = car.state, foe = mark(s, spec), fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    const turn = spec.alternate ? n % 2 : -1;
+    for (const [i, [mx, my, mz]] of spec.muzzles.entries()) {
+      if (spec.alternate && i !== turn) continue;
+      const shot = shots.find((q) => !q.mesh.visible);
+      if (!shot) return;
+      from.set(mx, my, mz).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
+      const side = spec.broadside ? Math.sign(mx) : 0;
+      if (spec.drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);   // let go, and it falls
+      else if (foe) to.set(foe.x + (Math.random() - 0.5) * 5, foe.y + 5, foe.z + (Math.random() - 0.5) * 5);
+      else if (side) to.set(from.x + fz * side * 70, 0, from.z - fx * side * 70);
+      else to.set(from.x + fx * 110, s.airborne ? from.y : 1, from.z + fz * 110);
+      if (spec.fan) {   // spread sideways
+        const a = (i - (spec.muzzles.length - 1) / 2) * spec.fan, dx = to.x - from.x, dz = to.z - from.z;
+        to.x = from.x + dx * Math.cos(a) + dz * Math.sin(a);
+        to.z = from.z + dz * Math.cos(a) - dx * Math.sin(a);
+      }
+      const speed = spec.speed + Math.abs(s.speed);
+      const time = spec.drop ? Math.sqrt(2 * Math.max(1, from.y) / spec.gravity) : Math.max(0.15, from.distanceTo(to) / speed);
+      shot.v.copy(to).sub(from).divideScalar(time);
+      shot.v.y = spec.drop ? 0 : shot.v.y + spec.gravity * time / 2;   // arcs so that it still comes down on the mark
+      if (spec.lob) shot.v.y += Math.random() * 8;
+      shot.mesh.geometry = spec.shape;
+      shot.mesh.material = paint(spec.colors[n++ % spec.colors.length], spec.clear);
+      shot.mesh.scale.setScalar(spec.size);
+      shot.mesh.position.copy(from);
+      shot.mesh.visible = true;
+      Object.assign(shot, { age: 0, spec, foe, trail: 0 });
+    }
+    (SHOTS[s.type] || spec.sound)();
+  }
+
+  function burstAt(p, spec, color) {
+    for (let i = 0; i < (spec.splat ? 7 : 5); i++) puff(p, color, spec.size * 0.6, 26);
+    if (spec.damage >= 1 && !spec.clear && !spec.splat && quiet <= 0) {
+      quiet = 0.25;
+      effects.explode(p.x, p.y, p.z, 8 + spec.damage * 8);
+    }
+  }
+
+  // Whether the shot has arrived at something.
+  function strikes(shot) {
+    const p = shot.mesh.position, spec = shot.spec;
+    if (hit(p, spec.reach, spec.damage)) return true;
+    const car = traffic.cars.find((c) => c.wait <= 0 && p.y < 10 && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7);
+    if (car) { traffic.wreck(car, onWreck); return true; }
+    for (let i = world.colliders.length - 1; i >= 0; i--) {
+      const c = world.colliders[i];
+      if (p.x < c.minX - 1 || p.x > c.maxX + 1 || p.z < c.minZ - 1 || p.z > c.maxZ + 1 || p.y > c.top + 1) continue;
+      // Only the heavy guns knock buildings down; water, paint and bubbles just splash off.
+      if (spec.damage >= 2 && !c.wall) { world.smash(c, { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 }); world.colliders.splice(i, 1); }
+      return true;
+    }
+    return p.y < 0.4;
+  }
+
+  // The stealth jets' other button: see-through, and baddies can't find you.
+  let hidden = 0, abilities = null;
+  function cloak(car, using) {
+    if (hidden > 0) return;
+    abilities = using;
+    abilities.cloak(car);
+    hidden = 6;
+    note(1200, 0, 0.6, 'sine', 0.07, 200);
+  }
+
+  // Every frame. firing: the ACTION button is held.
+  function update(dt, car, firing) {
+    const spec = GUNS[car.state.type];
+    if (hidden > 0 && ((hidden -= dt) <= 0 || !spec?.cloak)) { hidden = 0; abilities.uncloak(); }
+    wait -= dt;
+    quiet -= dt;
+    if (spec && firing && wait <= 0) { wait = spec.every; volley(car, spec); }
+    for (const shot of shots) {
+      if (!shot.mesh.visible) continue;
+      const p = shot.mesh.position, sp = shot.spec;
+      shot.age += dt;
+      if (sp.homing && shot.foe && shot.foe.hp > 0) {
+        to.set(shot.foe.x, shot.foe.y + 5, shot.foe.z).sub(p).setLength(shot.v.length());
+        shot.v.lerp(to, Math.min(1, sp.homing * dt));
+      }
+      shot.v.y -= sp.gravity * dt;
+      const steps = Math.max(1, Math.ceil((shot.v.length() * dt) / 4));
+      for (let k = 0; k < steps; k++) {
+        p.addScaledVector(shot.v, dt / steps);
+        if (strikes(shot)) { burstAt(p, sp, shot.mesh.material.color.getHex()); shot.mesh.visible = false; break; }
+      }
+      if (sp.wobble) p.y += Math.sin(shot.age * 9) * sp.wobble * dt;
+      if (sp.shape === rocket) shot.mesh.lookAt(to.copy(p).add(shot.v));
+      if (sp.shape === stud) shot.mesh.rotation.z += dt * 20;
+      if (sp.trail && (shot.trail -= dt) <= 0) { shot.trail = 0.05; puff(p, sp.trail, sp.size * 0.8, 4, 0.4); }
+      if (shot.age > LIFE) shot.mesh.visible = false;
+    }
+    for (const b of bits) {
+      if (!b.mesh.visible) continue;
+      b.age += dt;
+      if (b.age >= b.life) { b.mesh.visible = false; continue; }
+      b.mesh.position.addScaledVector(b.v, dt);
+      b.mesh.scale.setScalar(b.size * (1 - b.age / b.life));
+    }
+  }
+
+  // Where the live shots are, for things like the ducks at sea.
+  const hits = () => shots.filter((q) => q.mesh.visible && q.mesh.position.y < 12).map((q) => ({ x: q.mesh.position.x, z: q.mesh.position.z, r: q.spec.reach }));
+
+  return { update, hits, cloak };
+}

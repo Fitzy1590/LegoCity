@@ -32,6 +32,7 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
@@ -120,7 +121,8 @@ input.on('horn', (down) => {
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
-  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+  if (down && !walking && GUNS[car.state.type]?.cloak) arsenal.cloak(car, actions.abilities);
+  else if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
 });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
@@ -128,7 +130,7 @@ input.on('action', (down) => {
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
   else if (claimed.action) claimed.action.press();
-  else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
+  else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
 });
 let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
@@ -372,8 +374,12 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
-enemies = createEnemies(scene, { world, burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
+const arsenal = createArsenal(scene, {
+  world, effects, traffic, foes: () => enemies.foes, hit: (...a) => enemies.hit(...a),
+  onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
+});
 // The menu switch for random enemies, remembered on the device. On unless turned off.
 const foeButton = document.getElementById('foes');
 let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
@@ -520,7 +526,7 @@ function aim(s, raw) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue' || s.type === 'gunship') && s.y > 8)) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -673,6 +679,7 @@ function loop(now) {
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
+  arsenal.update(dt, car, input.state.action && !walking);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
     burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
@@ -682,8 +689,8 @@ function loop(now) {
   // Baddies only in free roam: never in a mode or a mission.
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
-  enemies.update(dt, s, foesOn && roaming && !byZoo, (s.type === 'pirate' || s.type === 'tank') && !!actions.reach(s));
-  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
+  enemies.update(dt, s, foesOn && roaming && !byZoo);
+  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
     pop();

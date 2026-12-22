@@ -53,7 +53,7 @@
     button.car img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.car.pic { font-size: 0; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
-    #garage div.tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 520px; gap: 6px; }
+    #garage div.tabs { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 520px; gap: 6px; }
     #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
     #garage .map { height: 214px; }
     #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
@@ -296,6 +296,7 @@
       <button class="tab" data-tab="jam">MONSTER</button>
       <button class="tab" data-tab="fly">FLY</button>
       <button class="tab" data-tab="boat">BOATS</button>
+      <button class="tab" data-tab="military">ARMY</button>
       <button class="tab" data-tab="driver">DRIVER</button>
       <button class="tab" data-tab="sticker">STICKER</button>
       <button class="tab" data-tab="pet">PET</button>
@@ -347,7 +348,6 @@
       <button class="btn car" data-car="logger" aria-label="Logs">LOGS</button>
       <button class="btn car" data-car="flatbed" aria-label="Flatbed">FLATBED</button>
       <button class="btn car" data-car="snowplough" aria-label="Plough">PLOUGH</button>
-      <button class="btn car" data-car="tank" aria-label="Tank">TANK</button>
       <button class="btn car" data-car="tractor" aria-label="Tractor">TRACTOR</button>
     </div>
     <div class="cars" data-list="jam" hidden>
@@ -377,6 +377,24 @@
       <button class="btn car" data-car="xwing" aria-label="X-Wing">X-WING</button>
       <button class="btn car" data-car="tie" aria-label="Tie">TIE</button>
       <button class="btn car" data-car="falcon" aria-label="Falcon">FALCON</button>
+    </div>
+    <div class="cars" data-list="military" hidden>
+      <button class="btn car" data-car="tank" aria-label="Tank">TANK</button>
+      <button class="btn car" data-car="lighttank" aria-label="Light Tank">LIGHT TANK</button>
+      <button class="btn car" data-car="heavytank" aria-label="Big Tank">BIG TANK</button>
+      <button class="btn car" data-car="rockettank" aria-label="Rocket Tank">ROCKET TANK</button>
+      <button class="btn car" data-car="aatank" aria-label="Flak Tank">FLAK TANK</button>
+      <button class="btn car" data-car="jeep" aria-label="Jeep">JEEP</button>
+      <button class="btn car" data-car="armoured" aria-label="Armoured Car">ARMOURED CAR</button>
+      <button class="btn car" data-car="rockettruck" aria-label="Rocket Truck">ROCKET TRUCK</button>
+      <button class="btn car" data-car="amphib" aria-label="Duck Boat">DUCK BOAT</button>
+      <button class="btn car" data-car="battleship" aria-label="Battleship">BATTLESHIP</button>
+      <button class="btn car" data-car="fighter" aria-label="Fighter Jet">FIGHTER JET</button>
+      <button class="btn car" data-car="twinjet" aria-label="Twin Jet">TWIN JET</button>
+      <button class="btn car" data-car="swingwing" aria-label="Swing Wing">SWING WING</button>
+      <button class="btn car" data-car="stealthjet" aria-label="Stealth Jet">STEALTH JET</button>
+      <button class="btn car" data-car="bomber" aria-label="Stealth Bomber">STEALTH BOMBER</button>
+      <button class="btn car" data-car="gunship" aria-label="Attack Copter">ATTACK COPTER</button>
     </div>
     <div class="cars" data-list="boat" hidden>
       <button class="btn car" data-car="sailboat" aria-label="Sail Boat">SAIL BOAT</button>
