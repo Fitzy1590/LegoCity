@@ -9,6 +9,7 @@ import { showEnd } from '../fx/EndScreen.js';
 
 const PLANES = [['airliner', 'Big plane'], ['b737', '737'], ['b747', '747'], ['a380', 'A380']];
 const RINGS = 5, RING = 24;       // how many, and how wide (radius)
+const HEIGHT = 125;               // near the top of a holding-GO climb (140), so every ring is flown through
 const NEAR = 45, TALL = 45;       // how close counts as through
 const WAIT = 2.2;                 // seconds on the runway before the end screen
 const CSS = `
@@ -22,8 +23,8 @@ export function createFlight(scene, { world, missions, jumpTo, ride, speak }) {
   const home = world.runway, away = world.runway2;
   // The way there: a smooth curve from just past one runway to short of the other.
   const curve = new THREE.CubicBezierCurve3(
-    new THREE.Vector3(AIRPORT.x - 200, 100, AIRPORT.z), new THREE.Vector3(AIRPORT.x + 800, 100, AIRPORT.z),
-    new THREE.Vector3(AIRPORT2.x - 1500, 100, AIRPORT2.z), new THREE.Vector3(AIRPORT2.x - 700, 90, AIRPORT2.z));
+    new THREE.Vector3(AIRPORT.x - 200, HEIGHT, AIRPORT.z), new THREE.Vector3(AIRPORT.x + 800, HEIGHT, AIRPORT.z),
+    new THREE.Vector3(AIRPORT2.x - 1500, HEIGHT, AIRPORT2.z), new THREE.Vector3(AIRPORT2.x - 700, HEIGHT, AIRPORT2.z));
   const torus = new THREE.TorusGeometry(RING, 2.2, 8, 32);
   const next = new THREE.MeshBasicMaterial({ color: 0x39ff88 }), later = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
   const rings = Array.from({ length: RINGS }, (_, i) => {
