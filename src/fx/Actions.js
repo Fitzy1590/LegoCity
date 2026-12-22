@@ -49,6 +49,13 @@ Object.assign(ACTIONS, {
   dragon: { label: 'FIRE', sound: 'nitro', time: 2.5, spray: puff([0, 0.7, 1.3], [0, 4, 55], [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a], 'cube', 90, 1.8, -10) },
 });
 
+Object.assign(ACTIONS, {
+  dino: { label: 'ROAR', sound: 'engine', time: 2.5, hop: 22, shake: 0.07, spray: puff([0, 0.6, 1.4], [6, 8, 34], [0xb6ff5a, 0x35a352, 0xffffff], 'ball', 50, 2, 0) },
+  unicorn: { label: 'RAINBOW', sound: 'jingle', time: 3, boost: true, spray: puff([0, 0.8, -1.1], [6, 10, -18], [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], 'ball', 80, 1.8, 6) },
+  sheriff: { label: 'SIREN', sound: 'siren', time: 6, lights: [0xff2030, 0x2060ff] },
+  firemonster: { label: 'WATER', sound: 'water', time: 2.5, spray: puff([0, 1.1, 0.4], [0, 22, 48], [0x2f9be8, 0x7fd0ff, 0xd8f0ff], 'ball', 110, 1.3, 55) },
+});
+
 const MAX = 320;
 
 export function createActions(scene) {
