@@ -98,6 +98,13 @@ ramps.forEach(({ at, across }) => {
   pad(22, 5, Math.PI);      // purple jump pad for the way back
 });
 
+// The station: the point of the line nearest the start that no ramp crosses. Drive onto it to drive a train.
+let stop = -1;
+points.forEach(([x, z], n) => {
+  if (!corridor(x, z, 24, 24) && !inJumpLane(x, z, 20, 20) && (stop < 0 || Math.hypot(x, z) < Math.hypot(points[stop][0], points[stop][1]))) stop = n;
+});
+const [STX, STZ, STH] = points[stop];
+
 export const liveCrossings = new Set();
 
 // Lay chunk (i, j)'s share of the line. Returns what City.js has to remember, or null.
@@ -123,7 +130,7 @@ export function buildRail(scene, i, j) {
   return { crossings: here.crossings, pads: here.pads, jumps };
 }
 
-export function createRailway(scene, effects) {
+export function createRailway(scene, effects, { car, world }) {
   // All the barriers and lamps of the standing crossings are three draws.
   const MAX = 120, dummy = new THREE.Object3D();
   const instanced = (geometry, color, basic) => {
@@ -147,17 +154,70 @@ export function createRailway(scene, effects) {
     return g;
   }));
 
+  // The station: a gold square on the rails under an arch.
+  const sign = createKit();
+  sign.box('yellow', STX, 0.6, STZ, 9, 0.3, 14, 0, STH);
+  [-7, 7].forEach((o) => sign.box('red', STX + Math.cos(STH) * o, 0, STZ - Math.sin(STH) * o, 1.6, 15, 1.6, 0, STH));
+  sign.box('yellow', STX, 15, STZ, 17, 3, 2, 0, STH);
+  const before = scene.children.length;
+  sign.build(scene);
+  scene.children.slice(before).forEach((m) => { m.userData.debris = true; });
+
+  // Shown only while driving a train.
+  const off = document.createElement('button');
+  off.id = 'get-off';
+  off.hidden = true;
+  off.setAttribute('aria-label', 'Get off the train');
+  off.style.cssText = 'position:fixed;left:16px;bottom:130px;width:88px;height:88px;border-radius:50%;border:4px solid #fff;background:#0f172a;padding:16px;z-index:6;touch-action:manipulation';
+  off.innerHTML = '<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H6v22h7M14 16h13M21 10l6 6-6 6"/></svg>';
+  document.body.append(off);
+  const offset = new Array(TRAINS).fill(0);   // how far each train has been driven off its timetable
+  let driving = -1, pace = 0, rest = 0, left = false, was = null;
+  off.addEventListener('click', () => { left = true; });
+  function leave() {
+    driving = -1;
+    off.hidden = true;
+    car.group.visible = true;
+    rest = 6;
+  }
+
   const where = (d) => points[Math.floor((((d % LAP) + LAP) % LAP) / STEP) % points.length];
   let d = 0, time = 0, toot = 0, hurt = 0;
-  function update(dt, s) {
+  function update(dt, s, input = {}) {
     d += SPEED * dt;
+    rest -= dt;
+    if (driving >= 0) {
+      // Something else moved the car (the menu, STUNT or walking): the drive is over.
+      if (s.type !== was.type || Math.hypot(s.x - was.x, s.z - was.z) > 30) leave();
+      else if (left) {
+        const out = world.roadPoint(s.x, s.z);
+        car.place(out.x, out.z, out.heading);
+        leave();
+      }
+    } else if (rest <= 0 && s.type !== 'walker' && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
+      // Climb aboard: the first train becomes yours, waiting at the station.
+      driving = 0;
+      pace = 0;
+      offset[0] = stop * STEP - d;
+      off.hidden = false;
+      car.group.visible = false;
+      was = { x: STX, z: STZ, type: s.type };
+    }
+    left = false;
+    if (driving >= 0) {
+      pace = input.go ? Math.min(input.boost ? 90 : 60, pace + 24 * dt) : Math.max(0, pace - (input.back ? 60 : 14) * dt);
+      offset[driving] += (pace - SPEED) * dt;
+      const [x, z, h] = where(d + (driving * LAP) / TRAINS + offset[driving]);
+      Object.assign(s, { x, z, y: 0, heading: h, speed: 0, airborne: false, vy: 0 });
+      was = { x, z, type: s.type };
+    }
     time += dt;
     toot -= dt;
     hurt -= dt;
     // The two trains nearest the car are the ones drawn.
     const near = Array.from({ length: TRAINS }, (_, n) => {
-      const head = d + (n * LAP) / TRAINS, [x, z] = where(head);
-      return { head, dist: Math.hypot(x - s.x, z - s.z) };
+      const head = d + (n * LAP) / TRAINS + offset[n], [x, z] = where(head);
+      return { n, head, dist: Math.hypot(x - s.x, z - s.z) };
     }).sort((a, b) => a.dist - b.dist);
     const cars = [];
     trains.forEach((set, n) => set.forEach((g, i) => {
@@ -170,7 +230,7 @@ export function createRailway(scene, effects) {
     }));
 
     // Run into a train and it bowls you into the air; nothing ever holds the car.
-    if (hurt <= 0 && s.y < 9) {
+    if (driving < 0 && rest < 4 && hurt <= 0 && s.y < 9) {
       for (const g of cars) {
         const dx = s.x - g.position.x, dz = s.z - g.position.z, h = g.rotation.y;
         const along = dx * Math.sin(h) + dz * Math.cos(h), side = dx * Math.cos(h) - dz * Math.sin(h);
@@ -215,5 +275,9 @@ export function createRailway(scene, effects) {
     }
   }
 
-  return { update };
+  function horn() {
+    if (driving >= 0) [311, 370, 466].forEach((f) => note(f, 0, 0.8, 'triangle', 0.1));
+  }
+
+  return { update, horn, station: { x: STX - Math.sin(STH) * 30, z: STZ - Math.cos(STH) * 30, heading: STH } };
 }
