@@ -72,6 +72,13 @@ export function createColorMaterial(rgb, alpha = 1) {
   return cache.get(key);
 }
 
+// Two materials for a whole model, the colour carried per point: solid parts, and see-through ones.
+const vertexColored = [];
+export const createVertexColorMaterial = (glass = false) => vertexColored[+glass] ??= new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.25, flatShading: true, side: THREE.DoubleSide,
+  ...(glass && { transparent: true, forceSinglePass: true }),
+});
+
 // Returns a cached glossy ABS plastic material for a palette key.
 export function createBrickMaterial(colorKey = 'red') {
   if (cache.has(colorKey)) return cache.get(colorKey);
