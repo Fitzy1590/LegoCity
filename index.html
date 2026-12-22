@@ -38,10 +38,14 @@
     body.in-garage #controls, body.in-garage #hud-top [aria-label="Night"] { display: none; }
     #garage { position: fixed; inset: auto 0 0 0; padding: 0 12px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10; }
     #garage[hidden] { display: none; }
-    #garage .cars { display: flex; gap: 10px; overflow-x: auto; max-width: 100%; padding: 6px 2px 10px; }
-    button.car { flex: 0 0 auto; min-width: 92px; min-height: 64px; border-radius: 14px; background: #0055BF; font-size: 17px; }
+    #garage h1 { position: fixed; top: max(20px, env(safe-area-inset-top)); left: 0; right: 0; margin: 0; text-align: center; font: 900 26px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.5); pointer-events: none; }
+    #garage .paints { display: grid; grid-template-columns: repeat(5, 48px); gap: 10px; }
+    button.swatch { height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 4px 0 rgba(0,0,0,.4); padding: 0; }
+    #garage .cars { display: grid; grid-auto-flow: column; grid-template-rows: auto auto; gap: 8px; overflow-x: auto; max-width: 100%; padding: 6px 2px 10px; }
+    button.car { min-width: 104px; min-height: 52px; border-radius: 14px; background: #0055BF; font-size: 15px; }
+    #garage .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
     #garage .blocks { display: flex; gap: 14px; }
-    button.block { width: min(108px, 28vw); height: min(96px, 25vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
+    button.block { width: min(108px, 28vw); height: min(82px, 22vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
     button.block svg { width: 40px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
     button.honk { background: #D9261C; --edge: #8c1209; }
     button.drive { background: #2E9A52; --edge: #1a5c30; }
@@ -56,17 +60,37 @@
     <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
   </div>
   <div id="garage" hidden>
+    <h1>MY GARAGE</h1>
+    <div class="paints">
+      <button class="swatch" data-paint="red" aria-label="Paint red" style="background:#c91a09"></button>
+      <button class="swatch" data-paint="orange" aria-label="Paint orange" style="background:#fe8a18"></button>
+      <button class="swatch" data-paint="yellow" aria-label="Paint yellow" style="background:#f2cd37"></button>
+      <button class="swatch" data-paint="lime" aria-label="Paint lime" style="background:#9bbf2a"></button>
+      <button class="swatch" data-paint="green" aria-label="Paint green" style="background:#287f46"></button>
+      <button class="swatch" data-paint="blue" aria-label="Paint blue" style="background:#0055bf"></button>
+      <button class="swatch" data-paint="purple" aria-label="Paint purple" style="background:#8a3fc0"></button>
+      <button class="swatch" data-paint="pink" aria-label="Paint pink" style="background:#e4509a"></button>
+      <button class="swatch" data-paint="white" aria-label="Paint white" style="background:#f4f4f4"></button>
+      <button class="swatch" data-paint="black" aria-label="Paint black" style="background:#16171a"></button>
+    </div>
     <div class="cars">
-      <button class="btn car" data-car="red" aria-label="Red car">RED</button>
-      <button class="btn car" data-car="purple" aria-label="Purple car">PURPLE</button>
-      <button class="btn car" data-car="monster" aria-label="Monster truck">MONSTER</button>
-      <button class="btn car" data-car="police" aria-label="Police car">POLICE</button>
-      <button class="btn car" data-car="fire" aria-label="Fire engine">FIRE</button>
-      <button class="btn car" data-car="digger" aria-label="Digger">DIGGER</button>
-      <button class="btn car" data-car="garbage" aria-label="Garbage truck">TRUCK</button>
-      <button class="btn car" data-car="dozer" aria-label="Bulldozer">DOZER</button>
-      <button class="btn car" data-car="snowplough" aria-label="Snow plough">PLOUGH</button>
-      <button class="btn car" data-car="logger" aria-label="Log truck">LOGS</button>
+      <button class="btn car" data-car="red" aria-label="Sports">SPORTS</button>
+      <button class="btn car" data-car="monster" aria-label="Monster">MONSTER</button>
+      <button class="btn car" data-car="woolies" aria-label="Woolies">WOOLIES</button>
+      <button class="btn car" data-car="digger" aria-label="Excavator">EXCAVATOR</button>
+      <button class="btn car" data-car="fire" aria-label="Fire">FIRE</button>
+      <button class="btn car" data-car="police" aria-label="Police">POLICE</button>
+      <button class="btn car" data-car="tipper" aria-label="Tipper">TIPPER</button>
+      <button class="btn car" data-car="mixer" aria-label="Mixer">MIXER</button>
+      <button class="btn car" data-car="tanker" aria-label="Tanker">TANKER</button>
+      <button class="btn car" data-car="tow" aria-label="Tow">TOW</button>
+      <button class="btn car" data-car="garbage" aria-label="Bins">BINS</button>
+      <button class="btn car" data-car="dozer" aria-label="Dozer">DOZER</button>
+      <button class="btn car" data-car="icecream" aria-label="Ice Cream">ICE CREAM</button>
+      <button class="btn car" data-car="ambulance" aria-label="Ambulance">AMBULANCE</button>
+      <button class="btn car" data-car="logger" aria-label="Logs">LOGS</button>
+      <button class="btn car" data-car="flatbed" aria-label="Flatbed">FLATBED</button>
+      <button class="btn car" data-car="snowplough" aria-label="Plough">PLOUGH</button>
     </div>
     <div class="blocks">
       <button class="btn block honk" data-honk aria-label="Horn"><svg viewBox="0 0 40 34"><path d="M6 13h6l18-8v24l-18-8H6z M12 21l3 9"/></svg>HORN</button>

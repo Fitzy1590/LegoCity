@@ -22,10 +22,9 @@ const LOOP_DROP_SPEED = 6;   // below this speed in the loop the car falls off
 export function createVehicle(scene, type = 'red') {
   const group = new THREE.Group();
   scene.add(group);
-  function setType(t) {
+  function setType(t, color) {
     state.type = t;
-    group.clear();
-    buildModel(group, t);
+    buildModel(group, t, color);
   }
 
   // Per-frame events: crashed = impact speed (0 if none), landedAir = airtime in s (0 if none),

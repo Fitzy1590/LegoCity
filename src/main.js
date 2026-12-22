@@ -60,22 +60,47 @@ const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
 let bulletUntil = 0;
 
-// Garage: its own workshop scene. Pick a car, honk, spin it, or GO back to the city.
+// Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
+// The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
 const garage = createGarage(environment);
+const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
+let picked = saved.car || 'red';
+const paint = saved.paint || {};
+const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
+  .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
+function choose() {
+  car.setType(picked, paint[picked]);
+  garage.show(picked, paint[picked]);
+  mark('data-car', picked);
+  mark('data-paint', paint[picked]);
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint }));
+}
 function setGarage(open) {
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
-  if (open) garage.show(car.state.type);
+  if (open) choose();
 }
+if (saved.car) car.setType(picked, paint[picked]);
 document.getElementById('menu').addEventListener('click', () => setGarage(garageUI.hidden));
 garageUI.addEventListener('click', (e) => {
-  const pick = e.target.closest('[data-car]');
-  if (pick) { car.setType(pick.dataset.car); garage.show(pick.dataset.car); }
+  const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
+  if (pick) picked = pick.dataset.car;
+  if (swatch) paint[picked] = swatch.dataset.paint;
+  if (pick || swatch) choose();
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) setGarage(false);
+});
+// Drag across the workshop to turn the vehicle.
+let dragX = null;
+canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
+window.addEventListener('pointerup', () => { dragX = null; });
+window.addEventListener('pointermove', (e) => {
+  if (dragX === null || garageUI.hidden) return;
+  garage.turn((e.clientX - dragX) * 0.015);
+  dragX = e.clientX;
 });
 
 let last = performance.now();

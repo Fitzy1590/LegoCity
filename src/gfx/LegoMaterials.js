@@ -19,7 +19,8 @@ export const PALETTE = {
   brick: 0xa8502c,
   glass: 0x7fc4ea,
   lamp: 0xffe9a0,
-  purple: 0x6b3fa0,
+  purple: 0x8a3fc0,
+  pink: 0xe4509a,
 };
 
 const cache = new Map();
