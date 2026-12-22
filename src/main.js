@@ -19,6 +19,10 @@ import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createTrailers } from './world/Trailers.js';
+import { createDive } from './world/Dive.js';
+import { createMud } from './fx/Mud.js';
+import { createInstall } from './fx/Install.js';
 import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
 import { createBoosters } from './fx/Boosters.js';
@@ -32,6 +36,7 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
@@ -55,7 +60,7 @@ import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
 import { createMultiplayer } from './net/Multiplayer.js';
-import './fx/Voices.js';
+import { MOMENTS } from './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -106,9 +111,11 @@ function bark() {
 // A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
 const claimed = {};
 function beep() { horn(car.state.type); bark(); friends?.send({ t: 'horn' }); }
+let afloat = false;   // a land vehicle floating: the trick button is DIVE
 function label() {
   const mine = walking ? {} : claimed;
-  const text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  if (!mine.action && afloat && !walking && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) text = 'DIVE';
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
@@ -117,19 +124,22 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
-  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+  if (down && !walking && GUNS[car.state.type]?.cloak) arsenal.cloak(car, actions.abilities);
+  else if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
 });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
+  else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
-  else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
+  else if (afloat && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) setDive(true);   // boats keep their own tricks
+  else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
 });
 let friends = null;   // made once the world and every mode exist
 let enemies = null;   // made once the sticker and gold counters exist
@@ -207,10 +217,10 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
-  if (walking) heroes.dress(driver);
+  if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
 });
-heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
 addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
@@ -265,6 +275,7 @@ function choose() {
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
 function setGarage(open) {
+  setDive(false);
   replay.cancel();
   if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
@@ -354,6 +365,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();
   dogfight.stop();
@@ -374,8 +386,12 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
-enemies = createEnemies(scene, { world, burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
+const arsenal = createArsenal(scene, {
+  world, effects, traffic, foes: () => enemies.foes, hit: (...a) => enemies.hit(...a),
+  onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
+});
 // The menu switch for random enemies, remembered on the device. On unless turned off.
 const foeButton = document.getElementById('foes');
 let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
@@ -401,12 +417,16 @@ function ride(type) {
   setWalking(false);
   const atSea = (t) => BOATS[t] || FLIERS[t];
   const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
+  const from = { x: car.state.x, z: car.state.z, heading: car.state.heading };
   car.setType(use, paint[use]);
+  document.body.classList.toggle('boating', !!BOATS[use]);
   label();
   return () => {
     car.setType(picked, paint[picked]);
+    document.body.classList.toggle('boating', !!BOATS[picked]);
     label();
     if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
+    else if (inOcean(car.state.x, car.state.z) && !inOcean(from.x, from.z)) jumpTo(from, '');   // back ashore
   };
 }
 const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
@@ -514,6 +534,18 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
+const trailers = createTrailers(scene, world);
+const mud = createMud(scene, world, burst, { splash: () => MOMENTS.splat(0.4) });
+const dive = createDive({ addGold: pickups.addGold });
+createInstall(document.getElementById('side'));
+// Under water the trick button is UP.
+function setDive(on) {
+  if (on === dive.on) return;
+  if (on) dive.start(); else dive.stop();
+  document.body.classList.toggle('diving', on);
+  showScene(on ? dive.scene : scene, on ? dive.camera : camera);
+  if (on) actionButton.textContent = 'UP'; else label();
+}
 
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
 function aim(s, raw) {
@@ -522,7 +554,7 @@ function aim(s, raw) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+  } else if (flight.on || (FLIERS[s.type] && s.y > 8)) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -584,7 +616,7 @@ friends = createMultiplayer({
   scene, world, traffic, toggleNight,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
-    away: !garageUI.hidden || !!moon.phase || dogfight.on || kart.active,
+    away: !garageUI.hidden || !!moon.phase || dogfight.on || kart.active || dive.on || (!walking && !car.group.visible),
   }),
   goTo: (at) => {
     if (!garageUI.hidden) setGarage(false);
@@ -621,6 +653,7 @@ function loop(now) {
       warm();
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
+      renderer.compile(dive.scene, dive.camera);   // no freeze on the first dive
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
@@ -652,6 +685,13 @@ function loop(now) {
     return;
   }
   if (walking || dogfight.on || kart.active) enemies.clear();
+  if (dive.on) {
+    engine(null);
+    dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
   if (kart.active) {
     kart.update(raw);
     update();
@@ -697,7 +737,9 @@ function loop(now) {
   if (towing !== actions.towing) label();
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
-  boat.update(dt, car, world);
+  const floating = boat.update(dt, car, world);
+  if (floating !== afloat) { afloat = floating; label(); }
+  arsenal.update(dt, car, input.state.action && !walking);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
     burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
@@ -707,14 +749,16 @@ function loop(now) {
   // Baddies only in free roam: never in a mode or a mission.
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
-  enemies.update(dt, s, foesOn && roaming && !byZoo, (s.type === 'pirate' || s.type === 'tank') && !!actions.reach(s));
-  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
+  enemies.update(dt, s, foesOn && roaming && !byZoo);
+  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
     pop();
   }
   const washing = wash.update(dt, s);
-  if (washing === 'in') FX.water(3);
+  mud.update(dt, car, washing, floating);
+  trailers.update(car);
+  if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
   burst.update(dt, car.state);
@@ -800,6 +844,7 @@ function loop(now) {
 
   target.set(s.x, s.y, s.z);
   aim(s, raw);
+  world.smash.update(dt, s.x, s.z, world.colliders);
   views.lens();
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
@@ -843,7 +888,9 @@ function stroll(dt, raw, now) {
   skyPlanes.update(dt, s);
   traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
   views.lens();
-  views.walk(raw, s, world.colliders);
+  heroes.step(dt, world, effects);
+  world.smash.update(dt, s.x, s.z, world.colliders);
+  views.walk(raw, s, world.colliders, walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);

@@ -87,7 +87,9 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 // is taken out, so they sit in an open cockpit with their legs tucked inside.
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
-  tank: [8.4, -3, 0.65],
+  tank: [8.4, -3, 0.65], jeep: [3.4, -0.5, 0.7], rockettruck: [6, 7, 0.6], armoured: [6.6, -1, 0.65], amphib: [7.4, -3, 0.65],
+  fighter: [4, 4, 0.6], twinjet: [4, 4, 0.6], swingwing: [4, 4, 0.6], stealthjet: [3.8, 5, 0.55], bomber: [4.6, 3, 0.55], gunship: [3.4, 6, 0.6],
+  lighttank: [5.2, -2, 0.6], heavytank: [10, -4, 0.7], rockettank: [6.4, 5, 0.6], aatank: [7.4, -2, 0.65],
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
   bathcar: [5.4, -1, 0.75], lunar: [6, 1, 0.75], rescue: [6.4, 3.4, 0.65],
   crane: [7.2, 6.6, 0.6], steamroller: [8.8, -4.5, 0.6], combine: [9.8, 1.6, 0.6], sweeper: [6.8, 3.6, 0.6], groomer: [7.8, 1.5, 0.6],
@@ -100,16 +102,16 @@ const SEATS = {
   plane: [7.2, 4.5, 0.75], prop: [5, 1.5, 0.6], seaplane: [7, 2.4, 0.6], jet: [4.6, 3.5, 0.65],
   b737: [6.2, 10.6, 0.55], b747: [8, 15.6, 0.6], a380: [11.6, 15.4, 0.6], orion: [5.8, 9.4, 0.55],
   airliner: [6.9, 16.4, 0.6], xwing: [4.9, 1.5, 0.65], falcon: [3.8, 4.4, 0.6, 8.6],
-  motorbike: [3.8, -1, 0.8],
+  motorbike: [3.8, -1, 0.8], balloon: [3.6, 0, 0.6], glider: [4.6, 3, 0.5], moonbuggy: [5, -1.4, 0.65, -1.6], scooter: [4.4, -1.2, 0.8], quad: [4.4, -1.2, 0.8], buggy: [4.6, -1.4, 0.75],
 };
 // Solid models have no cockpit to open: sit them in the roof, head and shoulders out. [z, size]
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
+  hovercraft: [2, 0.65], taxi: [-1, 0.7], mailvan: [5, 0.65], schoolbus: [6, 0.7], tram: [10, 0.7], bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
 
-const CLOSED = ['airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus'];
+const CLOSED = ['airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus', 'schoolbus', 'tram', 'airship', 'saucer', 'robot'];
 
 export function createAccessories(scene) {
   const root = new THREE.Group();

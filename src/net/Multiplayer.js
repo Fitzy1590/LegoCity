@@ -8,6 +8,7 @@ import { createVehicle } from '../vehicle/Vehicle.js';
 import { createWalker } from '../vehicle/Walker.js';
 import { createAccessories } from '../vehicle/Accessories.js';
 import { HEROES } from '../vehicle/Heroes.js';
+import { GIANTS } from '../vehicle/Giants.js';
 import { build } from '../vehicle/Custom.js';
 import { createActions } from '../fx/Actions.js';
 import { horn } from '../fx/Sound.js';
@@ -33,7 +34,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
-  let heard = 0, since = 0, retries = 0, timer = 0, applying = false;
+  let heard = 0, retries = 0, timer = 0, applying = false, met = false;
 
   const say = (text) => { status.textContent = text; };
   const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
@@ -61,6 +62,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     drop();
     peer?.destroy();
     peer = conn = null;
+    met = false;
     code = '';
     show('friend-choose');
     say('');
@@ -184,9 +186,9 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       }
       if (!!m.night !== !!scene.userData.night) toggleNight();
     } else if (m.t === 's') {
-      const f = theirs(), first = !f.at;
-      f.at = m;
-      if (first && !hosting) goTo(m);
+      theirs().at = m;
+      if (!met && !hosting) goTo(m);   // once: a reconnect leaves the guest where they are
+      met = true;
       if (!hosting && m.sky) world.setWeather?.(m.sky);
     } else if (m.t === 'hit') {
       const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
@@ -220,7 +222,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       x: r(g.position.x), y: r(g.position.y), z: r(g.position.z), h: r(s.heading), v: r(s.speed),
       q: g.quaternion.toArray().map(r), k: g.scale.toArray().map(r),
       car: me.car.state.type, paint: me.paint, build: me.build, driver: me.driver, sticker: me.sticker, pet: me.pet,
-      wear: me.walker.wearing, sky: hosting ? me.sky : undefined,
+      wear: me.walker.wearing, parked: me.walking ? [...me.car.group.position.toArray().map(r), r(me.car.state.heading)] : undefined, sky: hosting ? me.sky : undefined,
     });
   }
 
@@ -245,12 +247,17 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     const k = far ? 1 : Math.min(1, dt * 12);
     const s = f.car.state;
     if (walking) {
-      if (m.wear) f.walker.dress(m.wear, HEROES[m.wear]?.draw);
+      if (m.wear) f.walker.dress(m.wear, HEROES[m.wear]?.draw, GIANTS[m.wear]);
       const w = f.walker.state;
       const turn = Math.atan2(Math.sin(m.h - w.heading), Math.cos(m.h - w.heading));
       f.walker.pose({ x: w.x + (m.x - w.x) * k, y: w.y + (m.y - w.y) * k, z: w.z + (m.z - w.z) * k, heading: w.heading + turn * k, speed: m.v }, dt);
-      // Their vehicle stays parked where they left it.
-      f.car.group.visible = f.shown && !far;
+      // Their vehicle waits where they left it.
+      if (m.parked) {
+        const [x, y, z, h] = m.parked;
+        f.car.group.position.set(x, y, z);
+        f.car.group.rotation.set(0, h, 0);
+        Object.assign(s, { x, y, z, heading: h, speed: 0, airborne: false });
+      }
     } else {
       g.position.x += (m.x - g.position.x) * k;
       g.position.y += (m.y - g.position.y) * k;
@@ -290,6 +297,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
   });
   $('to-friend').addEventListener('click', () => { sheet.hidden = false; });
   show('friend-choose');
+  addEventListener('pagehide', () => conn?.close());   // closing the game says goodbye at once
 
   // Arrived from the QR code, or reloaded into the host's map.
   const asked = new URLSearchParams(location.search).get('join');

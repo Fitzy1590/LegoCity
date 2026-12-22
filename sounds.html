@@ -24,16 +24,16 @@
   }
   </script>
 <script type="module">
-  import { ANIMALS, ROCKET, MOMENTS } from './src/fx/Voices.js';
+  import { ANIMALS, ROCKET, MOMENTS, GIANT_VOICES } from './src/fx/Voices.js';
   import { horn, loadSamples, FX, TRICKS, SHOTS } from './src/fx/Sound.js';
   import { engine, ENGINES } from './src/fx/Engine.js';
-  const NAMES = { tank: 'Tank', red: 'Red sports car', purple: 'Purple sports car', custom: 'My own car', monster: 'Monster truck', woolies: 'Woolies truck',
+  const NAMES = { tank: 'Tank', lighttank: 'Light tank', heavytank: 'Big tank', rockettank: 'Rocket tank', aatank: 'Flak tank', twinjet: 'Twin jet', swingwing: 'Swing wing', stealthjet: 'Stealth jet', bomber: 'Stealth bomber', jeep: 'Jeep', rockettruck: 'Rocket truck', armoured: 'Armoured car', amphib: 'Duck boat', fighter: 'Fighter jet', gunship: 'Attack copter', battleship: 'Battleship', red: 'Red sports car', purple: 'Purple sports car', custom: 'My own car', monster: 'Monster truck', woolies: 'Woolies truck',
     digger: 'Digger', fire: 'Fire engine', police: 'Police car', tipper: 'Tipper', mixer: 'Cement mixer', tanker: 'Tanker', tow: 'Tow truck',
     garbage: 'Garbage truck', dozer: 'Bulldozer', icecream: 'Ice cream van', ambulance: 'Ambulance', logger: 'Log truck', flatbed: 'Flatbed',
     snowplough: 'Snow plough', batmobile: 'Batmobile', eltoro: 'El Toro monster truck', gravedigger: 'Grave digger monster truck', dalmatian: 'Dalmatian monster truck',
     megalodon: 'Shark monster truck', dragon: 'Dragon monster truck', dino: 'Dinosaur monster truck', unicorn: 'Unicorn monster truck', sheriff: 'Sheriff monster truck', firemonster: 'Fire monster truck',
     motorbike: 'Motorbike', plane: 'Plane', prop: 'Small plane', seaplane: 'Seaplane',
-    sailboat: 'Sailboat', speedboat: 'Speedboat', jetski: 'Jet ski', yacht: 'Yacht', tug: 'Tug boat', fishing: 'Fishing boat', fireboat: 'Fire boat', pirate: 'Pirate ship', cargoship: 'Cargo ship', cruise: 'Cruise ship', tank: 'Tank', jeep: 'Army jeep', rockettruck: 'Rocket truck', armoured: 'Armoured car', amphib: 'Amphibious truck', fighter: 'Fighter jet', gunship: 'Gunship helicopter', battleship: 'Battleship',
+    sailboat: 'Sailboat', speedboat: 'Speedboat', jetski: 'Jet ski', yacht: 'Yacht', tug: 'Tug boat', fishing: 'Fishing boat', fireboat: 'Fire boat', pirate: 'Pirate ship', cargoship: 'Cargo ship', cruise: 'Cruise ship', schoolbus: 'School bus', taxi: 'Taxi', tram: 'Tram', mailvan: 'Mail van', scooter: 'Pizza scooter', buggy: 'Beach buggy', quad: 'Quad bike',
     jet: 'Jet', airliner: 'Big airliner', heli: 'Helicopter', xwing: 'X-wing', tie: 'TIE fighter', falcon: 'Falcon' };
   let playing = null, started = 0;
   const bad = new Set(), list = document.getElementById('list');
@@ -75,6 +75,16 @@
     button(row, 'Play', () => play()).style.gridColumn = 'span 2';
     button(row, 'Bad', (b) => {
       b.classList.toggle('on') ? bad.add(name) : bad.delete(name);
+      document.getElementById('bad').textContent = [...bad].join(', ');
+    }).className = 'bad';
+  }
+  for (const [name, voice] of Object.entries(GIANT_VOICES)) for (const [key, play] of Object.entries(voice)) {
+    const row = list.appendChild(document.createElement('div')), label = `${name}: ${key}`;
+    row.className = 'row';
+    row.append(label);
+    button(row, 'Play', () => play(0.45)).style.gridColumn = 'span 2';
+    button(row, 'Bad', (b) => {
+      b.classList.toggle('on') ? bad.add(label) : bad.delete(label);
       document.getElementById('bad').textContent = [...bad].join(', ');
     }).className = 'bad';
   }

@@ -76,6 +76,16 @@ export const ROCKET = {
 };
 
 export const MOMENTS = {
+  cast: sound([0, { len: 0.35, f: line(300, 900, 0.35), noise: 1.2, low: 0.6, fall: 0.2 }], [0.36, { len: 0.3, noise: 3, low: 0.18, fall: 0.25 }]),
+  bite: sound(...[0, 0.16, 0.32].map((at) => [at, { len: 0.12, f: arc(700, 1500, 0.12), noise: 0.8, low: 0.5 }])),
+  reel: sound(...times(3, 0.035, { len: 0.02, noise: 3, low: 0.7, fall: 0.015 })),
+  catch: sound([0, { len: 0.5, noise: 3.5, low: 0.22, fall: 0.4 }], ...[523, 784, 659, 1047].map((hz, i) => [0.2 + i * 0.12, note(hz, 0.35, { saw: 0.4 })])),
+  snap: sound([0, { len: 0.08, noise: 4, low: 0.9 }], [0.02, { len: 0.5, f: wobble(line(700, 120, 0.5), 18, 0.15), saw: 0.5 }]),
+  dive: sound([0, { len: 1.1, noise: 3, low: 0.09, fall: 0.9 }], ...[0, 1, 2, 3, 4].map((i) => [0.25 + i * 0.13, { len: 0.1, f: line(280 + i * 70, 700 + i * 90, 0.1), fall: 0.05 }])),
+  surface: sound(...[0, 1, 2, 3].map((i) => [i * 0.11, { len: 0.1, f: line(300 + i * 110, 900 + i * 110, 0.1), fall: 0.05 }]), [0.45, { len: 0.7, noise: 2.5, low: 0.3, fall: 0.6 }]),
+  treasure: sound(...[1175, 1480, 1760, 2349].map((hz, i) => [i * 0.07, note(hz, 0.45)])),
+  splat: sound([0, { len: 0.45, f: line(160, 50, 0.45), noise: 4, low: 0.12, am: 24, depth: 0.7, fall: 0.3, drive: 3 }]),
+  wash: sound([0, { len: 3, noise: 1.6, low: 0.4, am: 6, depth: 0.4, rise: 0.2, fall: 0.6 }], ...Array.from({ length: 22 }, (_, i) => [0.1 + i * 0.125, { len: 0.09, f: line(500 + (i * 7 % 5) * 130, 1400 + (i * 7 % 5) * 150, 0.09), fall: 0.05 }])),
   rev: sound([0, { len: 0.7, f: arc(55, 165, 0.7), saw: 1, noise: 1, low: 0.1, am: 34, depth: 0.45, drive: 3 }]),
   go: sound([0, { len: 0.7, f: wobble(line(1150, 2100, 0.5), 28, 0.06), noise: 0.3, low: 0.8 }]),
   fanfare: sound(...[[0, 392], [0.16, 523], [0.32, 659], [0.48, 784], [0.8, 659], [0.96, 784]].map(([at, hz]) => [at, { len: at === 0.96 ? 0.9 : 0.22, f: wobble(() => hz, 6, 0.008), saw: 0.7, drive: 1 }])),
@@ -144,6 +154,19 @@ const RECIPES = {
   fishing: (t) => [...beeps(1320, 0.07, 0.4)(0.8), [0.9, { len: 0.5, noise: 3, low: 0.3, fall: 0.4 }], ...melody([523, 659, 784], 0.16)(0.5).map(([at, v]) => [at + Math.min(1.5, t - 0.8), v])],
   fireboat: pour(0.65, 2), pirate: bang(90, 1), cargoship: clunks(80, 0.55), cruise: fireworks(420, 0.8),
   crane: motor(82, 21), steamroller: motor(34, 5), combine: motor(56, 17), sweeper: pour(0.55, 14), groomer: pour(0.2, 9), forklift: motor(210, 60), miningtruck: pour(0.07, 16), transporter: motor(72, 3),
+  // Stop arm clunks out, lights blink, door hisses.
+  schoolbus: (t) => [[0, { len: 0.2, f: line(240, 90, 0.2), noise: 1.5, low: 0.2 }], ...beeps(1050, 0.5, 0.4)(t - 1.4).map(([at, v]) => [at + 0.3, v]), [t - 1, { len: 0.7, noise: 1.5, low: 0.75, fall: 0.5 }]],
+  // Door, then quick footsteps until 2.6 s, door shuts.
+  taxi: () => [[0, note(740, 0.4)], ...every(2, 0.22, (at) => part(at + 0.5, { len: 0.07, noise: 2.5, low: 0.16, fall: 0.05 })), [2.7, { len: 0.18, f: line(130, 55, 0.18), noise: 1.5, low: 0.1, drive: 3 }]],
+  // Pantograph whines up, sparks crackle, doors.
+  tram: (t) => [[0, { len: 1, f: line(200, 760, 1), saw: 0.4 }], ...every(1.6, 0.13, (at, i) => part(at + 1 + (i % 3) * 0.03, { len: 0.04, noise: 3, low: 0.95, fall: 0.03 })), [t - 1.8, note(988, 0.7)], [t - 1.4, note(784, 1)]],
+  // Back doors, then letters flutter out from 0.4 s.
+  mailvan: (t) => [[0, { len: 0.25, f: line(190, 80, 0.25), noise: 2, low: 0.15 }], ...every(t - 1, 0.21, (at, i) => part(at + 0.4, { len: 0.13, noise: 2.2, low: 0.5 + (i % 3) * 0.15, am: 40, fall: 0.08 }))],
+  // Lid flips, pizza spins up.
+  scooter: (t) => [[0, { len: 0.12, f: line(500, 900, 0.12), noise: 0.8, low: 0.4 }], [0.3, { len: t - 0.5, f: wobble(line(330, 1100, t - 0.5), 8, 0.1), saw: 0.15, fall: 0.5 }]],
+  // Flag runs up, ring thrown at 0.5 s and splashes down.
+  buggy: () => [[0, { len: 0.45, f: line(400, 950, 0.45), saw: 0.3 }], [0.5, { len: 0.8, f: arc(300, 620, 0.8), noise: 0.8, low: 0.3 }], [1.4, { len: 0.7, noise: 3, low: 0.3, fall: 0.5 }]],
+  quad: growl(75, 310, 52),
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
 for (const [type, recipe] of Object.entries(RECIPES)) {
@@ -171,5 +194,28 @@ Object.assign(SHOTS, {
   amphib: gun([0, pew(300, 750, 0.14)], [0.03, crack(0.16, 0.15, 2)]),
   fighter: gun([0, pew(1400, 700, 0.08, 1, { noise: 1.5, low: 0.7 })]),
   gunship: gun([0, crack(0.05, 0.35, 4)], [0.055, crack(0.05, 0.3, 4)]),
+  lighttank: gun([0, crack(0.16, 0.3, 2)], [0, pew(520, 140, 0.18)]),
+  heavytank: gun([0, crack(1.1, 0.045, 5)], [0, pew(105, 26, 0.9, 0.5)]),
+  rockettank: gun([0, crack(0.45, 0.45, 1.8)], [0.05, pew(320, 1300, 0.4, 0.3)]),
+  aatank: gun([0, crack(0.06, 0.6)], [0.06, crack(0.06, 0.45)], [0.12, pew(700, 350, 0.07, 1)]),
+  twinjet: gun([0, pew(1100, 500, 0.08, 1, { noise: 1, low: 0.6 })], [0.05, pew(1250, 560, 0.08, 1)]),
+  swingwing: gun([0, pew(820, 380, 0.12, 0.8, { noise: 1.5, low: 0.4 })]),
+  stealthjet: gun([0, pew(2600, 900, 0.16, 0, { am: 60 })]),
+  bomber: gun([0, pew(1300, 280, 0.42)], [0.4, crack(0.25, 0.1, 3)]),
   battleship: gun([0, crack(1.3, 0.025, 6)], [0, pew(80, 24, 1.1, 0.5)], [0.12, crack(0.6, 0.06, 3)]),
 });
+
+// Playable giants: a roar and a footfall each. Beasts growl and rasp; the three monsters have their own.
+const step = (hz, weight, more = []) => sound([0, { len: weight, f: line(hz * 2, hz, weight * 0.6), noise: 3.5, low: 0.04, rise: 0.004, fall: weight * 0.85, drive: 3 }], ...more);
+const beast = (from, to, len, am, rasp) => sound([0, { len, f: wobble(line(from, to, len), 7, 0.04), saw: 1, noise: rasp, low: 0.12, am, depth: 0.45, rise: 0.08, fall: len * 0.45, drive: 3.5 }],
+  [0, { len, f: line(from / 2, to / 2, len), saw: 0.6, noise: 1, low: 0.05, rise: 0.15, fall: len * 0.5, drive: 2 }]);
+export const GIANT_VOICES = {
+  'T. REX': { roar: beast(150, 48, 1.7, 29, 2.6), step: step(34, 0.45) },
+  TRICERATOPS: { roar: sound(...times(2, 0.5, { len: 0.42, f: arc(95, 210, 0.42), saw: 1, noise: 1.4, low: 0.15, am: 18, drive: 3 })), step: step(42, 0.35) },
+  STEGOSAURUS: { roar: beast(185, 105, 1.3, 11, 1), step: step(46, 0.32) },
+  'LONG NECK': { roar: sound([0, { len: 2.2, f: wobble(arc(115, 270, 2.2), 4, 0.04), saw: 0.35, rise: 0.4, fall: 0.9 }], [0.2, { len: 1.8, f: arc(172, 400, 1.8), rise: 0.5, fall: 0.8 }]), step: step(27, 0.6) },
+  CRAG: { roar: sound(...[0, 0.22, 0.4, 0.7, 0.85].map((at, i) => [at, { len: 0.45, f: line(90 - i * 9, 40, 0.45), noise: 5, low: 0.09, am: 14, fall: 0.3, drive: 3 }])), step: step(38, 0.4, [[0.05, { len: 0.2, noise: 3, low: 0.25, fall: 0.18 }]]) },
+  WOBBLE: { roar: sound([0, { len: 1.3, f: wobble(arc(130, 330, 1.3), 9, 0.3), saw: 0.3, fall: 0.3 }]), step: step(55, 0.3, [[0.04, { len: 0.25, f: line(180, 420, 0.25), fall: 0.15 }]]) },
+  FROSTBEARD: { roar: sound([0, { len: 1.6, f: wobble(arc(80, 140, 1.6), 5, 0.06), saw: 0.9, noise: 2, low: 0.45, am: 6, depth: 0.3, rise: 0.2, fall: 0.7, drive: 2.5 }]),
+    step: step(31, 0.5, [[0.06, { len: 0.18, noise: 2, low: 0.85, fall: 0.15 }]]) },
+};

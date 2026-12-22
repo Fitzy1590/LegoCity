@@ -4,12 +4,15 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { ARMED } from '../fx/Weapons.js';
+import { GUNS } from '../fx/Arsenal.js';
+import { BOATS } from '../vehicle/Boats.js';
+import { FLIERS } from '../vehicle/Plane.js';
 import { build as buildRaider } from './Dogfight.js';
 import { inOcean, waveAt, OCEAN, ISLANDS } from './Ocean.js';
 
 const FIRST = 5, BREAK = 14;          // seconds before the first wave, and between waves
 const SHOT = 46, SHOT_EVERY = 3.6;    // enemy cannonball speed and how often
-const HEALTH = 3, BALL = 120, BALL_EVERY = 0.45, BALL_RANGE = 160;
+const HEALTH = 3;
 
 function snapper(kit) {   // a spiky purple gunboat with big yellow eyes
   kit.brick('purple', 0, 0, 0, 10, 4, 20);
@@ -45,7 +48,7 @@ function clanker(kit) {   // a squat olive cart with an orange drum on top
   [-3, 3].forEach((x) => kit.box('white', x, 4.4, 6.8, 2.4, 1.2, 0.5));
 }
 
-export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }) {
+export function createEnemies(scene, { world, burst, effects, onBeaten }) {
   const built = (make) => {
     const g = new THREE.Group(), kit = createKit();
     make(kit);
@@ -64,10 +67,10 @@ export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }
     scene.add(mesh);
     return { mesh, v: new THREE.Vector3(), age: 0 };
   });
-  const theirs = pool(6, 0xff5a1f, 2.4), mine = pool(10, 0x16171a, 2);
+  const theirs = pool(6, 0xff5a1f, 2.4);
 
   const foes = [];   // { group, air, hp, x, y, z, heading, circle, reload, flash }
-  let wait = FIRST, reload = 0, turn = 0;
+  let wait = FIRST, turn = 0;
 
   function spawn(s, air, sea) {
     const count = Math.random() < 0.4 ? 2 : 1;
@@ -89,7 +92,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }
   function remove(i) { scene.remove(foes[i].group); foes.splice(i, 1); }
   function clear() {
     while (foes.length) remove(0);
-    [...theirs, ...mine].forEach((b) => { b.mesh.visible = false; });
+    theirs.forEach((b) => { b.mesh.visible = false; });
     wait = FIRST;
   }
 
@@ -119,25 +122,16 @@ export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }
     b.age = 0;
   }
 
-  // s: the player's vehicle state. allowed: free roam with enemies switched on. broadside: the
-  // pirate ship's or the tank's CANNON is going off.
-  function update(dt, s, allowed, broadside) {
-    const sea = s.type === 'pirate' && inOcean(s.x, s.z), air = s.type in ARMED;
-    const land = s.type === 'tank' && !inOcean(s.x, s.z);
+  // s: the player's vehicle state. allowed: free roam with enemies switched on.
+  function update(dt, s, allowed) {
+    const armed = s.type in GUNS || s.type in ARMED;
+    const air = armed && !!FLIERS[s.type];
+    const sea = armed && !!BOATS[s.type] && inOcean(s.x, s.z);
+    const land = armed && !air && !BOATS[s.type] && !inOcean(s.x, s.z);
     if (!allowed || (!sea && !air && !land)) { if (foes.length || wait !== FIRST) clear(); return; }
 
     // A starfighter's waves wait until it is up in the sky.
     if (!foes.length && (!air || s.airborne) && (wait -= dt) <= 0) { spawn(s, air, sea); wait = BREAK; }
-
-    reload -= dt;
-    if (broadside && !air && reload <= 0) {
-      const near = foes.map((f) => [Math.hypot(f.x - s.x, f.z - s.z), f]).sort((a, b) => a[0] - b[0])[0];
-      if (near && near[0] < BALL_RANGE) {
-        reload = BALL_EVERY;
-        fire(mine, s.x, 8, s.z, near[1].x, near[1].y + 5, near[1].z, BALL);
-        onShot();
-      }
-    }
 
     for (let i = foes.length - 1; i >= 0; i--) {
       const f = foes[i];
@@ -175,27 +169,24 @@ export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }
       f.group.rotation.set(0, f.heading, f.air ? -Math.max(-0.5, Math.min(0.5, diff)) : Math.sin(f.flash * 30) * f.flash);
       f.reload -= dt;
       // Aimed at where the player is now, so moving on dodges it.
-      if (f.reload <= 0 && d < 170) {
+      if (f.reload <= 0 && d < 170 && !s.cloak) {
         f.reload = SHOT_EVERY + Math.random();
         fire(theirs, f.x, f.y + 8, f.z, s.x, s.y + 5, s.z, SHOT + (f.air ? Math.abs(s.speed) * 0.3 : 0));
       }
     }
 
-    for (const list of [theirs, mine]) {
-      for (const b of list) {
-        if (!b.mesh.visible) continue;
-        b.age += dt;
-        b.mesh.position.addScaledVector(b.v, dt);
-        const p = b.mesh.position;
-        let done = b.age > 4 || p.y < 0;
-        if (list === mine) done = hit(p, 4) || done;
-        else if (Math.hypot(p.x - s.x, p.z - s.z) < 9 && Math.abs(p.y - s.y - 5) < 9) {
-          s.speed *= 0.5;   // only a bump
-          effects.explode(p.x, p.y, p.z, 12);
-          done = true;
-        }
-        if (done) b.mesh.visible = false;
+    for (const b of theirs) {
+      if (!b.mesh.visible) continue;
+      b.age += dt;
+      b.mesh.position.addScaledVector(b.v, dt);
+      const p = b.mesh.position;
+      let done = b.age > 4 || p.y < 0;
+      if (Math.hypot(p.x - s.x, p.z - s.z) < 9 && Math.abs(p.y - s.y - 5) < 9) {
+        s.speed *= 0.5;   // only a bump
+        effects.explode(p.x, p.y, p.z, 12);
+        done = true;
       }
+      if (done) b.mesh.visible = false;
     }
   }
 

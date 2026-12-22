@@ -16,13 +16,17 @@ export function createWalker(scene) {
     type: 'walker', x: 0, y: 0, z: 0, heading: 0, speed: 0, vy: 0, airborne: false, airtime: 0,
     jump: null, loop: null, crashed: 0, landedAir: 0, sprung: -1, ringTimer: 0, padTimer: 0,
   };
-  let legs = [], stride = 0, wearing = '';
+  let legs = [], stride = 0, wearing = '', size = null;
 
   // `draw` builds a hero (vehicle/Heroes.js); without it, `who` names a garage driver.
-  function dress(who, draw) {
+  // `giant` is a row of vehicle/Giants.js: it builds itself, scaled up, on its own legs.
+  function dress(who, draw, giant) {
+    size = giant || null;
+    state.type = giant ? 'giant' : 'walker';
     if (who === wearing) return;
     wearing = who;
     group.clear();
+    if (giant) return giantBody(giant);
     const kit = createKit();
     kit.noLegs = true;
     (draw || DRIVERS[who] || PLAIN)(kit);
@@ -34,6 +38,23 @@ export function createWalker(scene) {
       part.build(leg);
       leg.position.set(x, 1.8, 0);
       group.add(leg);
+      return leg;
+    });
+    xray();
+  }
+
+  function giantBody(g) {
+    const body = new THREE.Group(), kit = createKit();
+    body.scale.setScalar(g.scale);
+    group.add(body);
+    g.draw(kit);
+    kit.build(body);
+    legs = g.legs.map(([x, z, w, h, d, colour]) => {
+      const leg = new THREE.Group(), part = createKit();
+      part.box(colour, 0, -h, 0, w, h, d);
+      part.build(leg);
+      leg.position.set(x, h, z);
+      body.add(leg);
       return leg;
     });
     xray();
@@ -75,7 +96,7 @@ export function createWalker(scene) {
   }
 
   function jump() {
-    if (!state.airborne) Object.assign(state, { airborne: true, vy: JUMP_VY });
+    if (!state.airborne) Object.assign(state, { airborne: true, vy: size?.jump ?? JUMP_VY });
   }
 
   // Walking stops at walls. Running (BOOST) bursts through anything but the city wall.
@@ -83,7 +104,7 @@ export function createWalker(scene) {
     const list = world.colliders;
     for (let i = list.length - 1; i >= 0; i--) {
       const c = list[i];
-      if (state.y >= c.top) continue;
+      if (state.y >= c.top || (size && !c.wall)) continue;   // giants walk through what they flatten
       const dx = state.x - Math.max(c.minX, Math.min(state.x, c.maxX));
       const dz = state.z - Math.max(c.minZ, Math.min(state.z, c.maxZ));
       const d2 = dx * dx + dz * dz;
@@ -109,7 +130,9 @@ export function createWalker(scene) {
   function update(dt, input, world) {
     const running = input.go && input.boost;
     state.crashed = 0;
-    state.speed = input.go ? (running ? RUN : WALK) : input.back ? -WALK * 0.6 : 0;
+    state.landedAir = 0;
+    const walk = size?.walk ?? WALK, run = (size?.run ?? RUN) * (state.charge ? 2 : 1);
+    state.speed = state.charge ? run : input.go ? (running ? run : walk) : input.back ? -walk * 0.6 : 0;
     state.heading += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * TURN * dt;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
@@ -121,7 +144,7 @@ export function createWalker(scene) {
       state.airborne = true;
       state.vy -= GRAVITY * dt;
       state.y += state.vy * dt;
-      if (state.y <= g && state.vy <= 0) Object.assign(state, { y: g, vy: 0, airborne: false });
+      if (state.y <= g && state.vy <= 0) Object.assign(state, { y: g, vy: 0, airborne: false, landedAir: 1 });
     } else state.y = g;
 
     step(dt);
@@ -130,10 +153,12 @@ export function createWalker(scene) {
 
   // Swing the legs and place the figure.
   function step(dt) {
-    stride += Math.abs(state.speed) * dt * 0.7;
-    const swing = state.speed && !state.airborne ? Math.sin(stride) * 0.8 : 0;
-    legs.forEach((leg, i) => { leg.rotation.x = i ? -swing : swing; });
-    group.position.set(state.x, state.y + Math.abs(swing) * 0.25, state.z);
+    const before = Math.sin(stride);
+    stride += Math.abs(state.speed) * dt * (size ? 0.25 : 0.7);
+    const swing = state.speed && !state.airborne ? Math.sin(stride) * (size ? 0.5 : 0.8) : 0;
+    state.stepped = !!swing && before * Math.sin(stride) < 0;   // a foot just landed
+    legs.forEach((leg, i) => { leg.rotation.x = i === 0 || i === 3 ? swing : -swing; });
+    group.position.set(state.x, state.y + Math.abs(swing) * (size ? 1.2 : 0.25), state.z);
     group.rotation.set(0, state.heading, legs.length ? 0 : swing * 0.15);
   }
 
@@ -143,5 +168,5 @@ export function createWalker(scene) {
     step(dt);
   }
 
-  return { pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot };
+  return { pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
+import { EXTRA_RIGS } from './ExtraRigs.js';
 import { MACHINE_ACTIONS, MACHINE_RIGS } from './MachineActions.js';
 import { createAbilities } from './Abilities.js';
 import { createHitch } from '../world/Hitch.js';
@@ -34,6 +35,19 @@ ACTIONS.purple = ACTIONS.red;
 // Pull up, kneel to the kerb, open the doors and let brick people hop on and off.
 ACTIONS.bus = ACTIONS.bendybus = { label: 'DOORS', sound: 'ding', time: 5, kneel: 0.07 };
 // Squash down on the springs, then fly right over the rooftops.
+ACTIONS.schoolbus = { label: 'STOP', sound: 'ding', time: 5, kneel: 0.05 };
+ACTIONS.taxi = { label: 'PICK UP', sound: 'ding', time: 4.5 };
+ACTIONS.tram = { label: 'DING', sound: 'ding', time: 5 };
+ACTIONS.mailvan = { label: 'POST', sound: 'jingle', time: 4 };
+ACTIONS.scooter = { label: 'PIZZA', sound: 'jingle', time: 3.5 };
+ACTIONS.buggy = { label: 'RESCUE', sound: 'beeper', time: 3.5 };
+ACTIONS.quad = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.45, spray: { from: [0, 0.2, -0.8], v: [0, 9, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'ball', rate: 30, size: 1.4 } };
+ACTIONS.balloon = { label: 'FLAME', sound: 'nitro', time: 2.5 };
+ACTIONS.airship = { label: 'BANNER', sound: 'jingle', time: 6 };
+ACTIONS.hovercraft = { label: 'WHOOSH', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.1, -1.1], v: [0, 8, -34], wide: 12, colors: [0xf4f4f4, 0x6fc8ff], shape: 'ball', rate: 40, size: 1.6 } };
+ACTIONS.saucer = { label: 'BEAM', sound: 'beeper', time: 4 };
+ACTIONS.moonbuggy = { label: 'FLOAT', sound: 'jingle', time: 3, float: true };
+ACTIONS.robot = { label: 'STOMP', sound: 'gravel', time: 3, squash: true, shake: 0.06 };
 ACTIONS.bouncy = { label: 'BOING', sound: 'boing', time: 1, launch: 142, spray: { from: [0, 0.1, 0], v: [0, 4, 0], wide: 26, colors: [0xf2cd37, 0x9bbf2a, 0xf4f4f4], shape: 'ball', rate: 30, size: 1.4 } };
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
 ACTIONS.xwing = lasers([0xff2a2a, 0xff8a6a]);
@@ -45,7 +59,7 @@ ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0
 // A barrel roll with a rainbow smoke trail.
 ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
-['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
+['prop', 'jet', 'airliner', 'seaplane', 'glider'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
 const JET_COLOURS = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
 ACTIONS.b737 = { label: 'GIFTS', sound: 'jingle', time: 5 };
 ACTIONS.b747 = { label: 'RAINBOW', sound: 'nitro', time: 4, spray: { from: [0, 0.3, -0.8], v: [16, 0, -34], wide: 3, both: true, colors: JET_COLOURS, shape: 'ball', rate: 60, size: 2.6, gravity: 0 } };
@@ -100,7 +114,6 @@ Object.assign(ACTIONS, {
   tug: { label: 'STEAM', sound: 'engine', time: 3, shake: 0.03, spray: puff([0, 1.1, -0.5], [4, 18, -4], [0xffffff, 0xd9d9d9], 'ball', 30, 3, -6) },
   fishing: { label: 'FISH', reach: { at: -22, r: 14 }, sound: 'water', time: 2.5, spray: puff([0, 0.5, -1.4], [12, 30, -6], [0xfe8a18, 0x7fd0ff, 0x9bbf2a, 0xe4509a], 'log', 24, 2.2, 55) },
   fireboat: { label: 'WATER', reach: { at: 36, r: 16 }, sound: 'water', time: 4, spray: puff([0, 1, 0.6], [6, 30, 45], WATER, 'ball', 120, 1.8, 55) },
-  pirate: { label: 'CANNON', reach: { at: 0, r: 42 }, sound: 'gravel', time: 1.2, shake: 0.05, spray: { from: [0, 0.2, 0], v: [80, 10, 0], both: true, colors: [0x16171a], shape: 'ball', rate: 8, size: 3.4, gravity: 22, wide: 14 } },
   cargoship: { label: 'CRATES', sound: 'beeper', time: 2.5, spray: puff([0, 1, 0], [34, 22, 0], [0xc91a09, 0xf2cd37, 0x287f46, 0x0055bf], 'cube', 14, 4, 55) },
   cruise: { label: 'FIREWORKS', sound: 'jingle', time: 4, spray: puff([0, 1.2, 0], [26, 70, 0], RAINBOW, 'cube', 80, 2, 34) },
 });
@@ -108,7 +121,11 @@ Object.assign(ACTIONS, {
 Object.assign(ACTIONS, MACHINE_ACTIONS);
 Object.assign(RIGS, MACHINE_RIGS);
 
-ACTIONS.tank = { label: 'CANNON', reach: { at: 26, r: 12 }, sound: 'gravel', time: 0.7, tilt: -0.07, spray: puff([0, 0.7, 1.7], [8, 4, 60], [0xfff3b0, 0xfe8a18, 0x9aa0a6], 'ball', 60, 1.6, 0) };
+// Guns are held, not triggered: fx/Arsenal.js fires them. These rows only name the button.
+for (const [type, label] of [['tank', 'CANNON'], ['jeep', 'PAINT'], ['rockettruck', 'ROCKETS'], ['armoured', 'WATER'], ['amphib', 'BUBBLES'], ['fighter', 'DARTS'], ['gunship', 'STUDS'], ['lighttank', 'POP GUN'], ['heavytank', 'BIG BOOM'], ['rockettank', 'ROCKETS'], ['aatank', 'FLAK'], ['twinjet', 'MISSILES'], ['swingwing', 'STAR SPRAY'], ['stealthjet', 'ZAP'], ['bomber', 'BOMBS'], ['pirate', 'CANNON'], ['battleship', 'BIG GUNS']]) {
+  ACTIONS[type] = { label, sound: 'engine', time: 0.1 };
+}
+ACTIONS.stealthjet.second = ACTIONS.bomber.second = 'CLOAK';
 
 const MAX = 320;
 
@@ -193,12 +210,13 @@ export function createActions(scene, traffic) {
     const dims = measure(car.group);
     const k = car.state.size || 1;
     run = { type, def, t: 0, emit: 0, height: dims.H * k, k };
-    if (RIGS[type]) {
+    const make = RIGS[type] || EXTRA_RIGS[type];
+    if (make) {
       const root = new THREE.Group();
       car.group.add(root);
       run.rest = car.group.children.filter((o) => o.userData.rest && type !== 'garbage');
       run.rest.forEach((o) => { o.visible = false; });
-      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * k * 0.5 + 2 };
+      run.rig = { root, animate: make(root, dims), back: dims.L * k * 0.5 + 2 };
     }
     (TRICKS[type] || FX[def.sound])(def.time);
     if (def.bomb) abilities.drop(car.state);
