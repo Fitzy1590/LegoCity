@@ -27,12 +27,14 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
+import { createWalker } from './vehicle/Walker.js';
+import { createViews } from './controls/Views.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, toggleNight, showScene, environment } = createScene(canvas);
+const { scene, camera, follow, update, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -61,9 +63,40 @@ camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 const actions = createActions(scene);
 const actionButton = document.querySelector('[data-action="action"]');
 function beep() { horn(car.state.type); }
-function label() { actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label; }
+function label() { actionButton.textContent = walking ? 'JUMP' : (ACTIONS[car.state.type] || ACTIONS.red).label; }
 input.on('horn', (down) => { if (down) beep(); });
-input.on('action', (down) => { if (down) actions.trigger(car); });
+input.on('action', (down) => { if (down) walking ? walker.jump() : actions.trigger(car); });
+
+// On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
+const walker = createWalker(scene);
+const views = createViews(camera, setBlur);
+let walking = false;
+const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
+viewButton.addEventListener('click', () => viewButton.classList.toggle('lit', views.toggle()));
+function setWalking(on) {
+  if (on === walking) return;
+  replay.cancel();
+  slowMo.stop();
+  const s = car.state, w = walker.state;
+  walking = on;
+  if (on) {
+    // Step out beside the vehicle. It waits on the ground; a pilot floats down.
+    const x = s.x + Math.cos(s.heading) * 8, z = s.z - Math.sin(s.heading) * 8;
+    walker.dress(driver);
+    walker.start(x, s.y, z, s.heading);
+    car.place(s.x, s.z, s.heading);
+    s.y = car.group.position.y = world.groundAt(s.x, s.z);
+  } else {
+    walker.group.visible = false;
+    // Too far to walk back: the vehicle comes to you.
+    if (Math.hypot(s.x - w.x, s.z - w.z) > 25) car.place(w.x, w.z, w.heading);
+    camHeading = s.heading;
+  }
+  walkButton.classList.toggle('lit', on);
+  walkButton.setAttribute('aria-label', on ? 'Get back in' : 'Get out and walk');
+  label();
+}
+walkButton.addEventListener('click', () => setWalking(!walking));
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
@@ -101,6 +134,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
+  if (open) setWalking(false);
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -152,6 +186,7 @@ document.getElementById('stunt').addEventListener('click', () => {
   jumpTo(at, j.name);
 });
 function jumpTo(at, name) {
+  setWalking(false);
   replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
@@ -189,7 +224,15 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  if (walking) {
+    stroll(dt, raw, now);
+    update();
+    extras.frame();
+    requestAnimationFrame(loop);
+    return;
+  }
   if (replay.play(raw)) {
+    setBlur(true);
     engine(null);
     riders.follow(car.group);
     follow(car.group.position);
@@ -217,7 +260,8 @@ function loop(now) {
   world.jumps.update(now / 1000, s, effects, party);
 
   if (s.crashed > CRASH_SPEED) {
-    const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
+    // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
+    const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
     effects.explode(...blast);
     replay.offer();
@@ -294,8 +338,13 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
-  camera.lookAt(lookAt);
+  views.lens();
+  riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
+  if (views.first) views.ride(car.group, s.type);
+  else {
+    camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
+    camera.lookAt(lookAt);
+  }
   effects.update(dt, camera);
   follow(target);
 
@@ -304,6 +353,30 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+// One frame on foot: the city carries on around the walker, and the vehicle waits.
+function stroll(dt, raw, now) {
+  const s = walker.update(dt, input.state, world);
+  engine(null);
+  riders.follow(car.group);
+  riders.driver.visible = false;
+  actions.update(dt, car);
+  burst.update(dt, s);
+  stunts.update(now / 1000);
+  world.city.update(s.x, s.z);
+  pickups.update(dt, walker);
+  train.update(dt, s);
+  weather.update(dt, s);
+  world.jumps.update(now / 1000, s, effects, party);
+  party.update(dt);
+  skyPlanes.update(dt, s);
+  traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
+  views.lens();
+  views.walk(raw, s, world.colliders);
+  walker.group.visible = !views.first;
+  effects.update(dt, camera);
+  follow(walker.group.position);
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

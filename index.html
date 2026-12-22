@@ -56,12 +56,18 @@
     button.drive { background: #2E9A52; --edge: #1a5c30; }
     button.spin { background: #D13C8E; --edge: #86215a; }
     button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
-    #replay { position: fixed; top: 130px; left: 12px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
+    #replay { position: fixed; top: 124px; left: 76px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
     #replay[hidden] { display: none; }
     body.in-garage #replay { display: none; }
     #side { position: fixed; right: 12px; top: 84px; display: flex; flex-direction: column; gap: 12px; }
     #side button { width: 52px; height: 52px; }
     #snap { font-size: 11px; }
+    #left { position: fixed; left: 12px; top: 124px; display: flex; flex-direction: column; gap: 12px; }
+    #left button { width: 52px; height: 52px; padding: 0; }
+    #left button.lit { background: #00B8C4; }
+    #left svg { width: 34px; height: 34px; vertical-align: middle; fill: none; stroke: #1B1D22; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    #walk .in, #walk.lit .out { display: none; } #walk.lit .in { display: inline; }
+    body.in-garage #left { display: none; }
     #music.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
@@ -96,6 +102,10 @@
     <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
     <button class="btn small" id="snap" aria-label="Take a photo">PHOTO</button>
     <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+  </div>
+  <div id="left">
+    <button class="btn small" id="view" aria-label="First person view"><svg viewBox="0 0 32 32"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg></button>
+    <button class="btn small" id="walk" aria-label="Get out and walk"><svg class="out" viewBox="0 0 32 32"><circle cx="17" cy="6" r="3"/><path d="M16 11l-2 9-5 8M14 20l6 3 1 6M15 12l-6 4v4M16 12l4 5 5 1"/></svg><svg class="in" viewBox="0 0 32 32"><path d="M4 22v-7l3-7h18l3 7v7H4zM4 15h24M8 22v4M24 22v4"/></svg></button>
   </div>
   <div id="stickers" class="sheet" hidden>
     <h2>MY STICKERS</h2>

@@ -180,6 +180,9 @@ export function createScene(canvas) {
     bloom.enabled = night && s === scene;
   }
 
+  // The miniature blur is for the high camera; first person turns it off.
+  function setBlur(on) { tilt.uniforms.blur.value = on ? 5 : 0; }
+
   function update() {
     adapt();
     composer.render();
@@ -188,5 +191,5 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, resize, follow, toggleNight, showScene, environment: env };
+  return { renderer, scene, camera, update, resize, follow, setBlur, toggleNight, showScene, environment: env };
 }
