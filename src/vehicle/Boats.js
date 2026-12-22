@@ -94,6 +94,19 @@ const BUILD = {
     kit.box('white', 3.6, 30, -4.6, 4.6, 0.6, 0.3);
     for (let z = -10; z <= 10; z += 6.6) [-7, 7].forEach((x) => kit.cyl('black', x, 3.6, z, 1.1, 3, 'x'));
   },
+  battleship(kit, c = 'grey') {
+    hull(kit, c, 15, 62, 5, 'dark');
+    kit.brick('grey', 0, 5.8, -6, 10, 5, 18);
+    kit.brick('grey', 0, 10.8, -4, 6, 6, 8);
+    windows(kit, 14, -4, 6, 8);
+    kit.box('dark', 0, 16.8, -5, 0.8, 9, 0.8);
+    kit.box('red', 2.4, 23, -5, 4, 2.4, 0.3);
+    [-14, -20].forEach((z) => { kit.cyl('dark', 0, 10, z + 2, 1.8, 6); });
+    [[16, 1], [-24, -1]].forEach(([z, way]) => {      // gun turrets fore and aft
+      kit.cyl('dark', 0, 7.4, z, 4.6, 3.2);
+      [-2.6, 0, 2.6].forEach((x) => kit.cyl('black', x, 7.8, z + way * 6.5, 0.8, 8, 'z'));
+    });
+  },
   cargoship(kit, c = 'blue') {
     hull(kit, c, 18, 68, 6, 'red');
     const colors = ['red', 'yellow', 'green', 'orange', 'white', 'purple'];
@@ -133,6 +146,7 @@ export const BOATS = {
   fireboat: boat(32, 22, 1.8, 10, 1.1),
   pirate: boat(28, 14, 1.3, 14, 1.55),
   cargoship: boat(22, 9, 1.1, 20, 1.85),
+  battleship: boat(30, 14, 1.3, 18, 1.55),
   cruise: boat(24, 9, 1.05, 21, 2),
 };
 export const BOAT_MODELS = BUILD;
@@ -149,7 +163,7 @@ export function sailBoat(state, dt, input) {
   state.ringTimer = Math.max(0, state.ringTimer - dt);
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
   const way = state.speed < -1 ? -1 : 1;
-  state.heading += turn * b.turn * way * Math.min(1, 0.35 + Math.abs(state.speed) / 24) * dt;
+  state.heading += turn * (input.steer || 1) * b.turn * way * Math.min(1, 0.35 + Math.abs(state.speed) / 24) * dt;
   state.bank = (state.bank || 0) + (turn * Math.min(1, Math.abs(state.speed) / 30) * (b.turn > 1.5 ? 0.14 : 0.04) - (state.bank || 0)) * Math.min(1, dt * 4);
   state.x += Math.sin(state.heading) * state.speed * dt;
   state.z += Math.cos(state.heading) * state.speed * dt;
@@ -176,5 +190,5 @@ export function sailBoat(state, dt, input) {
 // Where each captain stands: [height, forward, size].
 export const BOAT_SEATS = {
   jetski: [2.6, -1.5, 0.75], speedboat: [1.6, -2.5, 0.75], sailboat: [3, -7, 0.75], yacht: [11.4, -3, 0.75], tug: [8.5, -10, 0.75],
-  fishing: [3.6, -2, 0.75], fireboat: [8.6, -4, 0.75], pirate: [10.2, -18, 0.75], cargoship: [18, -20, 0.75], cruise: [20, 4, 0.75],
+  fishing: [3.6, -2, 0.75], fireboat: [8.6, -4, 0.75], pirate: [10.2, -18, 0.75], cargoship: [18, -20, 0.75], battleship: [17, -1, 0.75], cruise: [20, 4, 0.75],
 };

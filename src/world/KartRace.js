@@ -1,27 +1,39 @@
-// KART RACE: three laps of our own circuit against five rivals, with a trick per vehicle and a
-// podium at the end. The track sits far off the city map, so only the race is drawn while it runs.
+// KART RACE: a single race, or a Grand Prix cup of three short races with points and a trophy, on
+// our own circuits against five random rivals. Land vehicles only. The tracks sit far off the city
+// map, so only the race is drawn while it runs.
+import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
-import { bake } from './Traffic.js';
+import { MODELS } from '../vehicle/Models.js';
 import { FLIERS } from '../vehicle/Plane.js';
 import { BOATS } from '../vehicle/Boats.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { note } from '../fx/Sound.js';
 import { engine, pop, boom } from '../fx/Engine.js';
+import { sizeOf } from '../vehicle/Scale.js';
 import { showEnd, closeEnd } from '../fx/EndScreen.js';
 
+// Racing sizes: nothing bigger than it was drawn, so six of them fit the road.
+const raceSize = (type) => Math.min(1, sizeOf(type));
 const AT = { x: -14000, z: 0 };
-const LAPS = 3;
 const HALF = 19;            // half the road width
 const COOLDOWN = 6;
 const SAMPLES = 480;
 const RAINBOW = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
-// The circuit, from the start line, driving +z first.
-const SHAPE = [[0, 0], [0, 90], [30, 160], [100, 175], [160, 130], [150, 55], [200, -10], [190, -100], [110, -140], [30, -110]];
-// Five of these line up against the player.
-const RIVALS = [['fire', 'red'], ['garbage', 'green'], ['red', 'blue'], ['monster', 'orange'], ['police', 'white'], ['digger', 'yellow']];
+// Our own circuits, each from the start line driving +z first. centre: clear infield for the podium.
+const TRACKS = [
+  { shape: [[0, 0], [0, 90], [30, 160], [100, 175], [160, 130], [150, 55], [200, -10], [190, -100], [110, -140], [30, -110]], centre: [100, 10], ground: 0x3f9b3f, kerb: 'red', scenery: 'trees' },
+  { shape: [[0, 0], [0, 100], [40, 165], [120, 160], [145, 100], [195, 65], [215, -10], [180, -90], [95, -105], [30, -70]], centre: [95, 20], ground: 0xd9bb7b, kerb: 'orange', scenery: 'cacti' },
+  { shape: [[0, 0], [0, 80], [-35, 145], [10, 210], [100, 200], [135, 125], [110, 55], [155, -10], [135, -105], [45, -115]], centre: [65, 30], ground: 0xf4f4f4, kerb: 'blue', scenery: 'pines' },
+];
+const CUP = [0, 1, 2];
+const POINTS = [6, 5, 4, 3, 2, 1];
+const PAINTS = ['blue', 'yellow', 'green', 'orange', 'white', 'lime'];
 const PACE = [30, 29, 28, 27, 26];
+// Weight in a shove: monsters and trucks push cars about; the motorbike gets pushed.
+const HEAVY = ['fire', 'garbage', 'digger', 'dozer', 'tipper', 'mixer', 'tanker', 'logger', 'flatbed', 'snowplough', 'tractor', 'bus', 'bendybus', 'firemonster'];
+const weight = (type) => (MONSTERS.includes(type) ? 3 : HEAVY.includes(type) ? 2 : type === 'motorbike' ? 0.6 : 1);
 const PLACES = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 
 // Which race trick a vehicle gets; anything not listed gets a turbo.
@@ -40,77 +52,122 @@ const CSS = `
 #kart-count { position: fixed; left: 0; right: 0; top: 26%; text-align: center; font: 900 min(34vw, 30vh)/1 system-ui, sans-serif; color: #F2CD37; -webkit-text-stroke: 5px #1B1D22; pointer-events: none; animation: kart-pop .5s ease-out; }
 #kart-banner { position: fixed; left: 8px; right: 8px; top: max(14px, env(safe-area-inset-top)); text-align: center; font: 900 clamp(26px, 7vw, 52px)/1.1 system-ui, sans-serif; color: #fff; text-shadow: 0 4px 0 #1B1D22; pointer-events: none; animation: kart-pop .5s ease-out; }
 @keyframes kart-pop { from { transform: scale(2.2); opacity: 0; } }
+#kart-pick, #kart-table { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; box-sizing: border-box; overflow: auto; touch-action: pan-y; background: rgba(15,23,42,.94); color: #fff; font: 800 18px/1.1 system-ui, sans-serif; text-align: center; }
+#kart-table { background: rgba(15,23,42,.86); }
+#kart-pick > :first-child, #kart-table > :first-child { margin-top: auto; }
+#kart-pick > :last-child, #kart-table > :last-child { margin-bottom: auto; }
+#kart-pick h2, #kart-table h2 { margin: 0; font: 900 28px/1.1 system-ui, sans-serif; }
+#kart-pick button, #kart-table button { border: 0; border-radius: 18px; color: #fff; font: 800 18px/1.1 system-ui, sans-serif; cursor: pointer; flex: none; }
+#kart-pick .modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+#kart-pick .modes button { width: 150px; height: 132px; background: #0055BF; }
+#kart-pick .modes button + button { background: #B45309; }
+#kart-pick svg { display: block; width: 72px; height: 64px; margin: 0 auto 8px; fill: none; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+#kart-pick .cars { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 620px; }
+#kart-pick .cars button { width: 80px; height: 80px; padding: 0; background: #334155; }
+#kart-pick img { width: 100%; height: 100%; }
+#kart-pick > button, #kart-table > button { min-width: 200px; min-height: 56px; background: #4A4F57; }
+#kart-table > button { background: #287F46; font-size: 24px; }
+#kart-table div { display: flex; align-items: center; gap: 12px; width: min(340px, 100%); height: 52px; flex: none; padding: 0 12px; box-sizing: border-box; border-radius: 14px; background: #334155; }
+#kart-table div.me { background: #00B8C4; color: #0F172A; }
+#kart-table div img { width: 52px; height: 48px; }
+#kart-table div b { margin-left: auto; font-size: 24px; }
+@media (max-height: 520px) {
+  #kart-pick, #kart-table { gap: 6px; padding: 8px; }
+  #kart-pick .cars { max-width: 820px; gap: 6px; }
+  #kart-pick .cars button { width: 72px; height: 72px; }
+  #kart-table div { height: 40px; } #kart-table div img { width: 40px; height: 38px; }
+  #kart-pick > button, #kart-table > button { min-height: 44px; }
+}
 body.kart #gold, body.kart #mission, body.kart #replay { display: none; }
-body.kart-podium #controls, body.kart-podium #hud-top { display: none; }
+body.kart-podium #controls { display: none; }
 `;
 
-export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, paintOf, onStart, onChoose, onExit }) {
+export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, renderer, environment, paintOf, onStart, onChoose, onExit }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
   document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
 
-  // ---- the track ----
-  const curve = new THREE.CatmullRomCurve3(SHAPE.map(([x, z]) => new THREE.Vector3(AT.x + x * 1.25, 0, AT.z + z * 1.25)), true);
-  const pts = curve.getSpacedPoints(SAMPLES).slice(0, SAMPLES);
-  const tan = pts.map((p, i) => pts[(i + 1) % SAMPLES].clone().sub(pts[(i + SAMPLES - 1) % SAMPLES]).normalize());
-  const LEN = curve.getLength(), STEP = LEN / SAMPLES;
-  const wrap = (d) => ((d % LEN) + LEN) % LEN;
-  // Point d units round the lap, side units to the left.
-  function at(d, side = 0, out = new THREE.Vector3()) {
-    const f = wrap(d) / STEP, i = Math.floor(f) % SAMPLES, j = (i + 1) % SAMPLES, t = f - Math.floor(f);
-    out.lerpVectors(pts[i], pts[j], t);
-    out.x += tan[i].z * side;
-    out.z -= tan[i].x * side;
-    return out;
-  }
-  const headingAt = (d) => { const t = tan[Math.floor(wrap(d) / STEP) % SAMPLES]; return Math.atan2(t.x, t.z); };
+  // ---- the tracks ----
+  function buildTrack({ shape, centre, ground, kerb, scenery }) {
+    const root = new THREE.Group();
+    const curve = new THREE.CatmullRomCurve3(shape.map(([x, z]) => new THREE.Vector3(AT.x + x * 1.25, 0, AT.z + z * 1.25)), true);
+    const pts = curve.getSpacedPoints(SAMPLES).slice(0, SAMPLES);
+    const tan = pts.map((p, i) => pts[(i + 1) % SAMPLES].clone().sub(pts[(i + SAMPLES - 1) % SAMPLES]).normalize());
+    const len = curve.getLength(), stride = len / SAMPLES;
+    const round = (d) => ((d % len) + len) % len;
+    // Point d units round the lap, side units to the left.
+    function point(d, side = 0, out = new THREE.Vector3()) {
+      const f = round(d) / stride, i = Math.floor(f) % SAMPLES, j = (i + 1) % SAMPLES, t = f - Math.floor(f);
+      out.lerpVectors(pts[i], pts[j], t);
+      out.x += tan[i].z * side;
+      out.z -= tan[i].x * side;
+      return out;
+    }
+    const heading = (d) => { const t = tan[Math.floor(round(d) / stride) % SAMPLES]; return Math.atan2(t.x, t.z); };
 
-  const tex = createStudTexture(0x3f9b3f);
-  tex.repeat.set(400, 400);
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
-  grass.rotation.x = -Math.PI / 2;
-  grass.position.set(AT.x + 110, -0.05, AT.z + 20);
-  grass.receiveShadow = true;
-  group.add(grass);
-  const verts = [], index = [];
-  for (let i = 0; i <= SAMPLES; i++) {
-    const p = pts[i % SAMPLES], t = tan[i % SAMPLES];
-    for (const s of [HALF, -HALF]) verts.push(p.x + t.z * s, 0.15, p.z - t.x * s);
-    if (i < SAMPLES) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-  }
-  const road = new THREE.BufferGeometry();
-  road.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  road.setIndex(index);
-  road.setAttribute('normal', new THREE.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const tarmac = new THREE.Mesh(road, new THREE.MeshStandardMaterial({ color: 0x666c74, roughness: 0.6 }));
-  tarmac.receiveShadow = true;
-  group.add(tarmac);
-  const kit = createKit();
-  for (let i = 0; i < SAMPLES; i += 3) {
-    for (const s of [HALF + 1.6, -HALF - 1.6]) {
-      const p = at(i * STEP, s);
-      kit.brick(i % 6 ? 'white' : 'red', p.x, 0, p.z, 2.6, 1.6, 2.6);
+    const tex = createStudTexture(ground);
+    tex.repeat.set(400, 400);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(AT.x + 110, -0.05, AT.z + 20);
+    floor.receiveShadow = true;
+    root.add(floor);
+    const verts = [], index = [];
+    for (let i = 0; i <= SAMPLES; i++) {
+      const p = pts[i % SAMPLES], t = tan[i % SAMPLES];
+      for (const s of [HALF, -HALF]) verts.push(p.x + t.z * s, 0.15, p.z - t.x * s);
+      if (i < SAMPLES) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
-    if (i % 12 === 0) { const p = at(i * STEP); kit.box('white', p.x, 0.17, p.z, 0.8, 0.1, 5, 0, headingAt(i * STEP)); }
-  }
-  // Start line and gate.
-  for (let i = 0; i < 18; i++) for (let j = 0; j < 2; j++) {
-    kit.box((i + j) % 2 ? 'black' : 'white', AT.x - 17 + i * 2, 0.2, AT.z + j * 2, 2, 0.1, 2);
-    kit.box((i + j) % 2 ? 'black' : 'white', AT.x - 17 + i * 2, 30 + j * 2, AT.z + 1, 2, 2, 1);
-  }
-  for (const s of [-HALF - 4, HALF + 4]) for (let h = 0; h < 17; h++) kit.brick(h % 2 ? 'white' : 'blue', AT.x + s, h * 2, AT.z + 1, 3, 2, 3);
-  // Trees well clear of the road.
-  for (let i = 8; i < SAMPLES; i += 20) {
-    for (const s of [HALF + 16, -HALF - 16]) {
-      const p = at(i * STEP, s);
-      if (pts.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < HALF + 9)) continue;
-      kit.cyl('brown', p.x, 3, p.z, 0.9, 6);
-      [[5, 7], [7, 5], [9, 3]].forEach(([y, w]) => kit.brick('green', p.x, y, p.z, w, 1.8, w));
+    const road = new THREE.BufferGeometry();
+    road.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    road.setIndex(index);
+    road.setAttribute('normal', new THREE.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    const tarmac = new THREE.Mesh(road, new THREE.MeshStandardMaterial({ color: 0x666c74, roughness: 0.6 }));
+    tarmac.receiveShadow = true;
+    root.add(tarmac);
+    const kit = createKit();
+    for (let i = 0; i < SAMPLES; i += 3) {
+      for (const s of [HALF + 1.6, -HALF - 1.6]) {
+        const p = point(i * stride, s);
+        kit.brick(i % 6 ? 'white' : kerb, p.x, 0, p.z, 2.6, 1.6, 2.6);
+      }
+      if (i % 12 === 0) { const p = point(i * stride); kit.box('white', p.x, 0.17, p.z, 0.8, 0.1, 5, 0, heading(i * stride)); }
     }
+    // Start line and gate.
+    for (let i = 0; i < 18; i++) for (let j = 0; j < 2; j++) {
+      kit.box((i + j) % 2 ? 'black' : 'white', AT.x - 17 + i * 2, 0.2, AT.z + j * 2, 2, 0.1, 2);
+      kit.box((i + j) % 2 ? 'black' : 'white', AT.x - 17 + i * 2, 30 + j * 2, AT.z + 1, 2, 2, 1);
+    }
+    for (const s of [-HALF - 4, HALF + 4]) for (let h = 0; h < 17; h++) kit.brick(h % 2 ? 'white' : kerb, AT.x + s, h * 2, AT.z + 1, 3, 2, 3);
+    // Scenery well clear of the road.
+    for (let i = 8; i < SAMPLES; i += 20) {
+      for (const s of [HALF + 16, -HALF - 16]) {
+        const p = point(i * stride, s);
+        if (pts.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < HALF + 9)) continue;
+        if (scenery === 'cacti') {
+          kit.brick('green', p.x, 0, p.z, 2.4, 11, 2.4);
+          [[-2.6, 4], [2.6, 6]].forEach(([dx, y]) => { kit.box('green', p.x + dx * 0.7, y, p.z, 2.6, 1.6, 1.8); kit.brick('green', p.x + dx, y, p.z, 1.8, 4.5, 1.8); });
+        } else {
+          kit.cyl('brown', p.x, 3, p.z, 0.9, 6);
+          const tiers = scenery === 'pines' ? [[5, 8, 'green'], [7, 6, 'green'], [9, 4, 'white'], [11, 2, 'white']] : [[5, 7, 'green'], [7, 5, 'green'], [9, 3, 'green']];
+          tiers.forEach(([y, w, c]) => kit.brick(c, p.x, y, p.z, w, 1.8, w));
+        }
+      }
+    }
+    kit.build(root);
+    root.traverse((o) => { o.userData.debris = true; });
+    group.add(root);
+    return { root, pts, tan, len, stride, round, point, heading, centre: new THREE.Vector3(AT.x + centre[0] * 1.25, 0, AT.z + centre[1] * 1.25) };
   }
-  kit.build(group);
-  group.traverse((o) => { o.userData.debris = true; });
+  const built = [];
+  let track = null;
+  function useTrack(n) {
+    built.forEach((t) => { t.root.visible = false; });
+    track = built[n] || (built[n] = buildTrack(TRACKS[n]));
+    track.root.visible = true;
+  }
+  useTrack(0);
 
   // ---- shared bits: dropped studs, sparks, the flare and the thrown barriers ----
   const dummy = new THREE.Object3D(), color = new THREE.Color();
@@ -151,18 +208,60 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     return { mesh: m, target: null, t: 0, from: new THREE.Vector3() };
   });
 
-  // ---- rivals, built once the first time they are needed ----
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 });
-  const baked = new Map();
+  // ---- vehicles: the land ones from the garage, whatever is added there later ----
+  const land = () => [...document.querySelectorAll('#garage [data-car]')].map((b) => b.dataset.car).filter((t) => MODELS[t] && !FLIERS[t] && !BOATS[t]);
+  const cache = new Map();
   function model(type, paint) {
-    const key = type + paint;
-    if (!baked.has(key)) baked.set(key, bake(type, paint, material));
-    const m = baked.get(key).mesh.clone();
-    m.scale.setScalar(1);
-    return m;
+    const key = `${type} ${paint}`;
+    if (!cache.has(key)) {
+      const g = new THREE.Group(), kit = createKit();
+      MODELS[type](kit, paint, g);
+      kit.build(g);
+      g.scale.setScalar(raceSize(type));
+      cache.set(key, g);
+    }
+    return cache.get(key).clone();
   }
-  // Baked now, so starting a race never stalls.
-  RIVALS.forEach(([type, paint]) => model(type, paint));
+
+  // A small picture of a vehicle, for the choice screen and the cup table. Drawn once each.
+  const pictures = new Map();
+  let studio = null;
+  function picture(type, paint) {
+    const key = `${type} ${paint}`;
+    if (pictures.has(key)) return pictures.get(key);
+    const SIZE = 128;
+    if (!studio) {
+      const room = new THREE.Scene(), light = new THREE.DirectionalLight(0xffffff, 2);
+      light.position.set(-3, 5, 4);
+      room.add(new THREE.HemisphereLight(0xdcebff, 0x8a7a68, 1.4), light);
+      room.environment = environment;
+      const rt = new THREE.WebGLRenderTarget(SIZE, SIZE);
+      rt.texture.colorSpace = THREE.SRGBColorSpace;
+      studio = { room, rt, eye: new THREE.PerspectiveCamera(30, 1, 1, 500), data: new Uint8Array(SIZE * SIZE * 4) };
+    }
+    const { room, rt, eye, data } = studio;
+    const m = model(type, paint);
+    room.add(m);
+    const box = new THREE.Box3().setFromObject(m), mid = box.getCenter(new THREE.Vector3()), span = box.getSize(tmp).length();
+    eye.position.set(mid.x + span * 1.15, mid.y + span * 0.8, mid.z + span * 1.3);
+    eye.lookAt(mid);
+    const was = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
+    renderer.setClearAlpha(0);
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(room, eye);
+    renderer.readRenderTargetPixels(rt, 0, 0, SIZE, SIZE, data);
+    renderer.setRenderTarget(was);
+    renderer.setClearAlpha(alpha);
+    room.remove(m);
+    const canvas = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+    const g = canvas.getContext('2d'), image = g.createImageData(SIZE, SIZE);
+    for (let y = 0; y < SIZE; y++) image.data.set(data.subarray((SIZE - 1 - y) * SIZE * 4, (SIZE - y) * SIZE * 4), y * SIZE * 4);
+    g.putImageData(image, 0, 0);
+    const url = canvas.toDataURL();
+    pictures.set(key, url);
+    return url;
+  }
 
   // ---- screen ----
   const el = (id) => Object.assign(document.createElement('div'), { id });
@@ -171,15 +270,16 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   const actionButton = document.querySelector('[data-action="action"]');
 
   let state = null;   // 'count' | 'race' | 'podium' | 'done'
-  let racers = [], me = null, clock = 0, cool = 0, shown = 0, nitro = 0, slam = false, seek = null, back = null, own = null, finishers = 0;
+  let racers = [], me = null, cup = null, laps = 3, sheet = null, chosen = null, clock = 0, cool = 0, shown = 0, nitro = 0, slam = false, seek = null, back = null, own = null, finishers = 0;
   const podium = new THREE.Group();
   group.add(podium);
   let confetti = [], orbit = 0;
   const desired = new THREE.Vector3(), tmp = new THREE.Vector3();
-  const centre = new THREE.Vector3(AT.x + 100, 0, AT.z + 10);
 
   function clear() {
     closeEnd();
+    sheet?.remove();
+    sheet = null;
     racers.forEach((r) => r.mesh?.removeFromParent());
     racers = [];
     podium.clear();
@@ -193,34 +293,95 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     actionButton.style.backgroundImage = '';
   }
 
-  function start() {
+  // ---- choosing ----
+  const button = (parent, html, pick) => {
+    const b = document.createElement('button');
+    b.innerHTML = html;
+    b.addEventListener('click', pick);
+    parent.append(b);
+    return b;
+  };
+  let picker = null;
+  const closePicker = () => { picker?.remove(); picker = null; };
+  function open(title) {
+    closePicker();
+    picker = el('kart-pick');
+    picker.innerHTML = `<h2>${title}</h2>`;
+    document.body.append(picker);
+    return picker;
+  }
+  const FLAG = '<svg viewBox="0 0 48 48"><path d="M10 44V6h30l-6 10 6 10H10"/><path fill="#fff" d="M10 6h8v10h-8zM26 6h8v10h-8zM18 16h8v10h-8z"/></svg>';
+  const CUPS = '<svg viewBox="0 0 48 48"><path fill="#F2CD37" d="M14 6h20v12a10 10 0 0 1-20 0z"/><path d="M14 9H6c0 8 3 11 9 11M34 9h8c0 8-3 11-9 11M24 28v9M15 43h18v-6H15z"/></svg>';
+  function choose() {
+    const box = open('KART RACE'), modes = document.createElement('div');
+    modes.className = 'modes';
+    box.append(modes);
+    button(modes, `${FLAG}ONE RACE`, () => pickCar(false));
+    button(modes, `${CUPS}GRAND PRIX`, () => pickCar(true));
+    button(box, 'BACK', closePicker);
+  }
+  // Planes and boats leave their wings at home: pick something with wheels from the pictures.
+  function pickCar(grand) {
+    const now = state ? own : car.state.type;
+    chosen = null;
+    if (!FLIERS[now] && !BOATS[now]) return begin(grand);
+    const box = open('PICK YOUR RACER'), cars = document.createElement('div');
+    cars.className = 'cars';
+    box.append(cars);
+    for (const type of land()) {
+      button(cars, `<img alt="${type}" src="${picture(type, paintOf(type))}">`, () => { chosen = type; begin(grand); }).setAttribute('aria-label', type);
+    }
+    button(box, 'BACK', closePicker);
+  }
+
+  // Five different land vehicles, drawn afresh each time.
+  function draw5(type) {
+    const list = land().filter((t) => t !== type && t !== 'custom');
+    for (let i = list.length - 1; i > 0; i--) {
+      const k = Math.floor(Math.random() * (i + 1));
+      [list[i], list[k]] = [list[k], list[i]];
+    }
+    return list.slice(0, 5).map((t, i) => ({ type: t, paint: t === 'red' ? PAINTS[Math.floor(Math.random() * PAINTS.length)] : undefined, pace: PACE[i], points: 0 }));
+  }
+
+  function begin(grand) {
+    closePicker();
     onStart();
     if (!state) {
       const s = car.state;
       back = { x: s.x, z: s.z, heading: s.heading };
       own = s.type;
     }
+    const type = chosen || (FLIERS[own] || BOATS[own] ? 'red' : own);
+    cup = { grand, type, race: 0, rivals: draw5(type), me: { points: 0 } };
+    useTrack(grand ? CUP[0] : Math.floor(Math.random() * TRACKS.length));
+    grid();
+  }
+
+  // Line everyone up for the next race.
+  function grid() {
     clear();
     finishers = 0;
+    const { type } = cup;
+    laps = cup.grand ? 2 : 3;
     document.body.classList.add('kart');
     document.body.classList.remove('boating');
-    // Planes and boats leave their wings at home: a race car stands in.
-    const type = FLIERS[own] || BOATS[own] ? 'red' : own;
     car.setType(type, paintOf(type));
+    car.state.size = car.group.userData.base = raceSize(type);
+    car.group.scale.setScalar(car.state.size);
     group.visible = true;
-    const rivals = RIVALS.filter(([t]) => t !== type).slice(0, 5);
     // Two columns, three rows; the player starts at the back.
     const slot = (i) => ({ d: -12 - Math.floor(i / 2) * 18, side: i % 2 ? -8 : 8 });
-    racers = rivals.map(([t, paint], i) => {
-      const r = { type: t, paint, ...slot(i), travelled: slot(i).d, pace: PACE[i], speed: 0, spin: 0, frozen: 0, y: 0, vy: 0, finished: 0, mesh: model(t, paint) };
+    racers = cup.rivals.map((entry, i) => {
+      const r = { entry, type: entry.type, paint: entry.paint, ...slot(i), travelled: slot(i).d, lane: slot(i).side, shove: 0, pace: entry.pace, speed: 0, spin: 0, frozen: 0, y: 0, vy: 0, finished: 0, mesh: model(entry.type, entry.paint) };
       group.add(r.mesh);
       return r;
     });
     const p = slot(5);
-    me = { type, paint: paintOf(type), player: true, travelled: p.d, last: wrap(p.d), finished: 0 };
+    me = { entry: cup.me, type, paint: paintOf(type), player: true, side: p.side, travelled: p.d, last: track.round(p.d), finished: 0 };
     racers.push(me);
-    const spot = at(p.d, p.side);
-    car.place(spot.x, spot.z, headingAt(p.d));
+    const spot = track.point(p.d, p.side);
+    car.place(spot.x, spot.z, track.heading(p.d));
     racers.forEach((r) => r !== me && seat(r, 0));
     camera.position.set(spot.x - Math.sin(car.state.heading) * 52, 46, spot.z - Math.cos(car.state.heading) * 52);
     state = 'count';
@@ -231,7 +392,39 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     document.body.append(hud);
   }
 
+  // Points so far; the player wins a tie.
+  const standings = () => [cup.me, ...cup.rivals].sort((a, b) => b.points - a.points || (a === cup.me ? -1 : b === cup.me ? 1 : 0));
+
+  // After each cup race: who is where, as pictures and points.
+  function table() {
+    state = 'table';
+    racers.forEach((r, i) => { r.entry.points += POINTS[i]; });
+    const rank = place();
+    hud.remove();
+    countEl?.remove();
+    engine(null);
+    actionButton.style.backgroundImage = '';
+    sheet = el('kart-table');
+    sheet.innerHTML = `<h2>YOU CAME ${PLACES[rank - 1]}!</h2>`;
+    for (const entry of standings()) {
+      const mine = entry === cup.me, row = document.createElement('div');
+      const type = mine ? cup.type : entry.type;
+      row.className = mine ? 'me' : '';
+      row.innerHTML = `<img alt="${type}" src="${picture(type, mine ? paintOf(type) : entry.paint)}">${mine ? '<span>YOU</span>' : ''}<b>${entry.points}</b>`;
+      sheet.append(row);
+    }
+    const born = performance.now();
+    button(sheet, 'NEXT RACE', () => {
+      if (performance.now() - born < 700) return;   // a thumb still on GO does not skip it
+      useTrack(CUP[++cup.race]);
+      grid();
+    });
+    document.body.append(sheet);
+    pop();
+  }
+
   function stop() {
+    closePicker();
     if (!state) return;
     state = null;
     clear();
@@ -249,9 +442,9 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   }
 
   function seat(r, dt) {
-    at(r.travelled, r.side, r.mesh.position);
+    track.point(r.travelled, r.side, r.mesh.position);
     r.mesh.position.y = 0.2 + r.y;
-    r.mesh.rotation.y = headingAt(r.travelled) + (r.spin > 0 ? (1 - r.spin / 1.5) * Math.PI * 2 : 0);
+    r.mesh.rotation.y = track.heading(r.travelled) + (r.spin > 0 ? (1 - r.spin / 1.5) * Math.PI * 2 : 0);
     if (r.frozen > 0 && dt && Math.random() < 0.6) {
       const p = r.mesh.position;
       spark(p.x + Math.random() * 8 - 4, 4 + Math.random() * 6, p.z + Math.random() * 8 - 4, 0, 8, 0, Math.random() < 0.5 ? 0x7fd0ff : 0xfff3b0, 0.9, 0.25, 0);
@@ -368,10 +561,14 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   function drivePlayer(dt) {
     const s = car.state;
     const held = state === 'race' ? input.state : {};
+    // A player who is behind gets the same help, as long as GO is held.
+    const help = held.go && !held.back && s.speed > 20 ? catchUp(me) : 1;
+    if (help > 1 && nitro <= 0) Object.assign(s, { padSpeed: (held.boost ? 52 : 34) * help, padTimer: 0.1 });
     car.update(dt, held, { colliders: [], groundAt: () => 0 });
     if (state === 'count') s.speed = 0;
     // Nearest point of the track, searched round where the car was.
     let best = 0, near = Infinity;
+    const { pts, tan, len: LEN, stride: STEP } = track;
     const around = Math.floor(me.last / STEP);
     for (let k = -20; k <= 20; k++) {
       const i = (around + k + SAMPLES) % SAMPLES, d = (s.x - pts[i].x) ** 2 + (s.z - pts[i].z) ** 2;
@@ -385,12 +582,13 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       s.x -= t.z * over; s.z += t.x * over;
       car.group.position.x = s.x; car.group.position.z = s.z;
     }
-    const d = wrap(best * STEP + along);
+    const d = track.round(best * STEP + along);
     let step = d - me.last;
     if (step > LEN / 2) step -= LEN;
     if (step < -LEN / 2) step += LEN;
     me.travelled += step;
     me.last = d;
+    me.side = THREE.MathUtils.clamp(side, -HALF + 4, HALF - 4);
     engine(s, held, 1);
     effects.drive(s, held.go && held.boost, dt);
     return s;
@@ -400,8 +598,10 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     const rank = place(), s = car.state;
     for (const r of racers) {
       if (r.player) continue;
-      // Behind third: rivals ease off. In the lead: the chasers push harder.
-      const band = rank > 3 ? 0.85 : rank === 1 && r.travelled < me.travelled ? 1.15 : 1;
+      // Catch-up: the further behind the leader, the quicker. Player behind third: the rivals ahead
+      // ease off. Player in the lead: the chasers push harder.
+      const behind = r.travelled < me.travelled;
+      const band = rank > 3 && !behind ? 0.85 : Math.max(rank === 1 ? 1.15 : 1, catchUp(r));
       const want = state !== 'count' && r.frozen <= 0 ? r.pace * band * (r.spin > 0 ? 0.25 : 1) : 0;
       r.speed += THREE.MathUtils.clamp(want - r.speed, -80 * dt, 24 * dt);
       r.spin -= dt;
@@ -410,26 +610,65 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       r.vy -= 90 * dt;
       r.y = Math.max(0, r.y + r.vy * dt);
       if (!r.y) r.vy = 0;
+      // A shove slides it across the road, then it eases back to its own lane.
+      r.side += r.shove * dt + (r.lane - r.side) * Math.min(1, dt * 0.5);
+      r.shove *= Math.max(0, 1 - dt * 5);
+      r.side = THREE.MathUtils.clamp(r.side, -HALF + 5, HALF - 5);
       seat(r, dt);
-      // Bumping is soft: both get nudged apart sideways.
-      const p = r.mesh.position, gap = Math.hypot(p.x - s.x, p.z - s.z);
-      if (gap < 9 && s.y < 4 && r.y < 4) {
-        const push = (9 - gap) / (gap || 1);
-        s.x += (s.x - p.x) * push * 0.5; s.z += (s.z - p.z) * push * 0.5;
-        r.side = THREE.MathUtils.clamp(r.side + (r.side > 0 ? 1 : -1) * dt * 8, -HALF + 5, HALF - 5);
+    }
+    bump(s);
+  }
+
+  // 1 for the leader, rising to 1.15 for a driver a long way back.
+  const catchUp = (r) => 1 + Math.min(0.15, Math.max(0, Math.max(...racers.map((o) => o.travelled)) - r.travelled - 20) / 500);
+
+  // Cars that touch push each other apart sideways, the heavier one giving less. Nobody is slowed.
+  let thud = 0;
+  function bump(s) {
+    for (let i = 0; i < racers.length; i++) {
+      for (let j = i + 1; j < racers.length; j++) {
+        const a = racers[i], b = racers[j];
+        let ahead = (a.travelled - b.travelled) % track.len;
+        if (ahead > track.len / 2) ahead -= track.len;
+        if (ahead < -track.len / 2) ahead += track.len;
+        const across = a.side - b.side, overlap = 9.5 - Math.abs(across);
+        if (Math.abs(ahead) > 14 || overlap <= 0 || (a.y || 0) > 4 || (b.y || 0) > 4 || (a.player || b.player) && s.y > 4) continue;
+        const way = across >= 0 ? 1 : -1, wa = weight(a.type), wb = weight(b.type);
+        shift(a, way * overlap * wb / (wa + wb), s);
+        shift(b, -way * overlap * wa / (wa + wb), s);
+        if ((a.player || b.player) && thud <= 0 && overlap > 1) { thud = 0.5; note(150, 0, 0.12, 'square', 0.1, 60); }
       }
     }
   }
+  function shift(r, by, s) {
+    if (!r.player) { r.shove += by * 6; return; }
+    const t = track.tan[Math.floor(r.last / track.stride) % SAMPLES];
+    const to = THREE.MathUtils.clamp(r.side + by * 0.5, -HALF + 4, HALF - 4) - r.side;
+    r.side += to;
+    s.x += t.z * to; s.z -= t.x * to;
+    car.group.position.x = s.x; car.group.position.z = s.z;
+  }
 
   function finish() {
+    const last = cup.grand && cup.race === CUP.length - 1;
+    if (cup.grand && !last) return table();
+    let rank = place(), top = racers.slice(0, 3);
+    if (last) {   // the cup podium goes by points over all the races
+      racers.forEach((r, i) => { r.entry.points += POINTS[i]; });
+      const order = standings().map((e) => racers.find((r) => r.entry === e));
+      rank = order.indexOf(me) + 1;
+      top = order.slice(0, 3);
+    }
     state = 'podium';
     clock = 0; orbit = 0;
-    const rank = place(), top = racers.slice(0, 3);
+    const centre = track.centre;
     hud.remove();
     countEl?.remove();
     document.body.classList.add('kart-podium');
     banner = el('kart-banner');
-    banner.textContent = rank === 1 ? 'VICTORY! YOU FINISHED 1ST!' : `HOORAY! YOU FINISHED ${PLACES[rank - 1]}!`;
+    banner.textContent = cup.grand
+      ? (rank === 1 ? 'YOU WON THE CUP!' : `GREAT RACING! YOU CAME ${PLACES[rank - 1]}!`)
+      : (rank === 1 ? 'VICTORY! YOU FINISHED 1ST!' : `HOORAY! YOU FINISHED ${PLACES[rank - 1]}!`);
     document.body.append(banner);
     racers.forEach((r) => { if (r.mesh) r.mesh.visible = false; });
     car.group.visible = riders.driver.visible = false;
@@ -443,6 +682,13 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       stand.brick(c, centre.x + x, 0, centre.z, 13, h, 18);
       for (let n = 0; n <= i; n++) stand.box('black', centre.x + x + (n - i / 2) * 2.4, h / 2 - 1.5, centre.z - 9.2, 1.2, 3, 0.4);
     });
+    if (last) {   // a gold cup in front of the winner
+      const z = centre.z - 17;
+      stand.box('yellow', centre.x, 0, z, 6, 1.4, 6);
+      stand.cyl('yellow', centre.x, 4, z, 1, 5.5);
+      stand.cyl('yellow', centre.x, 9.5, z, 4, 6);
+      [-5, 5].forEach((dx) => stand.box('yellow', centre.x + dx, 8, z, 1.2, 4, 1.2));
+    }
     stand.build(podium);
     top.forEach((r, i) => {
       const m = model(r.type, r.paint);
@@ -452,13 +698,14 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       podium.add(m);
     });
     confetti = Array.from({ length: 160 }, () => ({ x: centre.x + Math.random() * 70 - 35, y: 20 + Math.random() * 45, z: centre.z + Math.random() * 60 - 30, size: 1, spin: Math.random() * 6, c: RAINBOW[Math.floor(Math.random() * 6)] }));
-    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.16, 0.18, 'triangle', 0.15));
+    MOMENTS.fanfare(0.35);
     pop();
   }
 
   function celebrate(dt) {
     clock += dt;
     orbit += dt * 0.7;
+    const centre = track.centre;
     engine(null);
     actions.update(dt, car);
     const far = camera.aspect < 1 ? 118 : 74;   // a phone held upright needs to stand further off
@@ -478,7 +725,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       banner.remove();
       showEnd({
         title,
-        onAgain: start,
+        onAgain: () => begin(cup.grand),
         onChoose: () => { stop(); onChoose(); },
         onRoam: stop,
       });
@@ -487,6 +734,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
 
   function update(raw) {
     const dt = raw;
+    if (state === 'table') return engine(null);
     car.group.visible = state === 'count' || state === 'race';
     if (!car.group.visible) return celebrate(dt);
     clock += dt;
@@ -495,16 +743,17 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       if (left < shown && left > 0) {
         shown = left;
         say(String(left));
-        note(70, 0, 0.5, 'sawtooth', 0.16, 190);   // engines rev
+        MOMENTS.rev(0.4, 1 + (3 - left) * 0.12);   // engines rev
       }
       if (clock >= 3) {
         state = 'race';
         clock = 0;
         say('GO!');
-        note(900, 0, 0.6, 'square', 0.09, 2200);   // launch whistle
+        MOMENTS.go(0.3);   // launch whistle
       }
     } else if (countEl && clock > 0.9) { countEl.remove(); countEl = null; }
-    cool = Math.max(0, cool - dt);
+    cool = Math.max(0, cool - dt * (place() > 3 ? 1.6 : 1));   // tricks come back sooner at the back
+    thud -= dt;
     actionButton.style.backgroundImage = cool ? `conic-gradient(rgba(15,23,42,.75) ${(cool / COOLDOWN) * 360}deg, transparent 0)` : '';
 
     const s = drivePlayer(dt);
@@ -515,10 +764,10 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     boosters.update(car, input.state.boost);
     riders.follow(car.group, s.type);
 
-    for (const r of racers) if (!r.finished && r.travelled >= LAPS * LEN) r.finished = ++finishers;
+    for (const r of racers) if (!r.finished && r.travelled >= laps * track.len) r.finished = ++finishers;
     racers.sort((a, b) => (a.finished || 99) - (b.finished || 99) || b.travelled - a.travelled);
-    const lap = THREE.MathUtils.clamp(Math.floor(me.travelled / LEN) + 1, 1, LAPS);
-    const text = `<b>${PLACES[place() - 1]}</b><span>LAP ${lap}/${LAPS}</span>`;
+    const lap = THREE.MathUtils.clamp(Math.floor(me.travelled / track.len) + 1, 1, laps);
+    const text = `<b>${PLACES[place() - 1]}</b><span>LAP ${lap}/${laps}</span>`;
     if (hud.innerHTML !== text) hud.innerHTML = text;
 
     views.lens();
@@ -536,7 +785,8 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   }
 
   return {
-    start, stop, update, ability, group,
+    choose, stop, update, ability, group,
     get active() { return !!state; },
+    get picking() { return !!picker; },
   };
 }

@@ -1,4 +1,4 @@
-import { note } from './Sound.js';
+import { note, soundLevel } from './Sound.js';
 
 // Friendly voice, city music, photo button and sticker book. Everything is offline: speech comes
 // from the device, music is synthesised, photos and stickers stay on the device.
@@ -15,6 +15,7 @@ export function speak(text) {
   const u = new SpeechSynthesisUtterance(text);
   u.pitch = 1.3;
   u.rate = 0.95;
+  u.volume = soundLevel();
   speechSynthesis.speak(u);
 }
 
@@ -26,8 +27,8 @@ const BEAT = 0.3;
 let timer = 0, bar = 0;
 function playBar() {
   if (document.hidden) return;
-  BARS[bar % 8].forEach((f, i) => note(f, i * BEAT, BEAT * 0.7, 'triangle', 0.035));
-  [0, 2].forEach((i) => note(BASS[bar % 8], i * BEAT, BEAT * 1.2, 'sine', 0.06));
+  BARS[bar % 8].forEach((f, i) => note(f, i * BEAT, BEAT * 0.7, 'triangle', 0.035, 0, 'music'));
+  [0, 2].forEach((i) => note(BASS[bar % 8], i * BEAT, BEAT * 1.2, 'sine', 0.06, 0, 'music'));
   bar++;
 }
 function music(on) {

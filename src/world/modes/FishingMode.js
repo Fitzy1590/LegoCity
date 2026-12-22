@@ -47,7 +47,7 @@ body.angling:not(.in-garage):not(.walking) #controls { visibility: hidden; }
 `;
 
 export function startFishing(ctx, s) {
-  const { group, box, target, show, done, speak, claim, hold, onStop } = ctx;
+  const { group, box, target, show, done, speak, claim, hold, onStop, onEnd } = ctx;
 
   if (!document.getElementById('fishing-style')) document.head.append(Object.assign(document.createElement('style'), { id: 'fishing-style', textContent: CSS }));
   const ui = Object.assign(document.createElement('div'), { id: 'fishing', hidden: true });
@@ -121,7 +121,9 @@ export function startFishing(ctx, s) {
   }
   ui.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(); });
   claim('action', 'REEL', tap);
-  onStop(() => { ui.remove(); document.body.classList.remove('angling'); });
+  const away = () => { ui.remove(); document.body.classList.remove('angling'); };
+  onStop(away);
+  onEnd(away);   // out of time: clear the screen for the end buttons
   show(0, CATCH);
   go('sail');
 

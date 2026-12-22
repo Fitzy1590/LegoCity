@@ -147,7 +147,7 @@ export function createPickups(scene, fixedLoops, say) {
       }
     });
     // Effects that last: grow smoothly into a giant, and keep the rocket burning.
-    const size = active.giant ? 1.9 : 1;
+    const size = (car.group.userData.base || 1) * (active.giant ? 1.9 : 1);
     car.group.scale.setScalar(car.group.scale.x + (size - car.group.scale.x) * Math.min(1, dt * 6));
     if (active.rocket && !s.airborne) {
       s.ringTimer = 0.2;

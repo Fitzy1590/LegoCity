@@ -134,7 +134,12 @@ export function createGarage(environment) {
     show(type, color, who, sticker, pet) {
       shown = type;
       buildModel(car, type, color);
-      car.scale.setScalar({ b737: 0.8, b747: 0.55, a380: 0.48, orion: 0.65 }[type] || (type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15));   // big ones shrink to fit
+      // Everything is fitted to the turntable here; true relative sizes show out in the city.
+      car.scale.setScalar(1);
+      car.rotation.y = 0;
+      car.updateMatrixWorld(true);
+      const fit = new THREE.Box3().setFromObject(car).getSize(new THREE.Vector3());
+      car.scale.setScalar(Math.min(1.15, 26 / Math.max(fit.x, fit.z, 1)));
       if (BOATS[type]) car.scale.setScalar(Math.min(1.3, 7.5 / BOATS[type].radius));   // ships shrink to fit the turntable
       extras.set(who, sticker, pet);
     },
