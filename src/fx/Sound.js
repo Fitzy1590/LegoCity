@@ -1,4 +1,4 @@
-// Synthesised horns and vehicle sounds with Web Audio. No audio files, so it works offline.
+// Horns and vehicle action sounds with Web Audio. All files are cached by sw.js, so it works offline.
 
 let ctx = null, noiseBuffer = null, master = null;
 
@@ -60,32 +60,72 @@ function hiss(at, dur, frequency, volume = 0.15, kind = 'bandpass') {
 const tune = (notes, step, type, volume) => notes.forEach((f, i) => f && note(f, i * step, step * 0.9, type, volume));
 const twice = (pitches, dur, type, volume, gap = 0.05) => [0, dur + gap].forEach((at) => note(pitches, at, dur, type, volume));
 
+// Recorded engine and horn loops (assets/sounds/CREDITS.md), loaded on the first touch.
+export const SAMPLES = ['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto',
+  'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren'];
+export const buffers = {};
+let loading = null;
+export function loadSamples() {
+  loading = loading || Promise.all(SAMPLES.map(async (name) => {
+    const data = await (await fetch(`assets/sounds/${name}.ogg`)).arrayBuffer();
+    buffers[name] = await audio().decodeAudioData(data);
+  })).catch(() => { loading = null; });   // try again at the next touch
+  return loading;
+}
+addEventListener('pointerdown', loadSamples);
+addEventListener('keydown', loadSamples);
+
+// A horn sound held for dur seconds; rate changes its pitch.
+function toot(name, rate, at = 0, dur = 0.2, volume = 0.45) {
+  const a = audio(), t = a.currentTime + at, src = a.createBufferSource(), gain = a.createGain();
+  if (!buffers[name]) return;
+  src.buffer = buffers[name];
+  src.loop = name !== 'bell';
+  src.playbackRate.value = rate;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(volume, t + 0.015);
+  gain.gain.setValueAtTime(volume, t + dur - 0.04);
+  gain.gain.linearRampToValueAtTime(0, t + dur);
+  src.connect(gain).connect(out());
+  src.start(t);
+  src.stop(t + dur);
+}
+// toots: [start, length] pairs. rates: pitches sounding together.
+const honk = (name, rates, toots, volume) => () => toots.forEach(([at, dur]) => [].concat(rates).forEach((r) => toot(name, r, at, dur, volume)));
+const ONE = (d) => [[0, d]], TWO = (d, gap = 0.08) => [[0, d], [d + gap, d]], THREE = (d) => [[0, d], [d + 0.06, d], [2 * d + 0.12, d * 2]];
+
 // A different horn for every vehicle.
 export const HORNS = {
-  red: () => twice([587, 740], 0.11, 'square'),
-  purple: () => twice([587, 740], 0.11, 'square'),
-  monster: () => note([98, 123, 147], 0, 0.9, 'sawtooth', 0.12),
-  woolies: () => note([277, 349], 0, 0.55, 'sawtooth', 0.08),
-  digger: () => twice(196, 0.3, 'square', 0.08, 0.15),
-  fire: () => { note([370, 466], 0, 0.45, 'sawtooth', 0.09); note([330, 415], 0.5, 0.7, 'sawtooth', 0.09); },
-  police: () => note(500, 0, 0.35, 'square', 0.07, 1300),
-  tipper: () => note([220, 262], 0, 0.8, 'sawtooth', 0.09),
-  mixer: () => twice([130, 165], 0.35, 'square', 0.09),
-  tanker: () => note([155, 196, 233], 0, 1, 'sawtooth', 0.08),
-  tow: () => { note(440, 0, 0.2); note(330, 0.22, 0.35); },
-  garbage: () => { note(175, 0, 0.25, 'sawtooth', 0.1); note(175, 0.3, 0.6, 'sawtooth', 0.1); },
-  dozer: () => note(82, 0, 0.8, 'square', 0.12, 70),
+  red: honk('beep', 1, TWO(0.14)),
+  purple: honk('beep', 1.32, TWO(0.1, 0.05)),
+  custom: honk('beep', 1.15, THREE(0.09)),
+  monster: honk('ship', 0.7, ONE(1.1), 0.6),
+  woolies: honk('beep', 0.78, ONE(0.6)),
+  digger: honk('beep', 0.55, TWO(0.3, 0.15)),
+  fire: honk('ship', [1.25, 1.58], TWO(0.45, 0.06), 0.35),
+  police: () => { note(500, 0, 0.35, 'square', 0.07, 1300); note(500, 0.37, 0.35, 'square', 0.07, 1300); },
+  tipper: honk('beep', [0.55, 0.69], ONE(0.8), 0.35),
+  mixer: honk('signal', 0.7, TWO(0.35)),
+  tanker: honk('ship', [0.95, 1.19], ONE(1), 0.35),
+  tow: () => { toot('beep', 1, 0, 0.2); toot('beep', 0.75, 0.24, 0.4); },
+  garbage: honk('signal', 0.5, TWO(0.25, 0.1)),
+  dozer: honk('blare', 0.8, ONE(0.9), 0.6),
   icecream: () => tune([784, 659, 523, 659, 784, 1047], 0.13, 'triangle', 0.14),
-  ambulance: () => twice([660, 880], 0.18, 'triangle', 0.13),
-  logger: () => { note([311, 370, 466], 0, 0.35, 'triangle', 0.1); note([311, 370, 466], 0.45, 0.9, 'triangle', 0.1); },
-  flatbed: () => twice(523, 0.09, 'square'),
-  plane: () => { note([233, 294], 0, 0.3, 'triangle', 0.13); note([311, 392], 0.35, 0.6, 'triangle', 0.13); },
-  batmobile: () => { note([87, 130], 0, 0.3, 'sawtooth', 0.14); note([73, 110], 0.34, 0.7, 'sawtooth', 0.14, 60); },
-  heli: () => twice([392, 494], 0.16, 'square'),
+  ambulance: () => [0, 1, 2, 3].forEach((i) => toot('signal', i % 2 ? 0.95 : 1.27, i * 0.3, 0.3)),
+  logger: honk('beep', [0.45, 0.6], TWO(0.35, 0.1), 0.35),
+  flatbed: honk('signal', 1.2, TWO(0.12)),
+  snowplough: honk('beep', [0.84, 1.06], TWO(0.3), 0.35),
+  batmobile: honk('blare', [1.2, 1.5], TWO(0.22), 0.4),
+  motorbike: honk('beep', 1.75, TWO(0.08, 0.05), 0.4),
+  plane: honk('bell', 0.6, TWO(0.4, 0.05), 0.6),
+  prop: honk('bell', 1, TWO(0.25, 0.05), 0.6),
+  jet: honk('signal', [1.5, 1.9], ONE(0.5), 0.3),
+  airliner: honk('ship', [0.55, 0.82], ONE(1.4), 0.4),
+  seaplane: honk('ship', 1.7, THREE(0.14)),
+  heli: honk('signal', 1.65, THREE(0.08), 0.4),
   xwing: () => tune([880, 1175, 1760], 0.09, 'triangle', 0.14),
   tie: () => { note(420, 0, 0.7, 'sawtooth', 0.07, 900); note(430, 0, 0.7, 'sawtooth', 0.07, 300); },
   falcon: () => note([110, 165, 220], 0, 0.8, 'triangle', 0.14, 260),
-  snowplough: () => tune([1568, 1319, 1568, 1319], 0.16, 'sine', 0.16),
 };
 
 export const horn = (type) => (HORNS[type] || HORNS.red)();
