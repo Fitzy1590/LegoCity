@@ -2,6 +2,8 @@
 // hold GO and it takes off by itself, steer with the arrows, hold the down arrow to land.
 // Nothing can go wrong: flying into a building just smashes it.
 
+import { prop } from './Planes.js';
+
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
 const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
@@ -10,13 +12,11 @@ const CLIMB = 22, DIVE = 28;      // units per second
 const EDGE = 1090;                // used when the world does not say how big it is
 export const RUNWAY = { x: -500, z: 480, heading: Math.PI / 2 };   // fallback if the world has none
 
-export function plane(kit, color = 'white') {
+export function plane(kit, color = 'white', group) {
   // Fuselage, nose and windows.
   kit.box(color, 0, 4, 0, 5, 5, 17);
   kit.box(color, 0, 4.6, 9.4, 4, 3.8, 2);
-  kit.cyl('red', 0, 6.4, 11, 1.2, 1.4, 'z');
-  kit.box('grey', 0, 6.2, 11.9, 9, 0.7, 0.3);
-  kit.box('grey', 0, 6.2, 11.9, 0.7, 9, 0.3);
+  prop(group, 0, 6.4, 11.2, 4.5);
   kit.box('glass', 0, 8.4, 4.5, 4.4, 1.8, 3.4);
   [-2.55, 2.55].forEach((x) => [-4, -1.5, 1].forEach((z) => kit.box('glass', x, 6.6, z, 0.2, 1.4, 1.5)));
   kit.box('blue', 0, 5.2, 0, 5.2, 0.8, 17.2);
@@ -47,6 +47,15 @@ const SPECS = {
 };
 export const PLANES = Object.keys(SPECS);
 
+// Boost adds speed, not height. Pressed on the ground, it still finishes the take-off.
+const CLEAR = 14;
+function boostHolds(s, boost, ground) {
+  if (boost && !s.boosting) s.lifting = s.y <= ground + 0.05;
+  s.boosting = boost;
+  if (s.y - ground >= CLEAR) s.lifting = false;
+  return boost && !s.lifting;
+}
+
 // One frame of flight. s: the vehicle state. Moves it; the vehicle handles collisions.
 export function fly(s, dt, input, world) {
   const spec = { ...BASE, ...SPECS[s.type] };
@@ -74,8 +83,9 @@ export function fly(s, dt, input, world) {
 
   const ground = world.groundAt(s.x, s.z);
   let climb = 0;
+  const held = boostHolds(s, boost, ground);
   if (input.back && flying) climb = -DIVE;
-  else if (go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
+  else if (!held && go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
   s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   if (landed) s.speed = Math.min(s.speed, spec.taxi);
@@ -100,7 +110,8 @@ export function flyHeli(s, dt, input, world) {
   s.x = Math.max(-edge, Math.min(edge, s.x));
   s.z = Math.max(-edge, Math.min(edge, s.z));
   const ground = world.groundAt(s.x, s.z);
-  const climb = input.back ? -22 : (input.go || boost) && s.y < ceiling(world) ? 18 : 0;
+  const held = boostHolds(s, boost, ground);
+  const climb = input.back ? -22 : !held && (input.go || boost) && s.y < ceiling(world) ? 18 : 0;
   s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;
   const ease = Math.min(1, dt * 4);
