@@ -124,7 +124,7 @@ const SHELL = [
   './src/world/Pads.js',
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
-  './src/world/Weather.js',
+  './src/world/Weather.js', './src/world/Mountains.js',
   './src/fx/Effects.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',
