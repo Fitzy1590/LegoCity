@@ -1,25 +1,23 @@
 import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
+import { AIRPORT, jumpSite } from './Layout.js';
 
 // Big-air stunt ramps: drive on, get a speed boost, fly through a fire hoop with explosions.
 // dir is [dx, dz], always along an axis. (x, z) is where the ramp starts at road level.
 const LEN = 40, H = 14, HALF_W = 8, GRAVITY = 36, SPEED = 70;
 const LANDING = 260;   // ground kept clear beyond the lip
 
+// Order matters: City.js puts a landmark under each one by its place in this list.
 export const JUMPS = [
-  { name: 'AIRPORT', x: -340, z: 480, dir: [1, 0], vy: 44 },
-  { name: 'T-REX', x: -420, z: -420, dir: [-1, 0], vy: 46 },
-  { name: 'LONG NECK', x: -400, z: -570, dir: [-1, 0], vy: 52 },
-  { name: 'PYRAMID', x: -150, z: -450, dir: [1, 0], vy: 46 },
-  { name: 'BIG TOWER', x: 150, z: -600, dir: [1, 0], vy: 60 },
-  { name: 'CASTLE', x: 450, z: -420, dir: [1, 0], vy: 50 },
-  { name: 'SHIP', x: -300, z: 120, dir: [-1, 0], vy: 44 },
-  { name: 'JUMBO', x: 420, z: 480, dir: [-1, 0], vy: 50 },
-  { name: 'BIG WHEEL', x: 820, z: 0, dir: [1, 0], vy: 50 },
-  { name: 'ROCKET', x: -300, z: 900, dir: [1, 0], vy: 60 },
-  { name: 'SNOWMAN', x: 300, z: 900, dir: [1, 0], vy: 48 },
-  { name: 'VOLCANO', x: -820, z: 0, dir: [-1, 0], vy: 50 },
-].map((j) => ({ ...j, len: LEN, height: H, gravity: GRAVITY, speed: SPEED, heading: Math.atan2(j.dir[0], j.dir[1]) }));
+  ['AIRPORT', 44], ['T-REX', 46, 'dino'], ['LONG NECK', 52, 'dino'], ['PYRAMID', 46, 'desert'], ['BIG TOWER', 60, 'midtown'],
+  ['CASTLE', 50, 'kingdom'], ['SHIP', 44, 'harbour'], ['JUMBO', 50], ['BIG WHEEL', 50, 'fair'], ['ROCKET', 60, 'country'],
+  ['SNOWMAN', 48, 'snow'], ['VOLCANO', 50, 'canyon'],
+].map(([name, vy, theme]) => {
+  // The two airport jumps sit on the runway; the rest move every time.
+  const spot = theme ? jumpSite(theme)
+    : { x: AIRPORT.x + (name === 'JUMBO' ? 420 : -340), z: AIRPORT.z, dir: [name === 'JUMBO' ? -1 : 1, 0] };
+  return { name, vy, ...spot, len: LEN, height: H, gravity: GRAVITY, speed: SPEED, heading: Math.atan2(spot.dir[0], spot.dir[1]) };
+});
 
 // Distance along the ramp (u) and across it (v).
 export const local = (j, x, z) => ({
@@ -40,10 +38,33 @@ export function inJumpLane(x, z, w, d) {
   });
 }
 
+// Small boost ramps scattered along the streets; they come and go with the city around the car.
+export const BOOSTS = new Set();
+export function addBoost(kit, x, z, dir) {
+  const j = { boost: true, x, z, dir, len: 16, height: 5, half: 6, vy: 34, gravity: 40, speed: 62, heading: Math.atan2(dir[0], dir[1]) };
+  const alongX = dir[0] !== 0, pitch = Math.atan(j.height / j.len), run = Math.hypot(j.len, j.height);
+  const [mx, mz] = at(j, j.len / 2);
+  const tilt = alongX ? [0, 0, dir[0] * pitch] : [-dir[1] * pitch, 0, 0];
+  kit.box('orange', mx, j.height / 2 - 0.4, mz, alongX ? run : 12, 0.6, alongX ? 12 : run, ...tilt);
+  for (let u = 2; u < j.len; u += 4) {
+    const h = (u / j.len) * j.height;
+    [-6, 6].forEach((v) => {
+      const [px, pz] = at(j, u, v);
+      kit.box((u - 2) % 8 ? 'black' : 'yellow', px, 0, pz, alongX ? 4 : 1.2, h + 0.6, alongX ? 1.2 : 4);
+    });
+    for (let v = -4; v <= 4; v += S) {
+      const [px, pz] = at(j, u - Math.abs(v) * 0.5, v);
+      kit.stud('yellow', px, ((u - Math.abs(v) * 0.5) / j.len) * j.height + 0.4, pz, ...tilt);
+    }
+  }
+  BOOSTS.add(j);
+  return j;
+}
+
 export function rampAt(x, z) {
-  for (const j of JUMPS) {
+  for (const j of [...JUMPS, ...BOOSTS]) {
     const { u, v } = local(j, x, z);
-    if (u >= 0 && u <= j.len && Math.abs(v) <= HALF_W) return { jump: j, u, v, y: (u / j.len) * j.height };
+    if (u >= 0 && u <= j.len && Math.abs(v) <= (j.half || HALF_W)) return { jump: j, u, v, y: (u / j.len) * j.height };
   }
   return null;
 }
@@ -122,6 +143,18 @@ export function createJumps(scene, colliders) {
     const j = car.jump;
     if (!j) return;
     const d = local(j, car.x, car.z).u - j.len;
+    if (j.boost) {
+      // A blast either side at take-off and again at the top.
+      [4, apex(j)].forEach((at0, n) => {
+        if (car.fired.has(n) || d < at0) return;
+        car.fired.add(n);
+        [-1, 1].forEach((s) => {
+          const [x, z] = at(j, j.len + at0 + 6, s * 12);
+          effects.explode(x, flight(j, at0) - 3, z, n ? 45 : 25);
+        });
+      });
+      return;
+    }
     const list = blasts[JUMPS.indexOf(j)];
     list.forEach((b) => {
       if (car.fired.has(b) || d < b.d) return;

@@ -14,9 +14,11 @@ import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
-import { RUNWAY, FLIERS } from './vehicle/Plane.js';
+import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createAccessories } from './vehicle/Accessories.js';
+import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { steerHelp } from './vehicle/Helper.js';
@@ -35,13 +37,11 @@ const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
-world.city.onBuild = world.smash.add;
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
+// Road loops for traffic come from the world, which adds and drops them as it streams.
+const traffic = createTraffic(scene, world.lanes);
 const skyPlanes = createSkyPlanes(scene);
-// Road loops for traffic come from the world; these squares cover the current street grid.
-const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, way * r]];
-const traffic = createTraffic(scene, world.lanes || [square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1)]);
 let cheered = false, dirt = 0;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
@@ -63,6 +63,7 @@ input.on('action', (down) => { if (down) actions.trigger(car); });
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
+const HANG_SCALE = 0.45;
 const MEGA_AIR = 0.8;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
@@ -74,18 +75,27 @@ const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
 const paint = saved.paint || {};
 let helper = saved.helper !== false;   // on until switched off
+let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
+Object.assign(build, saved.build);
+const riders = createAccessories(scene);
+riders.set(driver, sticker);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
 function choose() {
   car.setType(picked, paint[picked]);
-  garage.show(picked, paint[picked]);
+  garage.show(picked, paint[picked], driver, sticker);
+  riders.set(driver, sticker);
+  mark('data-driver', driver);
+  mark('data-sticker', sticker);
+  garageUI.querySelector('.parts').hidden = picked !== 'custom';
+  for (const part of Object.keys(PARTS)) garageUI.querySelector(`[data-part="${part}"]`).textContent = PARTS[part][build[part]];
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
   label();
   const h = garageUI.querySelector('[data-helper]');
   h.classList.toggle('picked', helper);
   h.textContent = `STEERING HELPER ${helper ? 'ON' : 'OFF'}`;
-  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, helper }));
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, helper, driver, sticker, build }));
 }
 function setGarage(open) {
   replay.cancel();
@@ -103,14 +113,24 @@ garageUI.addEventListener('click', (e) => {
   if (swatch) paint[picked] = swatch.dataset.paint;
   const toggled = e.target.closest('[data-helper]');
   if (toggled) helper = !helper;
-  if (pick || swatch || toggled) choose();
+  const who = e.target.closest('[data-driver]'), decal = e.target.closest('[data-sticker]');
+  const part = e.target.closest('[data-part]'), tab = e.target.closest('[data-tab]');
+  if (who) driver = who.dataset.driver;
+  if (decal) sticker = decal.dataset.sticker;
+  if (part) build[part.dataset.part] = (build[part.dataset.part] + 1) % PARTS[part.dataset.part].length;
+  if (tab) {
+    mark('data-tab', tab.dataset.tab);
+    garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
+  }
+  if (pick || swatch || toggled || who || decal || part) choose();
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) {
     setGarage(false);
     // The plane starts on the runway, ready to take off.
-    if (picked === 'plane' && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
+    else if (PLANES.includes(picked) && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
   }
 });
 // Drag across the workshop to turn the vehicle.
@@ -125,7 +145,6 @@ window.addEventListener('pointermove', (e) => {
 
 // STUNT button: hop to the run-up of the next big jump.
 let nextJump = 0;
-const stuntName = document.getElementById('stunt-name');
 document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[nextJump];
   nextJump = (nextJump + 1) % JUMPS.length;
@@ -140,23 +159,25 @@ function jumpTo(at, name) {
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
   say(name);
 }
+// Spoken only: no pop-up text over the game.
 function say(text) {
   speak(text.toLowerCase());
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
-  stuntName.textContent = text;
-  stuntName.hidden = false;
-  clearTimeout(stuntName.timer);
-  stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
 }
-const pickups = createPickups(scene, world.lanes, say);
+const pickups = createPickups(scene, world.city.fixedLoops, say);
+// Far parts of the city join and leave the smashing and gold as they are built and taken down.
+world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
+world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
 const extras = createExtras(canvas, say);
 
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const dt = raw * slowMo.scale(now);
+  // Boost ramps hang in slow motion for the whole flight.
+  const hang = car.state.airborne && car.state.jump?.boost;
+  const dt = raw * (hang ? HANG_SCALE : slowMo.scale(now));
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -168,6 +189,7 @@ function loop(now) {
   }
   if (replay.play(raw)) {
     engine(null);
+    riders.follow(car.group);
     follow(car.group.position);
     update();
     requestAnimationFrame(loop);
@@ -179,6 +201,7 @@ function loop(now) {
   engine(s, input.state);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
+  riders.follow(car.group);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);
@@ -233,7 +256,7 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((s.type === 'plane' || s.type === 'heli') && s.y > 8) {
+  } else if ((PLANES.includes(s.type) || s.type === 'heli') && s.y > 8) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -264,7 +287,7 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * (s.type === 'plane' ? 8 : 4)));   // the plane is fast: stay with it
+  camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
   camera.lookAt(lookAt);
   effects.update(dt, camera);
   follow(target);

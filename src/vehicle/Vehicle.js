@@ -239,6 +239,12 @@ export function createVehicle(scene, type = 'red') {
     group.position.set(state.x, state.y, state.z);
     group.quaternion.identity();
     group.rotation.y = state.heading;
+    if (state.type === 'motorbike') {   // lean into the bends
+      const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
+      state.lean = (state.lean || 0) + (want - (state.lean || 0)) * Math.min(1, dt * 6);
+      group.rotation.order = 'YXZ';
+      group.rotation.z = state.lean;
+    }
     return state;
   }
 
