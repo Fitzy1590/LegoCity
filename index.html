@@ -30,14 +30,6 @@
     .pad.drivepad { right: max(12px, env(safe-area-inset-right)); grid-template-columns: auto auto; }
     button.arrow { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; background: #0055BF; }
     button.arrow[data-action="right"] { background: #C91A09; }
-    /* Steering slider: a wide track with arrowheads at its ends and a knob that follows the thumb. */
-    #steer { position: relative; touch-action: none; width: min(250px, 44vw); height: min(96px, 20vw); min-height: 80px; border-radius: 999px; box-sizing: border-box; border: 4px solid rgba(255,255,255,.75); background: rgba(15,23,42,.72); }
-    #steer::before, #steer::after { content: ""; position: absolute; top: 50%; margin-top: -12px; border: 12px solid transparent; }
-    #steer::before { left: 8px; border-right-color: #00F2FE; } #steer::after { right: 8px; border-left-color: #00F2FE; }
-    #steer i { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #0055BF; border: 4px solid #fff; box-sizing: border-box; pointer-events: none; transition: transform .1s; }
-    #steer.on i { background: #00F2FE; transition: none; }
-    body.arrows #steer, body:not(.arrows) .pad.steer button.arrow { display: none; }
-    #arrows::after { content: "ARROWS"; } #side #arrows.lit { background: #00B8C4; }
     button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: min(16px, 3.8vw); color: #1B1D22; }
     [data-action="horn"] { background: #F2CD37; }
     [data-action="boost"] { background: #F59E0B; }
@@ -80,8 +72,7 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
-    #tilt.off { opacity: 0.55; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
     #settings { z-index: 19; }
     /* Sliders sit low (or to the side) over the paused game, so each change shows. */
     #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
@@ -215,8 +206,6 @@
       .pad.steer { left: calc(env(safe-area-inset-left) + 32px); gap: 28px; }
       .pad.drivepad { right: calc(env(safe-area-inset-right) + 32px); }
       button.arrow, button.pedal { width: 132px; height: 132px; font-size: 54px; }
-      #steer { width: 320px; height: 132px; }
-      #steer i { width: 92px; height: 92px; margin: -46px 0 0 -46px; }
       button.action, #controls button.trick { width: 104px; height: 104px; font-size: 18px; }
       #side { grid-template-columns: repeat(3, 140px); gap: 22px; }
       #side button { width: 140px; height: 132px; font-size: 56px; }
@@ -249,12 +238,16 @@
       <button class="btn small" id="foes" aria-label="Enemies on or off" title="Enemies"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#8a3fc0" d="M4 14 16 5l12 9v10l-4 4H8l-4-4z"/><g fill="#f2cd37"><circle cx="11" cy="18" r="3.5"/><circle cx="21" cy="18" r="3.5"/></g></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
-      <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
-      <button class="btn small" id="arrows" aria-label="Arrow buttons for steering" aria-pressed="false">&#8596;</button>
+      <button class="btn small" id="steering-open" aria-label="Choose how to steer"></button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
       <button class="btn small" id="to-friend" aria-label="Play with a friend"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
     </div>
+    <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="steering" class="sheet" hidden>
+    <h2>How do you want to steer?</h2>
+    <div></div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="heroes" class="sheet" hidden>
@@ -529,7 +522,7 @@
     <div class="pad steer">
       <button class="btn arrow" data-action="left" aria-label="Left">&#9664;</button>
       <button class="btn arrow" data-action="right" aria-label="Right">&#9654;</button>
-      <div id="steer" role="img" aria-label="Steering slider: hold and slide left or right"><i></i></div>
+      <div id="steer" role="img"></div>
     </div>
     <div class="pad drivepad">
       <button class="btn action trick" data-action="action" aria-label="Vehicle action">NITRO</button>

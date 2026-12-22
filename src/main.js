@@ -48,7 +48,7 @@ import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
-import { createTilt } from './controls/Tilt.js';
+import { createSteering } from './controls/Steering.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -85,7 +85,7 @@ nightButton.addEventListener('click', () => {
   localStorage.setItem('legocity.night', night ? 'on' : 'off');
 });
 const input = createInput(document);
-createTilt(document.getElementById('tilt'), input.steer);
+const steering = createSteering(input);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -486,7 +486,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   }
   if (night) nightButton.click();
   if (!foesOn) press('foes');
-  if (localStorage.getItem('legocity.tilt') === '1') press('tilt');
+  steering.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
@@ -771,6 +771,7 @@ function loop(now) {
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
   input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
+  steering.craft(walking ? 'foot' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
@@ -791,7 +792,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
       aim(car.state, 0);
