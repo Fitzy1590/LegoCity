@@ -59,7 +59,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
-import './fx/Voices.js';
+import { MOMENTS } from './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -115,7 +115,7 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
@@ -126,7 +126,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -218,10 +218,10 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
-  if (walking) heroes.dress(driver);
+  if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
 });
-heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
 addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
@@ -537,7 +537,7 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 const trailers = createTrailers(scene, world);
-const mud = createMud(scene, world, burst, { splash: () => FX.water(2) });
+const mud = createMud(scene, world, burst, { splash: () => MOMENTS.splat(0.4) });
 const dive = createDive({ addGold: pickups.addGold });
 createInstall(document.getElementById('side'));
 // Under water the trick button is UP.
@@ -557,7 +557,7 @@ function aim(s, raw) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue' || s.type === 'gunship') && s.y > 8)) {
+  } else if (flight.on || (FLIERS[s.type] && s.y > 8)) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -738,7 +738,7 @@ function loop(now) {
   const washing = wash.update(dt, s);
   mud.update(dt, car, washing, floating);
   trailers.update(car);
-  if (washing === 'in') FX.water(3);
+  if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
   burst.update(dt, car.state);
@@ -824,6 +824,7 @@ function loop(now) {
 
   target.set(s.x, s.y, s.z);
   aim(s, raw);
+  world.smash.update(dt, s.x, s.z, world.colliders);
   views.lens();
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
@@ -867,7 +868,9 @@ function stroll(dt, raw, now) {
   skyPlanes.update(dt, s);
   traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
   views.lens();
-  views.walk(raw, s, world.colliders);
+  heroes.step(dt, world, effects);
+  world.smash.update(dt, s.x, s.z, world.colliders);
+  views.walk(raw, s, world.colliders, walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);

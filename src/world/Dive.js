@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit } from '../gfx/Kit.js';
 import { note } from '../fx/Sound.js';
+import { MOMENTS } from '../fx/Voices.js';
 
 const R = 220, DEPTH = 12;
 
@@ -186,11 +187,11 @@ export function createDive({ addGold }) {
     heading = 0;
     camera.position.set(0, DEPTH + 16, -46);
     chests.forEach((c) => { c.visible = true; });
-    note(500, 0, 0.5, 'sine', 0.12, 200);
+    MOMENTS.dive(0.35);
   }
   function stop() {
     api.on = false;
-    note(200, 0, 0.5, 'sine', 0.12, 600);
+    MOMENTS.surface(0.3);
   }
   function bubble(px, py, pz, s) {
     const b = trail[next++ % trail.length];
@@ -251,8 +252,7 @@ export function createDive({ addGold }) {
       if (c.visible && Math.hypot(c.position.x - x, c.position.z - z) < 8) {
         c.visible = false;
         addGold(5);
-        note(880, 0, 0.12);
-        note(1320, 0.1, 0.25);
+        MOMENTS.treasure(0.3);
       }
     }
     puff -= dt;
