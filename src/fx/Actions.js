@@ -160,6 +160,7 @@ export function createActions(scene, traffic) {
   const box = new THREE.Box3(), size = new THREE.Vector3();
   const stop = () => {
     run?.rig?.root.removeFromParent();
+    run?.rest?.forEach((o) => { o.visible = true; });
     abilities.uncloak();
     run = null; bar.visible = false; glow.intensity = 0;
   };
@@ -173,8 +174,11 @@ export function createActions(scene, traffic) {
   function measure(group) {
     const turned = group.quaternion.clone();
     group.quaternion.identity();
+    const k = group.scale.x;
+    group.scale.setScalar(1);
     group.updateMatrixWorld(true);
     box.setFromObject(group).getSize(size);
+    group.scale.setScalar(k);
     group.quaternion.copy(turned);
     return { W: size.x, H: Math.max(6, size.y), L: size.z };
   }
@@ -187,11 +191,14 @@ export function createActions(scene, traffic) {
     if (def.launch && car.state.airborne) return;
     stop();   // drop the last vehicle's lights
     const dims = measure(car.group);
-    run = { type, def, t: 0, emit: 0, height: dims.H };
+    const k = car.state.size || 1;
+    run = { type, def, t: 0, emit: 0, height: dims.H * k, k };
     if (RIGS[type]) {
       const root = new THREE.Group();
       car.group.add(root);
-      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * 0.5 + 2 };
+      run.rest = car.group.children.filter((o) => o.userData.rest && type !== 'garbage');
+      run.rest.forEach((o) => { o.visible = false; });
+      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * k * 0.5 + 2 };
     }
     (TRICKS[type] || FX[def.sound])(def.time);
     if (def.bomb) abilities.drop(car.state);
@@ -208,7 +215,7 @@ export function createActions(scene, traffic) {
     for (const side of sides) {
       if (pool.parts.length >= MAX) pool.parts.shift();
       const jitter = () => (Math.random() - 0.5) * (spray.wide || 6);
-      const [ox, oy, oz] = spray.from, z = oz * 8;
+      const [ox, oy, oz] = spray.from, z = oz * 8 * (car.state.size || 1);
       const vx = spray.v[0] * side + jitter(), vz = spray.v[2] + jitter();
       pool.parts.push({
         p: new THREE.Vector3(s.x + fx * z + fz * ox * 4, s.y + oy * height, s.z + fz * z - fx * ox * 4),
@@ -306,7 +313,8 @@ export function createActions(scene, traffic) {
   // Where the running trick is knocking things away, or null.
   function reach(s) {
     const r = run?.def.reach;
-    return r && { x: s.x + Math.sin(s.heading) * r.at, z: s.z + Math.cos(s.heading) * r.at, r: r.r };
+    const k = run?.k || 1;
+    return r && { x: s.x + Math.sin(s.heading) * r.at * k, z: s.z + Math.cos(s.heading) * r.at * k, r: r.r * Math.sqrt(k) };
   }
 
   // Loose wheels bouncing away from a crash.

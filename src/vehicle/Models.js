@@ -1,3 +1,4 @@
+import { Group } from 'three';
 import { MACHINES } from './Machines.js';
 import { tank } from './Tank.js';
 import { rescue, lunar, stealth, courier } from './Rescue.js';
@@ -162,12 +163,40 @@ export async function primeModels(scene) {
   }
 }
 
+// Parts that sit still until the action moves its own copy (fx/Actions.js hides these meanwhile).
+const REST = {
+  crane(kit, paint) {   // the jib, folded forward over the cab
+    [-1, 1].forEach((x) => kit.box(paint, x, 12.4, 2, 0.7, 0.7, 20));
+    for (let z = -6; z <= 10; z += 3) kit.box('dark', x0, 12.8, z, 2.4, 0.4, 0.4);
+    kit.box('dark', x0, 10, -5, 1.6, 2.8, 1.6);
+  },
+  miningtruck(kit, paint) {   // the empty tray
+    kit.box(paint, x0, 7.6, -3, 13, 1, 12);
+    [-6.5, 6.5].forEach((x) => kit.box(paint, x, 8.6, -3, 1, 4, 12));
+    kit.box(paint, x0, 8.6, 3, 13, 5, 1);
+  },
+  garbage(kit) {   // the compactor body behind the cab
+    kit.box('lime', x0, 1.9, -3.4, 5.4, 4.8, 8.6);
+    kit.box('dark', x0, 6.7, -3.4, 5.8, 0.5, 9);
+  },
+};
+const x0 = 0;
+function rest(group, type, color) {
+  if (!REST[type]) return;
+  const kit = createKit(), own = new Group();
+  own.userData.rest = true;
+  REST[type](kit, color || 'yellow');
+  kit.build(own);
+  group.add(own);
+}
+
 // Builds the named model into group. color (a palette key) repaints the bodywork.
 export function buildModel(group, type, color) {
   release(group);
   const kit = createKit();
   (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
   kit.build(group);
+  rest(group, type, color);
   const real = LDRAW[type];
   const token = (group.userData.token = Symbol());
   if (!real) return;
@@ -178,5 +207,6 @@ export function buildModel(group, type, color) {
     if (group.userData.token !== token) return;   // another vehicle was picked meanwhile
     release(group);
     group.add(mesh);
+    rest(group, type, color);
   }).catch((e) => console.warn(e));               // offline and uncached: keep the simple model
 }

@@ -524,7 +524,8 @@ function aim(s, raw) {
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const out = flight.on ? 1.6 : 1;   // further back on the flight trip
+    // Further back on the flight trip, and for big aircraft.
+    const out = Math.max(flight.on ? 1.6 : 1, Math.min(2.6, (car.state.size || 1) ** 1.1));
     const [back, up] = rig(62 * out, 34 * out);
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
@@ -538,8 +539,9 @@ function aim(s, raw) {
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    const [back, up] = rig(CHASE_BACK * view, CHASE_UP * Math.min(view, 1.35));
+    // Further back for anything big, so it never fills the screen.
+    const view = BOATS[s.type]?.view || Math.max(1, Math.min(2.8, (car.state.size || 1) ** 1.25));
+    const [back, up] = rig(CHASE_BACK * view, CHASE_UP * Math.min(view, BOATS[s.type] ? 1.55 : 2.4));
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // A lowered camera moves in closer before it has to rise over a building.

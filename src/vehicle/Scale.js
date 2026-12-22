@@ -1,0 +1,35 @@
+// One table of real-life lengths, with the family car (4.5 m = 16 units) as the reference.
+// Up to 12 m everything is true to scale. Longer things are squeezed (square root), or an A380
+// would be 260 units long and wider than the city blocks; the size order stays right.
+// Each row: [real length in metres, length of the model in units, widest it may be on the road].
+
+const UNITS = 16 / 4.5;
+export const target = (metres) => (metres <= 12 ? metres * UNITS : 12 * UNITS * Math.sqrt(metres / 12));
+
+const SIZES = {
+  red: [4.5, 16], purple: [4.5, 16], custom: [4.5, 16], police: [4.9, 16], batmobile: [5, 19], motorbike: [2.2, 14],
+  bouncy: [4, 17], lunar: [4.8, 17], stealth: [5.4, 18],
+  duckcar: [5, 18], bananacar: [5, 26], hotdogcar: [5, 18], rocketcar: [5.5, 22], sharkcar: [5, 22], bathcar: [4.2, 15], cupcakecar: [4.2, 15], snailcar: [4.6, 17],
+  monster: [5.5, 19], eltoro: [5.5, 20], gravedigger: [5.5, 20], dalmatian: [5.5, 20], megalodon: [5.5, 21], dragon: [5.8, 22], dino: [6, 24],
+  unicorn: [5.5, 20], sheriff: [5.5, 20], firemonster: [5.5, 20],
+  bus: [12.5, 27, 15], bendybus: [18, 35, 15], woolies: [8, 18, 15], digger: [9, 16, 13], fire: [9, 16, 15], tipper: [8, 18, 15],
+  mixer: [9, 20, 15], tanker: [11, 18, 15], tow: [8, 20, 15], garbage: [9, 16, 12], dozer: [6, 14, 14], icecream: [6, 18, 15],
+  ambulance: [6, 18, 15], logger: [12, 16, 13], flatbed: [9, 16, 12], snowplough: [8, 16, 14], tractor: [5, 22, 13],
+  crane: [12, 19, 15], steamroller: [6, 20, 13], combine: [9, 21, 17], sweeper: [6, 14, 14], groomer: [5.5, 13, 16],
+  forklift: [3.8, 19, 12], miningtruck: [13, 21, 22], transporter: [18, 26, 15],
+  plane: [12, 21], prop: [8.3, 14], seaplane: [10, 19], jet: [16, 21], airliner: [37, 37], b737: [39, 38], b747: [71, 58],
+  a380: [73, 58], orion: [36, 33], heli: [12, 28], rescue: [14, 28], xwing: [13, 20], tie: [9, 14], falcon: [35, 20],
+};
+
+const WIDTHS = { bus: 12, bendybus: 12, woolies: 11, digger: 7, fire: 9, tipper: 11, mixer: 11, tanker: 11, tow: 11, garbage: 6, dozer: 10, icecream: 12,
+  ambulance: 11, logger: 6, flatbed: 6, snowplough: 8, tractor: 12, crane: 12, steamroller: 12, combine: 16, sweeper: 10, groomer: 13,
+  forklift: 10, miningtruck: 16, transporter: 11 };
+
+// How much to enlarge (or shrink) a model so it is the right size next to the others.
+export function sizeOf(type) {
+  const row = SIZES[type];
+  if (!row) return 1;   // boats keep the sizes they were drawn at
+  const [metres, length, widest] = row;
+  const k = target(metres) / length;
+  return widest ? Math.min(k, widest / WIDTHS[type]) : Math.min(k, 2.8);
+}
