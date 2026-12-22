@@ -125,7 +125,7 @@ export function createPickups(scene, fixedLoops, say) {
           counter.textContent = ++count;
           note(988, 0, 0.07, 'square', 0.05);
           note(1319, 0.07, 0.12, 'square', 0.05);
-          if (count % 25 === 0) say(`${count} GOLD!`);
+          if (count === 25) say(`${count} GOLD!`);   // earns the sticker, silently
         }
         draw(group, i, time * 3 + i);
       });
