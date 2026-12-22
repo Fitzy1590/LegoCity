@@ -3,7 +3,7 @@ import { createStudTexture } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
-import { buildDistrict, jumpGround } from './District.js';
+import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
 
 // LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
 // furniture, parked cars, a yellow ramp, a loop-de-loop, and a bridge over the pond.
@@ -286,18 +286,27 @@ export function createWorld(scene) {
   [51, 69].forEach((z) => solid(-16, z, 2, 2, 16));
   kit.build(scene);
 
+  // A small car, solid and smashable like the rest.
+  const park = (type, color, x, z, deg, scale = 1) => {
+    const g = new THREE.Group();
+    buildModel(g, type, color);
+    g.position.set(x, 0.3, z);
+    g.rotation.y = (deg * Math.PI) / 180;
+    g.scale.setScalar(scale);
+    scene.add(g);
+    const side = Math.abs(deg) % 180 === 90;
+    solid(x, z, (side ? 15 : 9) * scale, (side ? 9 : 15) * scale, 7 * scale).obj = g;
+  };
+  // Traffic jam on the west road: taxis nose to tail around a red truck.
+  [[-63, -22, 15], [-56, -28, -30], [-64, -34, -5], [-57, -40, 60]].forEach(([x, z, deg]) => park('taxi', 'yellow', x, z, deg, 0.7));
+  park('fire', undefined, -58, -50, 20, 0.8);
+  // Row of bright cars to jump over beyond the ramp.
+  [['red', -7], ['blue', 0], ['lime', 7]].forEach(([c, x]) => park('taxi', c, x, 51, 0, 0.6));
+
   // Parked cars: solid, so driving into one bursts bricks.
   [['garbage', undefined, -30, -4.5, 90], ['fire', undefined, 30, 4.5, -90], ['logger', undefined, -60, 30, 0],
     ['police', undefined, 60, -30, 180], ['monster', 'red', 22, 71, 90], ['flatbed', undefined, -28, 49, 90], ['dozer', undefined, 4.5, -36, 0]]
-    .forEach(([type, color, x, z, deg]) => {
-      const g = new THREE.Group();
-      buildModel(g, type, color);
-      g.position.set(x, 0.3, z);
-      g.rotation.y = (deg * Math.PI) / 180;
-      scene.add(g);
-      const side = Math.abs(deg) === 90;
-      solid(x, z, side ? 15 : 9, side ? 9 : 15, 7).obj = g;
-    });
+    .forEach((car) => park(...car));
 
   function groundAt(x, z) {
     const jump = jumpGround(x, z);
@@ -311,5 +320,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 } };
+  return { colliders, groundAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
 }

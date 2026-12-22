@@ -1,10 +1,11 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v23';
+const CACHE = 'legocity-v24';
 const SHELL = [
   './src/gfx/LDraw.js',
   './src/world/District.js',
   './src/world/Smash.js',
   './src/world/Garage.js',
+  './src/world/Party.js',
   './src/fx/Effects.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',

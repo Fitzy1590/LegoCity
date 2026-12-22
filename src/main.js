@@ -6,12 +6,12 @@ import { createEffects } from './fx/Effects.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
-import { showComic } from './fx/ComicText.js';
 import { createStuntSet } from './world/StuntSet.js';
 import { createGarage } from './world/Garage.js';
+import { createParty } from './world/Party.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
-const AIR_TIME = 0.35;    // airtime in seconds that counts as a jump
+const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
 const { scene, camera, follow, update, toggleNight, showScene, environment } = createScene(canvas);
@@ -24,6 +24,8 @@ const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
+const party = createParty(scene, world.finish);
+let cheered = false, dirt = 0;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
 const CHASE_BACK = 56, CHASE_UP = 64, LOOK_AHEAD = 14;
@@ -99,13 +101,24 @@ function loop(now) {
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
   }
-  if (s.landedAir > AIR_TIME) showComic('air');
-  // Crossing the finish line: confetti burst and a WIN popup.
-  const F = world.finish;
-  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) {
-    burst.spawn(F.x, 14, F.z, 30);
-    showComic('win');
+  if (s.sprung >= 0) party.bounce(s.sprung);
+  if (!s.airborne) cheered = false;
+  else if (!cheered && s.airtime > JUMP_AIR) {
+    cheered = true;
+    party.celebrate(s.x, s.y, s.z, s.heading);
   }
+  // Arena: the wheels throw up clumps of dirt.
+  const A = world.arena;
+  dirt += raw;
+  if (dirt > 0.1 && !s.airborne && Math.abs(s.speed) > 12 && Math.abs(s.x - A.x) < 22 && Math.abs(s.z - A.z) < 22) {
+    dirt = 0;
+    burst.shatter(Array.from({ length: 6 }, () => ({ x: s.x + Math.random() * 8 - 4, y: 1, z: s.z + Math.random() * 8 - 4, w: 1, h: 0.8, d: 1, color: 0x7a4522 })),
+      -Math.sin(s.heading) * s.speed, -Math.cos(s.heading) * s.speed);
+  }
+  party.update(dt);
+  // Crossing the finish line: confetti cannons.
+  const F = world.finish;
+  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
   lastX = s.x;
   if (s.landedAir > MEGA_AIR) bulletUntil = now + BULLET_MS;
   if (s.loopEntered) bulletUntil = now + BULLET_MS;
