@@ -9,7 +9,13 @@ const geos = new Map();
 const geo = (key, make) => geos.get(key) || geos.set(key, make()).get(key);
 const unitBox = () => geo('box', () => new THREE.BoxGeometry(1, 1, 1));
 const unitCyl = () => geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14));
-const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 7));
+// A stud's underside sits on its brick and is never seen, so it is left off: a quarter fewer triangles.
+const unitStud = () => geo('stud', () => {
+  const g = new THREE.CylinderGeometry(0.62, 0.62, 0.4, 7);
+  g.setIndex(Array.from(g.index.array.slice(0, g.groups[2].start)));
+  g.clearGroups();
+  return g;
+});
 
 export function createKit() {
   const batches = new Map();

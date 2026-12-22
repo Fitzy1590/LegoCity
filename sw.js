@@ -1,13 +1,16 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v61';
+const CACHE = 'legocity-v63';
 const SHELL = [
   './src/vehicle/Walker.js', './src/controls/Views.js',
+  './src/gfx/Adaptive.js', './src/gfx/Diag.js',
   './src/gfx/LDraw.js',
   './src/world/District.js',
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',
   './src/world/Traffic.js',
+  './src/world/Missions.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/vehicle/Custom.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js',
@@ -21,6 +24,7 @@ const SHELL = [
   './src/world/Layout.js',
   './src/world/Town.js',
   './src/world/Pads.js',
+  './src/world/Sky.js', './src/world/Rail.js',
   './src/world/Train.js',
   './src/world/Weather.js',
   './src/fx/Effects.js',
@@ -45,13 +49,8 @@ const SHELL = [
   './src/fx/BrickBurst.js',
   './src/fx/ComicText.js',
   'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/Pass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/MaskPass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js',
 ];
