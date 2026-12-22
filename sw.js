@@ -1,12 +1,13 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v74';
+const CACHE = 'legocity-v77';
 const SHELL = [
+  './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
     .map((n) => `./assets/sounds/${n}.ogg`),
   './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
-  './src/world/District.js', './src/world/Targets.js',
+  './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js',
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',
@@ -27,7 +28,7 @@ const SHELL = [
   './src/world/Layout.js',
   './src/world/Town.js',
   './src/world/Pads.js',
-  './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js',
+  './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
   './src/world/Weather.js',
   './src/fx/Effects.js',
@@ -43,6 +44,10 @@ const SHELL = [
   './src/gfx/SceneSetup.js',
   './src/gfx/LegoMaterials.js',
   './src/controls/InputHandler.js',
+  './src/controls/Tilt.js',
+  './src/vehicle/Bouncy.js',
+  './src/fx/Rigs.js',
+  './src/world/Hitch.js',
   './src/world/World.js',
   './src/vehicle/Vehicle.js',
   './src/gfx/Textures.js',

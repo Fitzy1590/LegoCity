@@ -50,6 +50,7 @@ export function createInput(target = document) {
   const SLACK = 14;   // px around the drawn button that still presses it
   const buttons = BUTTONS.map((action) => [action, target.querySelector?.(`[data-action="${action}"]`)]).filter(([, el]) => el);
   const fingers = new Map();   // pointerId -> action or null
+  let tilted = null;
   function under(x, y) {
     let best = null, near = Infinity;
     for (const [action, el] of buttons) {
@@ -62,6 +63,7 @@ export function createInput(target = document) {
   }
   function refresh() {
     const held = new Set(fingers.values());
+    if (tilted) held.add(tilted);
     buttons.forEach(([action, el]) => { set(action, held.has(action)); el.classList.toggle('on', held.has(action)); });
   }
   function down(e) {
@@ -89,6 +91,7 @@ export function createInput(target = document) {
 
   return {
     state,
+    steer(turn) { tilted = turn < 0 ? 'left' : turn > 0 ? 'right' : null; refresh(); },
     on(name, fn) {
       if (!listeners.has(name)) listeners.set(name, new Set());
       listeners.get(name).add(fn);
