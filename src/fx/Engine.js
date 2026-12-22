@@ -1,88 +1,63 @@
 // Engine sounds (one per vehicle) and the driving, smash and explosion effects.
-// Synthesised with Web Audio, so there are no files and no licences. Explosions are rendered
+// Engines are CC0 recordings; the effects are made here with Web Audio. Explosions are rendered
 // once into buffers: each blast is then a single node, with a cap on how many ring at once.
-import { audio, out, note } from './Sound.js';
+import { audio, out, note, buffers } from './Sound.js';
+import { FLIERS } from '../vehicle/Plane.js';
 
-// [wave, idle Hz, Hz added at top speed, second tone ratio, filter Hz, chop Hz, chop depth, air noise]
+// [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
-  red: ['sawtooth', 62, 150, 1.5, 900, 24, 0.25, 0.05],
-  purple: ['sawtooth', 74, 180, 2.01, 1300, 30, 0.2, 0.05],
-  custom: ['sawtooth', 74, 180, 2.01, 1300, 30, 0.2, 0.05],
-  monster: ['sawtooth', 36, 70, 1.01, 420, 11, 0.7, 0.25],
-  woolies: ['triangle', 55, 80, 2.02, 700, 16, 0.3, 0.1],
-  digger: ['square', 34, 36, 1.5, 380, 8, 0.8, 0.2],
-  fire: ['sawtooth', 48, 90, 1.26, 650, 18, 0.35, 0.15],
-  police: ['sawtooth', 80, 200, 1.5, 1500, 34, 0.15, 0.06],
-  tipper: ['sawtooth', 42, 65, 1.5, 500, 12, 0.5, 0.18],
-  mixer: ['square', 40, 55, 1.19, 450, 5, 0.6, 0.25],
-  tanker: ['sawtooth', 39, 60, 2.0, 480, 14, 0.4, 0.12],
-  tow: ['square', 52, 85, 1.5, 620, 15, 0.5, 0.1],
-  garbage: ['square', 37, 50, 1.33, 400, 9, 0.6, 0.3],
-  dozer: ['square', 29, 26, 1.02, 300, 7, 0.9, 0.3],
-  icecream: ['triangle', 90, 120, 1.5, 1100, 20, 0.2, 0.02],
-  ambulance: ['sawtooth', 68, 130, 1.34, 1000, 26, 0.25, 0.08],
-  logger: ['sawtooth', 33, 58, 1.5, 430, 10, 0.65, 0.2],
-  flatbed: ['sawtooth', 46, 95, 1.19, 750, 19, 0.4, 0.12],
-  snowplough: ['square', 44, 48, 2.0, 520, 13, 0.5, 0.35],
-  batmobile: ['sawtooth', 45, 210, 1.01, 1100, 22, 0.35, 0.3],
-  plane: ['sawtooth', 95, 90, 1.02, 1200, 42, 0.6, 0.2],
-  heli: ['triangle', 70, 30, 1.5, 800, 13, 1, 0.45],
-  xwing: ['sawtooth', 130, 260, 1.01, 2200, 60, 0.25, 0.35],
-  tie: ['sawtooth', 210, 340, 1.07, 2600, 90, 0.5, 0.25],
-  falcon: ['triangle', 58, 170, 1.01, 1600, 7, 0.3, 0.5],
-  motorbike: ['square', 85, 260, 2.0, 1800, 27, 0.75, 0.04],
-  seaplane: ['square', 72, 70, 1.5, 850, 31, 0.7, 0.3],
-  jet: ['triangle', 180, 320, 2.51, 2800, 75, 0.15, 0.7],
-  jumbo: ['sawtooth', 52, 60, 1.01, 900, 20, 0.3, 0.8],
-  airliner: ['sawtooth', 52, 60, 1.01, 900, 20, 0.3, 0.8],
-  biplane: ['square', 66, 80, 1.01, 750, 19, 0.85, 0.12],
-  prop: ['square', 66, 80, 1.01, 750, 19, 0.85, 0.12],
-  glider: ['sine', 120, 90, 1.5, 2400, 3, 0.2, 0.6],
+  red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
+  woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
+  tipper: ['diesel', 0.65, 1.15, 1.2], mixer: ['mech', 1.3, 1.8], tanker: ['deep', 0.9, 1.5, 1.2], tow: ['sedan', 0.55, 1.1],
+  garbage: ['mech', 0.55, 0.85, 1.2], dozer: ['chug', 0.45, 0.65, 1.3], icecream: ['buzz', 1.8, 2.6, 0.8], ambulance: ['van', 1.35, 2.4],
+  logger: ['race1', 0.6, 1.3, 1.3], flatbed: ['race3', 0.8, 1.7], snowplough: ['growl', 0.7, 1.2], batmobile: ['growl', 1.3, 2.6, 1.1],
+  eltoro: ['race0', 1.05, 2.2, 1.3], gravedigger: ['diesel', 0.45, 0.95, 1.3], dalmatian: ['v8', 0.45, 1, 1.3],
+  megalodon: ['growl', 0.45, 0.95, 1.3], dragon: ['deep', 0.55, 1.1, 1.3],
+  dino: ['diesel', 0.85, 1.7, 1.3], unicorn: ['sedan', 1.05, 2.1], sheriff: ['race5', 0.7, 1.8, 1.2], firemonster: ['v8', 1, 2, 1.3],
+  motorbike: ['moto', 0.5, 1.4], plane: ['prop', 1.1, 1.6], prop: ['buzz', 1, 1.7], seaplane: ['float', 0.85, 1.25],
+  jet: ['rocket', 1.5, 2.6], airliner: ['turbo', 0.6, 0.95, 1.2], heli: ['rotor', 1, 1.2, 1.2],
+  xwing: ['hover', 1.5, 2.7], tie: ['turbo', 2.2, 3.6, 0.9], falcon: ['deep', 1.8, 2.9],
 };
 
-let rig = null;
-function build() {
-  const a = audio();
-  const gain = () => a.createGain();
-  const one = a.createOscillator(), two = a.createOscillator(), chop = a.createOscillator();
-  const filter = a.createBiquadFilter(), body = gain(), depth = gain(), level = gain(), air = gain();
-  const noise = a.createBufferSource(), airFilter = a.createBiquadFilter();
-  noise.buffer = render(1, () => Math.random() * 2 - 1);
-  noise.loop = true;
-  airFilter.type = 'bandpass';
-  airFilter.Q.value = 0.7;
-  filter.type = 'lowpass';
-  level.gain.value = 0;
-  one.connect(filter);
-  two.connect(filter);
-  filter.connect(body).connect(level).connect(out());
-  noise.connect(airFilter).connect(air).connect(body);
-  chop.connect(depth).connect(body.gain);   // the putter of pistons, or rotor blades
-  [one, two, chop, noise].forEach((n) => n.start());
-  return { one, two, chop, filter, airFilter, body, depth, level, air };
-}
-
-let type = '', flew = false, screeched = 0;
+const loop = (level) => {
+  const g = audio().createGain();
+  g.gain.value = level;
+  g.connect(out());
+  return g;
+};
+let rig = null, name = '', flew = false, screeched = 0;
 // Call every frame with the vehicle state; null for silence.
 export function engine(s, input) {
   if (!ready) return;
-  rig = rig || build();
-  const t = audio().currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
-  if (!s) { set(rig.level.gain, 0); return; }
-  const [wave, idle, rev, ratio, cut, chop, chopDepth, noise] = ENGINES[s.type] || ENGINES.red;
-  if (type !== s.type) { type = s.type; rig.one.type = rig.two.type = wave; flew = s.airborne; }
+  const a = audio(), t = a.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
+  rig = rig || { level: loop(0), roar: loop(0), src: null, boost: null };
+  if (!s) { set(rig.level.gain, 0); set(rig.roar.gain, 0); return; }
+  const [sample, idle, top, loud = 1] = ENGINES[s.type] || ENGINES.red;
+  if (!buffers[sample] || !buffers.rocket) return;   // still loading
+  const source = (buffer, to) => {
+    const src = a.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(to);
+    src.start();
+    return src;
+  };
+  if (name !== s.type) {
+    name = s.type;
+    flew = s.airborne;
+    rig.src?.stop();
+    rig.src = source(buffers[sample], rig.level);
+    rig.src.playbackRate.value = idle;
+  }
+  rig.boost = rig.boost || source(buffers.rocket, rig.roar);
   const fast = Math.min(1, Math.abs(s.speed) / 60);
-  const hz = idle + rev * fast + (s.airborne ? rev * 0.15 : 0);
-  set(rig.one.frequency, hz);
-  set(rig.two.frequency, hz * ratio);
-  set(rig.chop.frequency, chop * (1 + fast));
-  set(rig.filter.frequency, cut * (1 + fast));
-  set(rig.airFilter.frequency, cut * 1.5);
-  set(rig.body.gain, 1 - chopDepth / 2);
-  set(rig.depth.gain, chopDepth / 2);
-  set(rig.air.gain, noise * (0.4 + fast));
-  // Quieter while the voice is talking.
-  set(rig.level.gain, (0.028 + 0.035 * fast) * (window.speechSynthesis?.speaking ? 0.5 : 1));
+  const hush = window.speechSynthesis?.speaking ? 0.5 : 1;   // quieter while the voice talks
+  set(rig.src.playbackRate, idle + (top - idle) * fast);
+  set(rig.level.gain, (0.13 + 0.12 * fast) * loud * hush);
+  // The booster roar: held with GO, loudest in the air.
+  const boosting = input?.boost && (input.go || FLIERS[s.type]);   // as the flames show
+  set(rig.roar.gain, boosting ? (s.airborne || s.y > 2 ? 0.4 : 0.22) * hush : 0);
+  set(rig.boost.playbackRate, 1.3 + fast);
   if (!input) return;
   if (s.sprung >= 0) boing();
   else if (s.loopEntered || (s.airborne && !flew)) whoosh();

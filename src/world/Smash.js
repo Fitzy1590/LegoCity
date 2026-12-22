@@ -9,7 +9,7 @@ const FLOOR = 0.7;  // road paint and base slabs stay
 const CELL = 16;
 
 export function createSmash(scene, burst) {
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), tint = new THREE.Color();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
 
   // Every standing brick filed by ground square, so a hit only looks at its neighbours instead
@@ -78,7 +78,9 @@ export function createSmash(scene, burst) {
           const at = Math.floor(Math.random() * pos.count);
           const g = groups.find((r) => at >= r.start && at < r.start + r.count);
           v.fromBufferAttribute(pos, at).applyMatrix4(o.matrixWorld);
-          found.push({ x: v.x, y: v.y, z: v.z, w: 1.2, h: 0.8, d: 1.6, color: mats[g ? g.materialIndex : 0].color.getHex() });
+          const paint = o.geometry.attributes.color;   // baked models keep their colours per point
+          const color = paint ? tint.fromBufferAttribute(paint, at).getHex() : mats[g ? g.materialIndex : 0].color.getHex();
+          found.push({ x: v.x, y: v.y, z: v.z, w: 1.2, h: 0.8, d: 1.6, color });
         }
       }
       c.obj.visible = false;

@@ -35,6 +35,7 @@ import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
 import { createMissions } from './world/Missions.js';
+import { createTargets } from './world/Targets.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -90,7 +91,16 @@ const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
-viewButton.addEventListener('click', () => viewButton.classList.toggle('lit', views.toggle()));
+// The same switch sits in the menu and, on foot, on the play screen.
+const menuView = document.querySelector('[data-view]');
+function toggleView() {
+  const first = views.toggle();
+  viewButton.classList.toggle('lit', first);
+  menuView.classList.toggle('lit', first);
+  menuView.setAttribute('aria-pressed', first);
+}
+viewButton.addEventListener('click', toggleView);
+menuView.addEventListener('click', toggleView);
 function setWalking(on) {
   if (on === walking) return;
   replay.cancel();
@@ -111,15 +121,16 @@ function setWalking(on) {
     camHeading = s.heading;
   }
   walkButton.classList.toggle('lit', on);
-  walkButton.setAttribute('aria-label', on ? 'Get back in' : 'Get out and walk');
+  document.body.classList.toggle('walking', on);
   label();
 }
-walkButton.addEventListener('click', () => setWalking(!walking));
+walkButton.addEventListener('click', () => setWalking(false));
+document.querySelector('[data-walk]').addEventListener('click', () => { setGarage(false); setWalking(true); });
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
-const HANG_SCALE = 0.45;
+const HANG_SCALE = 0.6;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
@@ -229,6 +240,8 @@ world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chu
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
 const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
+const targets = createTargets(scene, world, burst);
+const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let last = performance.now();
 function loop(now) {
@@ -293,12 +306,15 @@ function loop(now) {
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
+  targets.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
     effects.explode(...blast);
+    actions.tyres(blast[0], blast[1], blast[2]);
+    buzz([60, 40, 90]);
     replay.offer();
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (!s.airborne && now - landed > 1500) slowMo.start(BULLET_MS, 8000);
@@ -320,15 +336,31 @@ function loop(now) {
   }
   party.update(dt);
   skyPlanes.update(dt, s);
-  traffic.update(dt, s, (x, y, z, pieces) => {
+  const wrecked = (x, y, z, pieces) => {
     blast = [x, y, z, Math.max(30, Math.abs(s.speed))];
     effects.explode(...blast);
+    actions.tyres(x, y, z);
+    buzz(80);
     replay.offer();
     burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
+  };
+  traffic.update(dt, s, (...hit) => {
+    wrecked(...hit);
     // Monster trucks ride up and over; everything else is slowed by the knock.
     if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
     else s.speed *= 0.8;
   });
+  // Water, bins, digger and dozer knock away traffic and anything low in front or behind.
+  const reach = actions.reach(s);
+  if (reach) {
+    traffic.strike(reach.x, reach.z, reach.r, wrecked);
+    for (let i = world.colliders.length - 1; i >= 0; i--) {
+      const c = world.colliders[i];
+      if (c.wall || c.top > 12 || Math.hypot((c.minX + c.maxX) / 2 - reach.x, (c.minZ + c.maxZ) / 2 - reach.z) > reach.r) continue;
+      world.smash(c, s);
+      world.colliders.splice(i, 1);
+    }
+  }
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }

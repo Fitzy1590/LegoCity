@@ -15,7 +15,8 @@ import { createJumps, rampAt } from './Jumps.js';
 
 const RAMP = { minX: -7, maxX: 7, minZ: 28, maxZ: 44, height: 8 };
 const RAMP_SLOPE = RAMP.height / (RAMP.maxZ - RAMP.minZ);
-const BRIDGE = { z: -60, halfW: 8, x0: 102, x1: 122, x2: 178, x3: 198, top: 9 };
+// The middle of the bridge is raised open: a leap from g0 to g1, lip metres high.
+const BRIDGE = { z: -60, halfW: 8, x0: 102, x1: 122, g0: 140, g1: 160, x2: 178, x3: 198, top: 9, lip: 13 };
 const BRIDGE_UP = BRIDGE.top / (BRIDGE.x1 - BRIDGE.x0);
 const LOOP = { cx: -30, cz: -60, R: 18 };
 const RING = { x: 36, z: -60 };
@@ -258,9 +259,15 @@ export function createWorld(scene) {
   const bl = BRIDGE.x1 - BRIDGE.x0, tilt = Math.atan(BRIDGE_UP), slant = Math.hypot(bl, BRIDGE.top);
   kit.box('red', (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.top / 2 - 1, BRIDGE.z, slant, 1, 16, 0, 0, tilt);
   kit.box('red', (BRIDGE.x2 + BRIDGE.x3) / 2, BRIDGE.top / 2 - 1, BRIDGE.z, slant, 1, 16, 0, 0, -tilt);
-  kit.brick('red', (BRIDGE.x1 + BRIDGE.x2) / 2, BRIDGE.top - 1.2, BRIDGE.z, BRIDGE.x2 - BRIDGE.x1, 1.2, 16);
-  [130, 150, 170].forEach((x) => [-6, 6].forEach((dz) => kit.box('grey', x, 0, BRIDGE.z + dz, 4, BRIDGE.top - 1.2, 3)));
-  [-8.4, 8.4].forEach((dz) => kit.box('yellow', 150, BRIDGE.top, BRIDGE.z + dz, 56, 1.6, 1));
+  const rise = BRIDGE.lip - BRIDGE.top;
+  [[BRIDGE.x1, BRIDGE.g0, 1], [BRIDGE.g1, BRIDGE.x2, -1]].forEach(([a, b, dir]) => {
+    const len = b - a, angle = dir * Math.atan(rise / len);
+    kit.box('orange', (a + b) / 2, (BRIDGE.top + BRIDGE.lip) / 2 - 1, BRIDGE.z, Math.hypot(len, rise), 1, 16, 0, 0, angle);
+    [-8.4, 8.4].forEach((dz) => kit.box('yellow', (a + b) / 2, (BRIDGE.top + BRIDGE.lip) / 2, BRIDGE.z + dz, Math.hypot(len, rise), 1.6, 1, 0, 0, angle));
+  });
+  // Towers that hold the two leaves up.
+  [BRIDGE.x1, BRIDGE.x2].forEach((x) => [-10, 10].forEach((dz) => kit.box('blue', x, 0, BRIDGE.z + dz, 3, 20, 3)));
+  [130, 170].forEach((x) => [-6, 6].forEach((dz) => kit.box('grey', x, 0, BRIDGE.z + dz, 4, BRIDGE.top - 1.2, 3)));
   trex(kit, 43, -26, 0.7);
   solid(43, -26, 8, 22, 19);
   finishLine(kit, -16, 60);
@@ -299,11 +306,13 @@ export function createWorld(scene) {
     if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return (z - RAMP.minZ) * RAMP_SLOPE;
     if (Math.abs(z - BRIDGE.z) <= BRIDGE.halfW) {
       if (x >= BRIDGE.x0 && x < BRIDGE.x1) return (x - BRIDGE.x0) * BRIDGE_UP;
-      if (x >= BRIDGE.x1 && x <= BRIDGE.x2) return BRIDGE.top;
+      const rise = (BRIDGE.lip - BRIDGE.top) / (BRIDGE.g0 - BRIDGE.x1);
+      if (x >= BRIDGE.x1 && x <= BRIDGE.g0) return BRIDGE.top + (x - BRIDGE.x1) * rise;
+      if (x >= BRIDGE.g1 && x <= BRIDGE.x2) return BRIDGE.top + (BRIDGE.x2 - x) * rise;
       if (x > BRIDGE.x2 && x <= BRIDGE.x3) return (BRIDGE.x3 - x) * BRIDGE_UP;
     }
     return 0;
   }
 
-  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
+  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
 }
