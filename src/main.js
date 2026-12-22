@@ -43,6 +43,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { endOpen } from './fx/EndScreen.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -322,7 +323,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden) {
+  if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
     engine(null);
     update();
     requestAnimationFrame(loop);
