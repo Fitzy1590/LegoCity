@@ -21,6 +21,7 @@ import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createPads } from './world/Pads.js';
 import { createBoat } from './vehicle/Boat.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
@@ -174,8 +175,9 @@ function say(text) {
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
-world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
-world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
+const pads = createPads(scene, world);
+world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
+world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
 
 let last = performance.now();
@@ -217,6 +219,7 @@ function loop(now) {
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);
   pickups.update(dt, car);
+  pads.update(dt, car);
   world.jumps.update(now / 1000, s, effects, party);
 
   if (s.crashed > CRASH_SPEED) {
