@@ -178,7 +178,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
     for (let u = -54; u <= 54; u += 9) [-55, 55].forEach((v) => kit.box('brown', x + u, 0, z + v, 0.8, 3, 0.8));
     [-56, 56].forEach((u) => {
       [-9, 9].forEach((v) => kit.box('red', x + u, 0, z + v, 2.4, 17, 2.4));
-      kit.brick('yellow', x + u, 17, z, 3, 4, 22);
+      [-9, 9].forEach((v) => kit.brick('yellow', x + u, 17, z + v, 4, 3, 4));   // post tops: no bar to block the view
     });
   });
 
@@ -271,6 +271,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
   showTour();
   // The little "+10" stud that floats up from a happy animal.
   const score = document.createElement('div');
+  score.id = 'zoo-score';
   score.hidden = true;
   score.style.cssText = 'position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:800 22px system-ui,sans-serif;color:#0f172a;background:#f2cd37;border:3px solid #fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center';
   score.textContent = '+10';
@@ -279,7 +280,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
     if (near && !e.repeat && (e.code === 'KeyE' || e.code === 'KeyF')) visit(e.code === 'KeyE' ? 'feed' : 'pat');
   });
   document.body.append(buttons);
-  document.head.insertAdjacentHTML('beforeend', '<style>#zoo[hidden],#zoo-tour[hidden]{display:none!important}</style>');   // the flex box must still hide
+  document.head.insertAdjacentHTML('beforeend', '<style>#zoo[hidden],#zoo-tour[hidden],#zoo-score[hidden]{display:none!important}</style>');   // the flex box must still hide
 
   let near = null, shown = null, clock = 0, what = '', done = false, scored = false, from = { x: 0, z: 0 }, me = from;
   const spot = new THREE.Vector3();
@@ -392,5 +393,5 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
     done = false;
     showTour();
   };
-  return { update, horn, reset, entrance: { x: x - 52, z, heading: Math.PI / 2 }, hide: () => { buttons.hidden = strip.hidden = score.hidden = true; } };
+  return { update, horn, reset, entrance: { x: x - 45, z, heading: Math.PI / 2 }, hide: () => { buttons.hidden = strip.hidden = score.hidden = true; } };
 }
