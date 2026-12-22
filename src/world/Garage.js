@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
+import { createAccessories } from '../vehicle/Accessories.js';
 
 // Workshop diorama for the garage screen: a studded turntable on a tiled bench, parts bins,
 // paint cans, a roller shutter, a tool chest and a window. Its own scene, so the city is hidden.
@@ -123,13 +124,16 @@ export function createGarage(environment) {
   car.scale.setScalar(1.15);
   scene.add(car);
 
+  const extras = createAccessories(scene);
+
   let spin = 0.6, boost = 0;
   return {
     scene,
     camera,
-    show(type, color) {
+    show(type, color, who, sticker) {
       buildModel(car, type, color);
       car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
+      extras.set(who, sticker);
     },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },
@@ -137,6 +141,7 @@ export function createGarage(environment) {
       boost *= Math.exp(-1.5 * dt);
       spin += dt * (0.5 + boost);
       car.rotation.y = spin;
+      extras.follow(car);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
       const fov = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
       if (camera.aspect !== aspect || camera.fov !== fov) {
