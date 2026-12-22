@@ -41,13 +41,14 @@ export function createEffects(scene) {
 
   // Blasts, smoke and dust are solid little 3D pieces, so nothing is cut off where it meets the road.
   function chunks(geometry, color, count, opacity) {
+    const shared = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
     const items = [];
     for (let i = 0; i < count; i++) {
-      const s = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+      const s = new THREE.Mesh(geometry, shared);   // pieces fade by shrinking, so they can share it
       s.visible = false;
       s.userData.spin = true;
       scene.add(s);
-      const p = { s, v: new THREE.Vector3(), age: 0, life: 0, from: 1, to: 1, gravity: 0, opacity };
+      const p = { s, v: new THREE.Vector3(), age: 0, life: 0, from: 1, to: 1, gravity: 0 };
       items.push(p);
       particles.push(p);
     }
@@ -100,9 +101,6 @@ export function createEffects(scene) {
   const lamp = new THREE.SpotLight(0xffe2b0, 0, 90, 0.75, 0.9, 1);
   scene.add(lamp, lamp.target);
 
-  // A short orange light that lights up the street around a blast.
-  const flash = new THREE.PointLight(0xffa030, 0, 60, 1.5);
-  scene.add(flash);
   let shake = 0, trail = 0;
   const rnd = (n) => (Math.random() - 0.5) * n;
 
@@ -116,8 +114,9 @@ export function createEffects(scene) {
     for (let i = 0; i < 9 * k; i++) puff(x + rnd(5), y + 3, z + rnd(5), rnd(9), 4 + Math.random() * 6, rnd(9), 0.8 + Math.random() * 0.6, 3, 7 * k);
     ring.position.set(x, y + 0.6, z);
     ringAge = 0;
-    flash.position.set(x, y + 8, z);
-    flash.intensity = 260 * k;
+    beacon.position.set(x, y + 8, z);
+    beacon.color.setHex(0xffa030);
+    beacon.intensity = 260 * k;
     shake = 1.4 * k;
   }
 
@@ -126,9 +125,12 @@ export function createEffects(scene) {
     const police = car.type === 'police';
     blink += dt;
     const side = Math.floor(blink * 5) % 2;
-    beacon.color.setHex(side ? 0x2060ff : 0xff2030);
-    beacon.position.set(car.x, car.y + 8, car.z);
-    beacon.intensity = police ? 60 : 0;
+    // One light serves as the police beacon and the blast flash, so there are fewer lights to shade.
+    if (police) {
+      beacon.color.setHex(side ? 0x2060ff : 0xff2030);
+      beacon.position.set(car.x, car.y + 8, car.z);
+      beacon.intensity = 60;
+    }
     const night = !!scene.userData.night;
     neon.forEach(({ glow, side }) => {
       glow.visible = night && !car.airborne;
@@ -165,15 +167,20 @@ export function createEffects(scene) {
       }
       p.v.y -= p.gravity * dt;
       p.s.position.addScaledVector(p.v, dt);
-      p.s.scale.setScalar(p.from + (p.to - p.from) * t);
-      p.s.material.opacity = (1 - t * t) * (p.opacity || 1);
-      if (p.s.userData.spin) p.s.rotation.x += dt * 6;
+      const size = p.from + (p.to - p.from) * t;
+      if (p.s.userData.spin) {
+        p.s.rotation.x += dt * 6;
+        p.s.scale.setScalar(size * Math.min(1, (1 - t) * 3));
+      } else {
+        p.s.scale.setScalar(size);
+        p.s.material.opacity = 1 - t * t;
+      }
     }
     ringAge += dt;
     ring.visible = ringAge < 0.35;
     ring.scale.setScalar(2 + ringAge * 55);
     ring.material.opacity = Math.max(0, 1 - ringAge / 0.35);
-    flash.intensity *= Math.exp(-9 * dt);
+    beacon.intensity *= Math.exp(-9 * dt);
     if (shake > 0.02) {
       camera.position.x += rnd(shake);
       camera.position.y += rnd(shake);

@@ -137,8 +137,10 @@ export function createParty(scene, finish) {
       f.m.scale.setScalar(Math.min(1, f.age * 6, Math.max(0.01, (3 - f.age) * 2)));
       if (f.age > 3) f.m.visible = false;
     }
+    let falling = false;
     flakes.forEach((f, i) => {
       if (f.life <= 0) return;
+      falling = true;
       f.life -= dt;
       f.v.y = Math.max(-7, f.v.y - 40 * dt);
       f.v.x *= 1 - dt;
@@ -151,7 +153,7 @@ export function createParty(scene, finish) {
       dummy.updateMatrix();
       bits.setMatrixAt(i, dummy.matrix);
     });
-    bits.instanceMatrix.needsUpdate = true;
+    if (falling) bits.instanceMatrix.needsUpdate = true;
     trophy.rotation.y = time;
     rivals.forEach((r) => {
       r.d += 24 * dt;

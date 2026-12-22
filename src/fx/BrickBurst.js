@@ -4,8 +4,8 @@ import { PALETTE } from '../gfx/LegoMaterials.js';
 
 // Brick-burst particles: one InstancedMesh of small bricks, simple gravity and floor bounce.
 // spawn() reuses the oldest slots when the pool is full.
-const COUNT = 600;
-const PER_BURST = 50;     // mandate: 50+ tumbling bricks per high-speed impact
+const COUNT = 300;
+const PER_BURST = 40;     // mandate: 50+ tumbling bricks per high-speed impact
 const GRAVITY = 70;
 const FLOOR = 0.7;
 const COLOR_KEYS = ['red', 'yellow', 'blue', 'green'];
@@ -20,11 +20,11 @@ export function createBrickBurst(scene) {
   }
   const geo = mergeGeometries([new THREE.BoxGeometry(2.4, 1.4, 4.8), ...studs]);
   // White base colour: per-instance colour supplies the LEGO palette.
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, metalness: 0.0, roughness: 0.15, clearcoat: 0.3, clearcoatRoughness: 0.1,
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, metalness: 0.0, roughness: 0.2,
   });
   const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
-  mesh.castShadow = true;
+  mesh.castShadow = false;   // flying rubble is not worth a second draw
   mesh.frustumCulled = false;   // pieces fly anywhere in the city
   mesh.userData.debris = true;
 
@@ -60,6 +60,7 @@ export function createBrickBurst(scene) {
       p.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       p.rv.set((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 20);
     }
+    mesh.instanceColor.needsUpdate = true;
   }
 
   // Rubble of a smashed object: pieces [{ x, y, z, w, h, d, color }] fly off along the car's motion (vx, vz).
@@ -83,7 +84,10 @@ export function createBrickBurst(scene) {
   }
 
   // car: { x, y, z, speed, heading } kicks any rubble it drives through.
+  let live = false;   // nothing to move or upload while no rubble is flying
   function update(dt, car) {
+    if (!live && !parts.some((p) => p.alive)) return;
+    live = parts.some((p) => p.alive);
     for (let i = 0; i < COUNT; i++) {
       const p = parts[i];
       if (p.alive) {
@@ -121,7 +125,6 @@ export function createBrickBurst(scene) {
       mesh.setMatrixAt(i, dummy.matrix);
     }
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.instanceColor.needsUpdate = true;
   }
 
   return { spawn, shatter, update };

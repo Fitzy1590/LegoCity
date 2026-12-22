@@ -1,39 +1,66 @@
+// Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
 import * as THREE from 'three';
 
-// Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
-const PIECES = 45;
+const PIECES = 30;
 const PAD = 2.5;    // awnings and trim stick out past the collider
 const FLOOR = 0.7;  // road paint and base slabs stay
+const CELL = 16;
 
 export function createSmash(scene, burst) {
   const v = new THREE.Vector3();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
 
+  // Every standing brick filed by ground square, so a hit only looks at its neighbours instead
+  // of every brick in the city. Built once, shortly after the world has been made.
+  let grid = null;
+  function index() {
+    if (grid) return grid;
+    grid = new Map();
+    // Only scene-level kits hold world positions; vehicle kits are local to their group.
+    for (const o of scene.children) {
+      if (!o.isInstancedMesh || o.userData.debris) continue;
+      const a = o.instanceMatrix.array;
+      for (let i = 0; i < o.count; i++) {
+        const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14];
+        if (y < FLOOR) continue;
+        const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key).push({ o, i, x, y, z });
+      }
+    }
+    return grid;
+  }
+  setTimeout(index, 500);
+
   return function smash(c, car) {
     const found = [];
-    scene.traverse((o) => {
-      // Only scene-level kits hold world positions; vehicle kits are local to their group.
-      if (!o.isInstancedMesh || o.userData.debris || o.parent !== scene) return;
-      let hit = false;
-      const stud = o.geometry.parameters?.radiusTop === 0.62;   // studs vanish with their brick
-      for (let i = 0; i < o.count; i++) {
-        const a = o.instanceMatrix.array, k = i * 16;
-        const x = a[k + 12], y = a[k + 13], z = a[k + 14];
-        if (y < FLOOR || x < c.minX - PAD || x > c.maxX + PAD || z < c.minZ - PAD || z > c.maxZ + PAD) continue;
-        // Skip bricks already smashed by an earlier hit.
-        if (!a[k] && !a[k + 1] && !a[k + 2]) continue;
-        // Column lengths of the instance matrix are the part's width, height and depth.
-        if (!stud) {
-          found.push({
-            x, y, z, color: o.material.color.getHex(),
-            w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
-            d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
-          });
+    const cells = index();
+    const spans = new Map();   // mesh -> [first, last] instance changed, to upload only that
+    for (let gx = Math.floor((c.minX - PAD) / CELL); gx <= Math.floor((c.maxX + PAD) / CELL); gx++) {
+      for (let gz = Math.floor((c.minZ - PAD) / CELL); gz <= Math.floor((c.maxZ + PAD) / CELL); gz++) {
+        for (const part of cells.get(`${gx},${gz}`) || []) {
+          const { o, i, x, y, z } = part;
+          if (part.gone || x < c.minX - PAD || x > c.maxX + PAD || z < c.minZ - PAD || z > c.maxZ + PAD) continue;
+          part.gone = true;
+          // Studs vanish with their brick. Column lengths of the matrix are the part's size.
+          if (o.geometry.parameters?.radiusTop !== 0.62) {
+            const a = o.instanceMatrix.array, k = i * 16;
+            found.push({
+              x, y, z, color: o.material.color.getHex(),
+              w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
+              d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
+            });
+          }
+          o.setMatrixAt(i, gone);
+          const span = spans.get(o);
+          if (!span) spans.set(o, [i, i]);
+          else spans.set(o, [Math.min(span[0], i), Math.max(span[1], i)]);
         }
-        o.setMatrixAt(i, gone);
-        hit = true;
       }
-      if (hit) o.instanceMatrix.needsUpdate = true;
+    }
+    spans.forEach(([first, last], o) => {
+      o.instanceMatrix.addUpdateRange(first * 16, (last - first + 1) * 16);
+      o.instanceMatrix.needsUpdate = true;
     });
     // Set models and parked cars are single meshes: hide them and scatter their colours.
     if (c.obj) {

@@ -29,8 +29,8 @@ const cache = new Map();
 export function createColorMaterial(rgb, alpha = 1) {
   const key = `${rgb}/${alpha}`;
   if (!cache.has(key)) {
-    cache.set(key, new THREE.MeshPhysicalMaterial({
-      color: rgb, roughness: 0.25, clearcoat: 0.3, clearcoatRoughness: 0.1, reflectivity: 0.5,
+    cache.set(key, new THREE.MeshStandardMaterial({
+      color: rgb, roughness: 0.25,
       flatShading: true, side: THREE.DoubleSide, transparent: alpha < 1, opacity: alpha,
     }));
   }
@@ -42,13 +42,10 @@ export function createBrickMaterial(colorKey = 'red') {
   if (cache.has(colorKey)) return cache.get(colorKey);
   const color = PALETTE[colorKey];
   if (color === undefined) throw new Error(`Unknown LEGO color: ${colorKey}`);
-  const mat = new THREE.MeshPhysicalMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color,
     metalness: 0.0,
     roughness: colorKey === 'black' ? 0.6 : 0.15,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.1,
-    reflectivity: 0.5,
   });
   if (colorKey === 'lamp') mat.emissive.setHex(0x8a6a20);
   cache.set(colorKey, mat);
