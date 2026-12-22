@@ -25,6 +25,11 @@ export const DRIVERS = {
     box(k, 'grey', 0, 4.1, 1, 0.8, 0.6, 0.2); box(k, 'red', -0.4, 2.8, 0.75, 0.3, 0.3, 0.1); box(k, 'blue', 0.4, 2.8, 0.75, 0.3, 0.3, 0.1);
     box(k, 'black', 0, 0.3, -0.9, 2.6, 3.6, 0.3); box(k, 'red', 1.7, 1.8, 0.6, 0.25, 4.2, 0.25);
   } }),
+  kylo: (k) => fig(k, { legs: 'black', torso: 'black', head: 'black', hands: 'black', extra: () => {
+    k.cyl('black', 0, 5.6, -0.1, 1.15, 0.6); box(k, 'black', 0, 3.9, -0.7, 2.6, 1.9, 1); box(k, 'black', 0, 0.3, -0.9, 2.6, 3.6, 0.3);
+    [4.45, 5.1].forEach((y) => box(k, 'grey', 0, y, 0.98, 1.3, 0.15, 0.15)); box(k, 'grey', 0, 4.1, 0.98, 0.5, 0.35, 0.15);
+    box(k, 'grey', 1.7, 1.2, 0.6, 0.3, 0.9, 0.3); box(k, 'red', 1.7, 2.1, 0.6, 0.25, 4, 0.25); box(k, 'red', 1.7, 2.3, 0.6, 1.3, 0.25, 0.25);   // crossguard saber
+  } }),
   luke: (k) => fig(k, { legs: 'black', torso: 'tan', extra: () => { hair('tan')(k); box(k, 'brown', 0, 1.8, 0, 2.5, 0.4, 1.4); box(k, 'lime', 1.7, 1.8, 0.6, 0.25, 4.2, 0.25); } }),
   leia: (k) => fig(k, { legs: 'white', torso: 'white', extra: () => { hair('brown')(k); [-1.1, 1.1].forEach((x) => k.cyl('brown', x, 4.8, 0, 0.55, 0.7, 'x')); box(k, 'grey', 0, 1.9, 0, 2.5, 0.35, 1.4); } }),
   yoda: (k) => fig(k, { legs: 'brown', torso: 'tan', head: 'lime', extra: () => { [-1.6, 1.6].forEach((x) => box(k, 'lime', x, 4.8, 0, 1.4, 0.4, 0.5)); box(k, 'green', 1.7, 1.8, 0.6, 0.25, 3, 0.25); } }),

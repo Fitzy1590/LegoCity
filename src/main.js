@@ -51,7 +51,7 @@ const party = createParty(scene, world.finish);
 // Road loops for traffic come from the world, which adds and drops them as it streams.
 const traffic = createTraffic(scene, world.lanes);
 const skyPlanes = createSkyPlanes(scene);
-let cheered = false, dirt = 0;
+let cheered = false, dirt = 0, landed = -1e9;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
 const CHASE_BACK = 62, CHASE_UP = 58, LOOK_AHEAD = 14;
@@ -80,7 +80,6 @@ const weapons = createWeapons(scene, {
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
-const HANG_SCALE = 0.45;
 const MEGA_AIR = 0.8;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
@@ -194,9 +193,7 @@ let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
-  // Boost ramps hang in slow motion for the whole flight.
-  const hang = car.state.airborne && car.state.jump?.boost;
-  const dt = raw * (hang ? HANG_SCALE : slowMo.scale(now));
+  const dt = raw * slowMo.scale(now);
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -247,7 +244,7 @@ function loop(now) {
     effects.explode(...blast);
     replay.offer();
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
-    slowMo.start(BULLET_MS, 8000);
+    if (!s.airborne && now - landed > 1500) slowMo.start(BULLET_MS, 8000);
   }
   if (s.sprung >= 0) party.bounce(s.sprung);
   if (!s.airborne || FLIERS[s.type]) cheered = false;
@@ -277,8 +274,8 @@ function loop(now) {
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }
   lastX = s.x;
-  if (s.jump) slowMo.stop();   // big flights are already floaty
-  else if (s.landedAir > MEGA_AIR && s.landedAir < 2) slowMo.start(BULLET_MS);
+  // No slow motion on jumps or landings. A crash just after touching down doesn't start it either.
+  if (s.landedAir) landed = now;
   if (s.landedAir > MEGA_AIR && !FLIERS[s.type]) replay.offer();
   if (s.loopEntered) slowMo.start(BULLET_MS);
   replay.record(dt, blast);
@@ -328,6 +325,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
+setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator) {
