@@ -6,12 +6,19 @@ import { zap, missile, hit } from './Engine.js';
 
 export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
 const GUN = { speed: 260, every: 0.16 }, MISSILE = { speed: 150, every: 0.7, radius: 16 };
-const LIFE = 1.6, BOLTS = 24, ROCKETS = 6;
+const LIFE = 1.6, BOLTS = 40, ROCKETS = 6;
 const BLAST_GAP = 0.22;   // seconds between fireballs, so rapid fire never stutters
-const RANGE = 240, CONE = 0.45;
+const RANGE = 240, CONE = 0.3;   // only things nearly dead ahead pull the aim
+// The gun tips on each ship, in its own space, in pairs fired together.
+const MUZZLES = {
+  xwing: [[-11.8, 8.6, 6], [11.8, 8.6, 6], [-11.8, 1.2, 6], [11.8, 1.2, 6]],
+  tie: [[-1.2, 3.6, 3.6], [1.2, 3.6, 3.6]],
+  falcon: [[-2.6, 4.1, 11.8], [2.6, 4.1, 11.8]],
+};
 
 export function createWeapons(scene, { world, effects, traffic, onWreck }) {
-  const boltShape = new THREE.BoxGeometry(0.7, 0.7, 7);
+  const boltShape = new THREE.BoxGeometry(0.9, 0.9, 13);
+  const glowShape = new THREE.BoxGeometry(2.2, 2.2, 14);
   const rocketShape = new THREE.CylinderGeometry(0.9, 0.9, 5, 10).rotateX(Math.PI / 2);
   const rocketPaint = new THREE.MeshStandardMaterial({ color: 0xc91a09, roughness: 0.3 });
   const pool = (count, geometry, material) => Array.from({ length: count }, () => {
@@ -21,11 +28,17 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
     scene.add(mesh);
     return { mesh, v: new THREE.Vector3(), age: 0, missile: false };
   });
-  const bolts = pool(BOLTS, boltShape, () => new THREE.MeshBasicMaterial());
+  const bolts = pool(BOLTS, boltShape, () => new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  // A coloured halo round a white-hot core, so beams show against any background.
+  bolts.forEach((b) => {
+    b.halo = new THREE.Mesh(glowShape, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false }));
+    b.halo.userData.debris = true;
+    b.mesh.add(b.halo);
+  });
   const rockets = pool(ROCKETS, rocketShape, () => rocketPaint);
   const smoke = createFoam(scene);
   const aim = new THREE.Vector3(), from = new THREE.Vector3();
-  let gun = 0, launcher = 0, side = 1, quiet = 0, smashed = 0;
+  let gun = 0, launcher = 0, side = 1, pair = 0, quiet = 0, smashed = 0;
 
   // The nearest thing inside a cone ahead of the ship, or a spot on the ground out in front.
   function target(s) {
@@ -44,17 +57,17 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
     for (const car of traffic.cars) {
       if (car.wait <= 0) consider(car.mesh.position.x, 3, car.mesh.position.z, 0.6);
     }
-    if (best === Infinity) aim.set(s.x + fx * 120, s.y > 6 ? 0 : s.y + 4, s.z + fz * 120);
+    // Nothing there: straight ahead, dipping from height so shots still land in view.
+    if (best === Infinity) aim.set(s.x + fx * 160, s.y > 30 ? s.y - 45 : s.y + 4 - (s.pitch || 0) * 160, s.z + fz * 160);
     return aim;
   }
 
-  function launch(list, s, speed, offset) {
+  function launch(list, car, speed, muzzle) {
     const shot = list.find((b) => !b.mesh.visible);
     if (!shot) return null;
-    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
-    from.set(s.x + fx * 8 + fz * offset, s.y + 4, s.z + fz * 8 - fx * offset);
+    from.set(...muzzle).applyQuaternion(car.group.quaternion).add(car.group.position);
     shot.mesh.position.copy(from);
-    shot.v.copy(target(s)).sub(from).setLength(speed);
+    shot.v.copy(target(car.state)).sub(from).setLength(speed);
     shot.mesh.lookAt(aim);
     shot.mesh.visible = true;
     shot.age = 0;
@@ -104,7 +117,8 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
   }
 
   // state: input.state. Returns nothing; call every frame.
-  function update(dt, s, state) {
+  function update(dt, car, state) {
+    const s = car.state;
     const colour = ARMED[s.type];
     gun -= dt;
     launcher -= dt;
@@ -112,13 +126,19 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
     smashed = 0;
     if (colour && state.action && gun <= 0) {
       gun = GUN.every;
-      side = -side;
-      const bolt = launch(bolts, s, GUN.speed, side * 8);
-      if (bolt) { bolt.mesh.material.color.setHex(colour); zap(); }
+      const guns = MUZZLES[s.type];
+      pair = (pair + 2) % guns.length;
+      let fired = false;
+      for (const muzzle of guns.slice(pair, pair + 2)) {
+        const bolt = launch(bolts, car, GUN.speed, muzzle);
+        if (bolt) { bolt.halo.material.color.setHex(colour); fired = true; }
+      }
+      if (fired) zap();
     }
     if (colour && state.missile && launcher <= 0) {
       launcher = MISSILE.every;
-      const rocket = launch(rockets, s, MISSILE.speed, side * 5);
+      side = -side;
+      const rocket = launch(rockets, car, MISSILE.speed, [side * 4, 3, 6]);
       if (rocket) { rocket.missile = true; missile(); }
     }
     for (const list of [bolts, rockets]) {

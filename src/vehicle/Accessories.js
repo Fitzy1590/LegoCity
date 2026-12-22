@@ -138,16 +138,16 @@ export function createAccessories(scene) {
     for (const side of [1, -1]) {
       let spot = null;
       for (const z of [0, -2, 2, -4, 4]) {
-        for (const y of [4.5, 3.4, 5.5, 2.6, 6.5]) {
+        for (const y of [4.5, 3.4, 5.5, 7.2, 6.5, 2.6]) {
           // Flat enough: the corners of the sticker land at the same depth as its middle.
-          const hits = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => probe(vehicle, side * 60, y + b * 0.9, z + a * 1.2, -side, 0, 0));
+          const hits = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => probe(vehicle, side * 60, y + b * 0.7, z + a * 0.9, -side, 0, 0));
           if (hits.every((h) => h && Math.abs(h.x - hits[0].x) < 0.6)) spot = { x: Math.max(...hits.map((h) => h.x * side)) * side, y, z };
           if (spot) break;
         }
         if (spot) break;
       }
       if (!spot) continue;
-      const s = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), mat);
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), mat);
       s.position.set(spot.x + side * 0.15, spot.y, spot.z);
       s.rotation.y = side * Math.PI / 2;
       decals.add(s);
