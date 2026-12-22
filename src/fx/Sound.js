@@ -101,6 +101,7 @@ export const HORNS = {
   custom: honk('beep', 1.15, THREE(0.09)),
   monster: honk('ship', 0.7, ONE(1.1), 0.6),
   woolies: honk('beep', 0.78, ONE(0.6)),
+  tractor: honk('signal', 0.85, TWO(0.2, 0.08)),
   digger: honk('beep', 0.55, TWO(0.3, 0.15)),
   fire: honk('ship', [1.25, 1.58], TWO(0.45, 0.06), 0.35),
   police: () => { note(500, 0, 0.35, 'square', 0.07, 1300); note(500, 0.37, 0.35, 'square', 0.07, 1300); },
