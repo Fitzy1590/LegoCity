@@ -141,5 +141,7 @@ export function createWeather(scene, world, burst, button, tint) {
     note(180, 0, 0.12, 'triangle', 0.08, 70);
   }
 
-  return { update };
+  // Two-player games: the guest follows the host's weather.
+  const set = (to) => { if (to !== pick && CYCLE.includes(to)) { pick = to; left = 60; } };
+  return { update, set, get pick() { return pick; } };
 }
