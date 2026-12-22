@@ -58,6 +58,8 @@ body.arrows #steer, body:not(.arrows) .pad.steer button.arrow { display: none; }
 #steering-open::after { content: "STEERING"; }
 #steering-open svg { width: 1.3em; height: 1.3em; }
 @media (orientation: landscape) and (max-height: 520px) { #steering div { grid-template-columns: repeat(4, 132px); } #steering h2 { display: none; } }
+/* Very short screens: a smaller wheel, clear of the mission card above it. */
+@media (max-height: 380px) { #steer:is([data-kind="wheel"], [data-kind="yoke"], [data-kind="helm"]) { width: min(120px, 33vh); height: min(120px, 33vh); } }
 @media (min-width: 700px) and (min-height: 600px) {
   #steer[data-kind="slider"] { width: 320px; height: 132px; }
   #steer i { width: 92px; height: 92px; margin: -46px 0 0 -46px; }
