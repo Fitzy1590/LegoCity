@@ -102,16 +102,16 @@ const SEATS = {
   plane: [7.2, 4.5, 0.75], prop: [5, 1.5, 0.6], seaplane: [7, 2.4, 0.6], jet: [4.6, 3.5, 0.65],
   b737: [6.2, 10.6, 0.55], b747: [8, 15.6, 0.6], a380: [11.6, 15.4, 0.6], orion: [5.8, 9.4, 0.55],
   airliner: [6.9, 16.4, 0.6], xwing: [4.9, 1.5, 0.65], falcon: [3.8, 4.4, 0.6, 8.6],
-  motorbike: [3.8, -1, 0.8],
+  motorbike: [3.8, -1, 0.8], scooter: [4.4, -1.2, 0.8], quad: [4.4, -1.2, 0.8], buggy: [4.6, -1.4, 0.75],
 };
 // Solid models have no cockpit to open: sit them in the roof, head and shoulders out. [z, size]
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
+  taxi: [-1, 0.7], mailvan: [5, 0.65], schoolbus: [6, 0.7], tram: [10, 0.7], bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
 
-const CLOSED = ['airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus'];
+const CLOSED = ['airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus', 'schoolbus', 'tram'];
 
 export function createAccessories(scene) {
   const root = new THREE.Group();

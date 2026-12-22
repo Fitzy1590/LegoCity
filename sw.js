@@ -1,6 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
 const CACHE = 'legocity-v102';
 const SHELL = [
+  './src/vehicle/Everyday.js',
   './src/fx/ExtraRigs.js',
   './assets/missions/courier.jpg',
   './src/world/modes/CourierMode.js',
@@ -13,7 +14,7 @@ const SHELL = [
   './assets/missions/demolish.jpg',
   './src/world/modes/DemolitionMode.js',
   './src/world/modes/PizzaMode.js',
-  './assets/thumbs/crane.webp',
+  './assets/thumbs/schoolbus.webp', './assets/thumbs/taxi.webp', './assets/thumbs/tram.webp', './assets/thumbs/mailvan.webp', './assets/thumbs/scooter.webp', './assets/thumbs/buggy.webp', './assets/thumbs/quad.webp', './assets/thumbs/crane.webp',
   './assets/thumbs/steamroller.webp',
   './assets/thumbs/combine.webp',
   './assets/thumbs/sweeper.webp',
