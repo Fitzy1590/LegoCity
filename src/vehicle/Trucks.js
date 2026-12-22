@@ -133,6 +133,11 @@ function tractor(kit, color = 'green') {
   kit.box('dark', 0, 4, 7.7, 3.6, 2.4, 0.4);
   [-1.4, 1.4].forEach((x) => kit.box('lamp', x, 5.6, 7.7, 0.9, 0.8, 0.4));
   kit.cyl('dark', 1.4, 8.2, 2.4, 0.6, 4.4);
+  // Front harvester scoop.
+  [-2.8, 2.8].forEach((x) => kit.box('dark', x, 2.6, 8.4, 0.8, 0.8, 4.4));
+  kit.box('yellow', 0, 0.8, 11.4, 10, 0.7, 3.4);
+  kit.box('yellow', 0, 1.5, 10, 10, 2.8, 0.7);
+  [-4.7, 4.7].forEach((x) => kit.box('yellow', x, 1.5, 11.2, 0.6, 2, 2.6));
   kit.box(color, 0, 3.8, -3.6, 6, 1.4, 5.4);
   [-2.7, 2.7].forEach((x) => [-6, -1].forEach((z) => kit.box('dark', x, 8.6, z, 0.4, 7.4, 0.4)));
   kit.brick('yellow', 0, 12.4, -3.5, 7, 0.8, 6.4);

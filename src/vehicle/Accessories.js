@@ -88,6 +88,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
+  bathcar: [5.4, -1, 0.75], lunar: [6, 1, 0.75], rescue: [6.4, 3.4, 0.65],
   tractor: [4.8, -3.4, 0.75],
   bouncy: [9.6, -1.4, 0.75],
   monster: [7.1, -0.6, 0.75],
@@ -102,7 +103,7 @@ const SEATS = {
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], tie: [0, 0.65],
+  bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
 
 export function createAccessories(scene) {

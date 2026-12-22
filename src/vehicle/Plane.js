@@ -116,12 +116,13 @@ export function flyHeli(s, dt, input, world) {
   s.z = Math.max(-edge, Math.min(edge, s.z));
   const ground = world.groundAt(s.x, s.z);
   const held = boostHolds(s, boost, ground);
-  const climb = input.back ? -22 : !held && (input.go || boost) && s.y < ceiling(world) ? 18 : 0;
-  s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
+  const top = s.type === 'rescue' ? Math.min(45, ceiling(world)) : ceiling(world);   // rescue stays low
+  const climb = input.back ? -22 : !held && (input.go || boost) && s.y < top ? 18 : 0;
+  s.y = Math.max(ground, Math.min(top, s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;
   const ease = Math.min(1, dt * 4);
   s.bank = (s.bank || 0) + ((s.airborne ? -turn * 0.25 : 0) - (s.bank || 0)) * ease;
   s.pitch = (s.pitch || 0) + ((s.airborne ? s.speed / 260 : 0) - (s.pitch || 0)) * ease;
 }
 
-export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli };
+export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli };
