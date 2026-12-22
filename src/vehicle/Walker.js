@@ -15,6 +15,7 @@ export function createWalker(scene) {
   const state = {
     type: 'walker', x: 0, y: 0, z: 0, heading: 0, speed: 0, vy: 0, airborne: false, airtime: 0,
     jump: null, loop: null, crashed: 0, landedAir: 0, sprung: -1, ringTimer: 0, padTimer: 0,
+    seat: 0, halt: false,   // on a horse (vehicle/Horses.js): saddle height, and pulled up
   };
   let legs = [], stride = 0, wearing = '', size = null;
 
@@ -90,13 +91,13 @@ export function createWalker(scene) {
   }
 
   function start(x, y, z, heading) {
-    Object.assign(state, { x, y, z, heading, speed: 0, vy: 0, airborne: y > 0, airtime: 0 });
+    Object.assign(state, { x, y, z, heading, speed: 0, vy: 0, airborne: y > 0, airtime: 0, seat: 0, halt: false });
     group.scale.setScalar(1);
     group.visible = true;
   }
 
   function jump() {
-    if (!state.airborne) Object.assign(state, { airborne: true, vy: size?.jump ?? JUMP_VY });
+    if (!state.airborne) Object.assign(state, { airborne: true, vy: size?.jump ?? JUMP_VY * (state.seat ? 1.2 : 1) });
   }
 
   // Walking stops at walls. Running (BOOST) bursts through anything but the city wall.
@@ -133,10 +134,15 @@ export function createWalker(scene) {
     state.landedAir = 0;
     const walk = size?.walk ?? WALK, run = (size?.run ?? RUN) * (state.charge ? 2 : 1);
     state.speed = state.charge ? run : input.go ? (running ? run : walk) : input.back ? -walk * 0.6 : 0;
+    // A horse gallops by itself: BACK pulls up, GO sets off again.
+    if (state.seat) {
+      if (input.back) state.halt = true; else if (input.go) state.halt = false;
+      state.speed = input.back ? -8 : state.halt ? 0 : input.boost ? 48 : 32;
+    }
     state.heading += (input.turn || 0) * TURN * dt;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
-    collide(world, running);
+    collide(world, running && !state.seat);   // horses never smash
 
     const wet = world.isWater?.(state.x, state.z);
     const g = world.groundAt(state.x, state.z) || (wet ? SINK : 0);
@@ -147,15 +153,29 @@ export function createWalker(scene) {
       if (state.y <= g && state.vy <= 0) Object.assign(state, { y: g, vy: 0, airborne: false, landedAir: 1 });
     } else state.y = g;
 
+    step(dt);
+    return state;
+  }
+
+  // Swing the legs and place the figure.
+  function step(dt) {
     const before = Math.sin(stride);
     stride += Math.abs(state.speed) * dt * (size ? 0.25 : 0.7);
     const swing = state.speed && !state.airborne ? Math.sin(stride) * (size ? 0.5 : 0.8) : 0;
     state.stepped = !!swing && before * Math.sin(stride) < 0;   // a foot just landed
-    legs.forEach((leg, i) => { leg.rotation.x = i === 0 || i === 3 ? swing : -swing; });
-    group.position.set(state.x, state.y + Math.abs(swing) * (size ? 1.2 : 0.25), state.z);
+    legs.forEach((leg, i) => {
+      if (state.seat) leg.rotation.set(-0.7, 0, i ? 0.75 : -0.75);   // astride
+      else leg.rotation.set(i === 0 || i === 3 ? swing : -swing, 0, 0);
+    });
+    group.position.set(state.x, state.y + state.seat + Math.abs(swing) * (size ? 1.2 : state.seat ? 0.6 : 0.25), state.z);
     group.rotation.set(0, state.heading, legs.length ? 0 : swing * 0.15);
-    return state;
   }
 
-  return { group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
+  // The other player's figure (net/Multiplayer.js): put where they are.
+  function pose(at, dt) {
+    Object.assign(state, at);
+    step(dt);
+  }
+
+  return { pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
 }

@@ -181,7 +181,12 @@ export function createRailway(scene, effects, { car, world }) {
     rest = 6;
   }
 
-  const where = (d) => points[Math.floor((((d % LAP) + LAP) % LAP) / STEP) % points.length];
+  // Glide between the track points: snapping to them made the train shudder along.
+  const where = (d) => {
+    const f = (((d % LAP) + LAP) % LAP) / STEP, i = Math.floor(f) % points.length, u = f % 1;
+    const [ax, az, ah] = points[i], [bx, bz, bh] = points[(i + 1) % points.length];
+    return [ax + (bx - ax) * u, az + (bz - az) * u, ah + Math.atan2(Math.sin(bh - ah), Math.cos(bh - ah)) * u];
+  };
   let d = 0, time = 0, toot = 0, hurt = 0;
   function update(dt, s, input = {}) {
     d += SPEED * dt;
@@ -194,7 +199,7 @@ export function createRailway(scene, effects, { car, world }) {
         car.place(out.x, out.z, out.heading);
         leave();
       }
-    } else if (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
+    } else if (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.seat && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
       // Climb aboard: the first train becomes yours, waiting at the station.
       driving = 0;
       pace = 0;

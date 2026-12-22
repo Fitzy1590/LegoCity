@@ -1,6 +1,12 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v121';
+const CACHE = 'legocity-v130';
 const SHELL = [
+  './src/net/Multiplayer.js',
+  './src/vendor/peerjs.min.js',
+  './src/vendor/qrcode.mjs',
+  './src/vehicle/Aerial.js', './src/world/modes/HeroModes.js', './assets/missions/swing.jpg', './assets/missions/glide.jpg',
+  './src/world/Rooms.js',
+  './src/world/Eject.js',
   './src/ui/Pictures.js',
   './assets/missions/boards.jpg',
   './assets/missions/build.jpg',
@@ -124,7 +130,7 @@ const SHELL = [
   './assets/thumbs/woolies.webp',
   './assets/thumbs/xwing.webp',
   './assets/thumbs/yacht.webp',
-  './src/vehicle/Heroes.js',
+  './src/vehicle/Heroes.js', './src/vehicle/Horses.js',
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
@@ -138,7 +144,7 @@ const SHELL = [
   './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
@@ -225,6 +231,6 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
       }
       return res;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }))
   );
 });
