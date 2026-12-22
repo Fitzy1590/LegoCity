@@ -8,6 +8,7 @@ const JUMP = { z: 0, halfW: 8, x0: -206, x1: -188, x2: -172, x3: -154, top: 7 };
 const UP = JUMP.top / (JUMP.x1 - JUMP.x0);
 const DOWN = JUMP.top / (JUMP.x3 - JUMP.x2);
 const ARENA = [150, 30];
+export const ARENA_AT = { x: ARENA[0], z: ARENA[1] };
 
 // Height and x slope of the water jump at (x, z), or null when not on it.
 export function jumpGround(x, z) {
@@ -61,12 +62,27 @@ export function buildDistrict(scene, { building, tree, lamp, minifig, ground, so
           kit.cyl('grey', cx + dx, 2, cz + dz, 1.7, 0.6);
           solid(cx + dx, cz + dz, 3, 3, 4);
         });
-        for (let t = -20; t <= 20; t += 4) {
-          kit.brick(t % 8 ? 'white' : 'red', cx + t, 0.3, cz + 21, 4, 2, 2);
-          kit.brick(t % 8 ? 'white' : 'red', cx + 21, 0.3, cz + t, 2, 2, 4);
+        // Stands full of fans on the two far sides, and a floodlight in each corner.
+        const fans = ['red', 'yellow', 'blue', 'green', 'white', 'orange'];
+        for (let row = 0; row < 4; row++) {
+          const out = 20 + row * 2, h = 1.5 + row * 2;
+          kit.box(row % 2 ? 'grey' : 'blue', cx, 0.3, cz + out, 44, h, 2);
+          kit.box(row % 2 ? 'grey' : 'blue', cx + out, 0.3, cz, 2, h, 44);
+          for (let t = -20, i = row; t <= 20; t += 2, i += 5) {
+            kit.box(fans[i % 6], cx + t, 0.3 + h, cz + out, 1.2, 1.4, 1);
+            kit.cyl('yellow', cx + t, h + 2.2, cz + out, 0.55, 0.9);
+            kit.box(fans[(i + 2) % 6], cx + out, 0.3 + h, cz + t, 1, 1.4, 1.2);
+            kit.cyl('yellow', cx + out, h + 2.2, cz + t, 0.55, 0.9);
+          }
         }
-        solid(cx, cz + 21, 44, 2, 3);
-        solid(cx + 21, cz, 2, 44, 3);
+        [[-24, -24], [-24, 25], [25, -24], [25, 25]].forEach(([dx, dz]) => {
+          kit.cyl('grey', cx + dx, 10, cz + dz, 0.6, 20);
+          kit.box('lamp', cx + dx, 19, cz + dz, 5, 3, 1.2, 0, Math.atan2(-dx, -dz));
+        });
+        // Dirt kickers to hop off, and loose clods.
+        for (let i = 0; i < 40; i++) kit.brick('brown', cx - 18 + (i * 37) % 36, 0.3, cz - 18 + (i * 23) % 36, 2, 0.5, 2);
+        solid(cx, cz + 23, 44, 8, 8).wall = true;
+        solid(cx + 23, cz, 8, 44, 8).wall = true;
       } else if (n % 5 === 0) {
         ground(0x3f9b3f, cx, cz, 42, 42, 0.3);
         [[-12, -12], [12, -10], [0, 4], [-10, 13], [13, 12]].forEach(([dx, dz]) => {

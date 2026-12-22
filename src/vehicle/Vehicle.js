@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
+import { SPRINGS } from '../world/Party.js';
 
 // Kinematic brick car: speed and heading on the ground, gravity for jumps.
 // Collides with building boxes (only below their top) and reports crash and landing events.
@@ -15,6 +16,7 @@ const RADIUS = 6;         // collision radius in world units
 const GRAVITY = 90;
 const RING_BOOST_TIME = 1.5;
 const LOOP_MIN_SPEED = 25;   // speed needed to enter the loop
+const SPRING_VY = 62;         // upward speed off a spring pad
 const LOOP_DROP_SPEED = 6;   // below this speed in the loop the car falls off
 
 export function createVehicle(scene, type = 'red') {
@@ -34,6 +36,7 @@ export function createVehicle(scene, type = 'red') {
     crashed: 0, landedAir: 0,
     loop: null,           // { phi } while on the loop, else null
     loopEntered: false,
+    sprung: -1,           // index of the spring pad that fired this frame
     ringTimer: 0,
     prevX: 0,
   };
@@ -127,6 +130,7 @@ export function createVehicle(scene, type = 'red') {
   function update(dt, input, w) {
     world = w;
     state.loopEntered = false;
+    state.sprung = -1;
     if (state.loop) {
       updateLoop(dt);
       if (state.loop) return state;
@@ -190,6 +194,16 @@ export function createVehicle(scene, type = 'red') {
       // Launch speed is the real climb rate, so ramps work from either side.
       state.launchVy = Math.min((g - state.y) / dt, Math.abs(state.speed) * 0.5);
       state.y = g;
+    }
+
+    // Spring pads throw the car straight up.
+    const pad = state.airborne ? -1 : SPRINGS.findIndex((p) => Math.abs(state.x - p.x) < 6 && Math.abs(state.z - p.z) < 6);
+    if (pad >= 0) {
+      state.sprung = pad;
+      state.airborne = true;
+      state.vy = SPRING_VY;
+      state.airtime = 0;
+      state.y += 0.5;
     }
 
     group.position.set(state.x, state.y, state.z);
