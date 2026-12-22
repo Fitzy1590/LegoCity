@@ -31,6 +31,8 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createEnemies } from './world/Enemies.js';
+import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
@@ -49,12 +51,13 @@ import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
+import { createMoon } from './world/modes/MoonMode.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -117,7 +120,9 @@ input.on('action', (down) => {
   else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
+let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
+  baddies: () => enemies,
   world, effects, traffic,
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
 });
@@ -249,7 +254,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
+  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -337,6 +342,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();
   dogfight.stop();
   kart.stop();
@@ -355,6 +361,17 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
+enemies = createEnemies(scene, { burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+const seaLife = createSeaLife(scene);
+// The menu switch for random enemies, remembered on the device. On unless turned off.
+const foeButton = document.getElementById('foes');
+let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
+foeButton.classList.toggle('off', !foesOn);
+foeButton.addEventListener('click', () => {
+  foesOn = !foesOn;
+  foeButton.classList.toggle('off', !foesOn);
+  localStorage.setItem('legocity.enemies', foesOn ? 'on' : 'off');
+});
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
@@ -384,6 +401,53 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Moon rocket (world/modes/MoonMode.js): it takes over the screen until it is done or left.
+const moon = createMoon({ scene, world, effects, follow, showScene, addGold: (n) => pickups.addGold(n) });
+function leaveMoon() {
+  if (!moon.phase) return;
+  moon.end();
+  showScene(scene, camera);
+  car.group.visible = true;
+}
+// Where the crash will look biggest: the spot in the start area with the most standing around it.
+function busiest() {
+  const tall = world.colliders.filter((c) => c.top > 6 && Math.abs(c.minX) < 230 && Math.abs(c.minZ) < 230);
+  let best = { x: 0, z: 0 }, most = -1;
+  for (const c of tall) {
+    const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2;
+    const n = tall.reduce((sum, o) => sum + (Math.hypot(o.minX - x, o.minZ - z) < 60 ? Math.min(o.top, 40) : 0), 0);
+    if (n > most) { most = n; best = { x, z }; }
+  }
+  return best;
+}
+// A stretch of road near the start with nothing between the camera and the rocket.
+function launchSpot() {
+  let best = null, fewest = Infinity;
+  for (let i = 0; i < 40 && fewest; i++) {
+    const at = world.roadPoint(((i % 5) - 2) * 45, 40 + Math.floor(i / 5) * 30);
+    const fx = Math.sin(at.heading), fz = Math.cos(at.heading);
+    const inWay = world.colliders.filter((c) => {
+      if (c.top < 3) return false;
+      const dx = (c.minX + c.maxX) / 2 - at.x, dz = (c.minZ + c.maxZ) / 2 - at.z;
+      const along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      return along > -34 && along < 22 && side < 9;
+    }).length;
+    if (inWay < fewest) { fewest = inWay; best = at; }
+  }
+  return best;
+}
+function enterMoon() {
+  leaveMoon();
+  setGarage(false);
+  jumpTo(launchSpot(), '');
+  car.group.visible = false;
+  const { x, z, heading } = car.state;
+  moon.start({ x: x + Math.sin(heading) * 14, z: z + Math.cos(heading) * 14, heading }, busiest());
+}
+moon.again = enterMoon;
+moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
+missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
+document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
 missions.addMode('FLY', 'assets/missions/flight.jpg', flight.choose);
@@ -422,7 +486,7 @@ missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
 document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
 // Kart race (world/KartRace.js), picked from the mode menu.
 const kart = createKart(scene, {
-  car, effects, camera, actions, views, follow, riders, boosters, input,
+  car, effects, camera, actions, views, follow, riders, boosters, input, environment, renderer,
   paintOf: (type) => paint[type],
   onChoose: () => missions.open(),
   onStart() {
@@ -433,7 +497,7 @@ const kart = createKart(scene, {
   },
   onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
 });
-missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.start());
+missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
@@ -458,9 +522,9 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 150) {
-      ocean.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm();
-      ocean.group.visible = kart.group.visible = false;
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
@@ -471,12 +535,23 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     update();
     requestAnimationFrame(loop);
     return;
   }
+  if (moon.phase) {
+    engine(null);
+    world.city.update(car.state.x, car.state.z);
+    burst.update(dt);
+    moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
+    update();
+    extras.frame();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (walking || dogfight.on || kart.active) enemies.clear();
   if (kart.active) {
     kart.update(raw);
     update();
@@ -523,6 +598,14 @@ function loop(now) {
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
+  for (const c of seaLife.update(dt, s)) {
+    burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
+    pickups.addGold(3);
+    pop();
+  }
+  // Baddies only in free roam: never in a mode or a mission.
+  const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
+  enemies.update(dt, s, foesOn && roaming, s.type === 'pirate' && !!shot);
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
@@ -638,7 +721,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.35), s.z - fz * CHASE_BACK * view);
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.55), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
