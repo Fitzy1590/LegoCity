@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
-import { createStudTexture } from '../gfx/Textures.js';
+import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
@@ -45,12 +45,12 @@ function house(kit, x, z, wall, roof) {
 
 function pine(kit, x, z) {
   kit.cyl('brown', x, 2, z, 0.8, 4);
-  [8, 6, 4, 2].forEach((w, i) => kit.brick('green', x, 3 + i * 1.8, z, w, 1.8, w));
+  [8, 6, 4, 2].forEach((w, i) => kit.brick(['leaf', 'green', 'leaf', 'fern'][i], x, 3 + i * 1.8, z, w, 1.8, w));
 }
 
 function palm(kit, x, z) {
   for (let i = 0; i < 6; i++) kit.cyl(i % 2 ? 'brown' : 'tan', x + i * 0.2, 1 + i * 2, z, 0.8, 2);
-  [[4, 0], [-4, 0], [0, 4], [0, -4]].forEach(([dx, dz]) => kit.box('green', x + 1 + dx / 2, 12, z + dz / 2, Math.abs(dx) + 1.6, 0.6, Math.abs(dz) + 1.6));
+  [[4, 0], [-4, 0], [0, 4], [0, -4]].forEach(([dx, dz]) => kit.box(dx ? 'green' : 'fern', x + 1 + dx / 2, 12, z + dz / 2, Math.abs(dx) + 1.6, 0.6, Math.abs(dz) + 1.6));
   kit.cyl('lime', x + 1, 12.8, z, 1, 1);
 }
 
@@ -462,7 +462,7 @@ export function createCity(scene, colliders) {
         map.anisotropy = 4;
         textures.set(key, map);
       }
-      materials.set(key, new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }));
+      materials.set(key, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
     }
     const m = new THREE.Mesh(plane1, materials.get(key));
     m.scale.set(w, 1, d);

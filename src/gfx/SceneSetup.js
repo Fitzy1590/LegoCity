@@ -72,7 +72,7 @@ export function createScene(canvas) {
   const scene = new THREE.Scene();
   // Haze and sky share one colour at the horizon, so the far city fades into the sky without a line.
   const HAZE = '#dde6e8', NIGHT_HAZE = '#1a1f45';
-  scene.background = createSkyTexture('#5fb0f0', HAZE);
+  scene.background = createSkyTexture('#3f97e8', HAZE);
   scene.fog = new THREE.Fog(HAZE, 550, 1100);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;

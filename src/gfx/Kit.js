@@ -7,7 +7,11 @@ export const S = 2;
 
 const geos = new Map();
 const geo = (key, make) => geos.get(key) || geos.set(key, make()).get(key);
-const unitBox = () => geo('box', () => new THREE.BoxGeometry(1, 1, 1));
+const unitBox = () => geo('box', () => {
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  g.setAttribute('edged', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(1), 1));
+  return g;
+});
 const unitCyl = () => geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14));
 // A stud's underside sits on its brick and is never seen, so it is left off: a quarter fewer triangles.
 const unitStud = () => geo('stud', () => {
@@ -76,7 +80,11 @@ export function createKit() {
       b.list.forEach((mx, i) => {
         mesh.setMatrixAt(i, mx);
         // Skins with their own colour take white, so the material's colour shows as it is.
-        mesh.setColorAt(i, tint.set(b.skin === 'plain' ? PALETTE[b.colors[i]] : 0xffffff));
+        tint.set(b.skin === 'plain' ? PALETTE[b.colors[i]] : 0xffffff);
+        // No two bricks are moulded quite alike: a few per cent of shade, the same every time.
+        const at = mx.elements;
+        if (b.skin === 'plain') tint.multiplyScalar(0.93 + 0.11 * Math.abs(Math.sin(at[12] * 12.9898 + at[13] * 4.1414 + at[14] * 78.233) * 43758.5453 % 1));
+        mesh.setColorAt(i, tint);
       });
       mesh.castShadow = b.geometry !== unitStud();   // stud shadows are invisible and cost a full pass
       mesh.receiveShadow = true;
