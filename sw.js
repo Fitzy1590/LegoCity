@@ -1,6 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v102';
+const CACHE = 'legocity-v103';
 const SHELL = [
+  './src/vehicle/Skies.js',
   './src/vehicle/Everyday.js',
   './src/fx/ExtraRigs.js',
   './assets/missions/courier.jpg',
@@ -14,7 +15,7 @@ const SHELL = [
   './assets/missions/demolish.jpg',
   './src/world/modes/DemolitionMode.js',
   './src/world/modes/PizzaMode.js',
-  './assets/thumbs/schoolbus.webp', './assets/thumbs/taxi.webp', './assets/thumbs/tram.webp', './assets/thumbs/mailvan.webp', './assets/thumbs/scooter.webp', './assets/thumbs/buggy.webp', './assets/thumbs/quad.webp', './assets/thumbs/crane.webp',
+  './assets/thumbs/schoolbus.webp', './assets/thumbs/taxi.webp', './assets/thumbs/tram.webp', './assets/thumbs/mailvan.webp', './assets/thumbs/scooter.webp', './assets/thumbs/buggy.webp', './assets/thumbs/quad.webp', './assets/thumbs/balloon.webp', './assets/thumbs/airship.webp', './assets/thumbs/glider.webp', './assets/thumbs/hovercraft.webp', './assets/thumbs/saucer.webp', './assets/thumbs/moonbuggy.webp', './assets/thumbs/robot.webp', './assets/thumbs/crane.webp',
   './assets/thumbs/steamroller.webp',
   './assets/thumbs/combine.webp',
   './assets/thumbs/sweeper.webp',

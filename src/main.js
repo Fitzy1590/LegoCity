@@ -530,7 +530,7 @@ function aim(s, raw) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue' || s.type === 'gunship') && s.y > 8)) {
+  } else if (flight.on || (FLIERS[s.type] && s.y > 8)) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);

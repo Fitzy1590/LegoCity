@@ -46,6 +46,7 @@ const SPECS = {
   b747: { air: 56, boost: 80, takeoff: 29, turn: 1.2, climb: 20, roll: 3.8 },
   a380: { air: 50, boost: 72, takeoff: 29, turn: 1.15, climb: 18, roll: 4 },
   orion: { air: 44, boost: 62, takeoff: 24, turn: 1.45, climb: 22 },
+  glider: { taxi: 27, air: 36, boost: 52, takeoff: 20, turn: 1.5, climb: 18 },
   seaplane: { air: 44, boost: 61, takeoff: 26, turn: 1.4 },
   // The starfighters take off and fly like the planes.
   xwing: { air: 68, boost: 98, turn: 1.6, climb: 30 },
@@ -141,4 +142,4 @@ export function flyHeli(s, dt, input, world) {
   s.pitch = (s.pitch || 0) + ((s.airborne ? s.speed / 260 : 0) - (s.pitch || 0)) * ease;
 }
 
-export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli, gunship: flyHeli };
+export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli, gunship: flyHeli, balloon: flyHeli, airship: flyHeli, saucer: flyHeli };
