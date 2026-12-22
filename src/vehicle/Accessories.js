@@ -9,8 +9,9 @@ const box = (kit, c, x, y, z, w, h, d) => kit.box(c, x, y, z, w, h, d);
 const eyes = (kit, y = 4.9, z = 0.95) => [-0.35, 0.35].forEach((x) => box(kit, 'black', x, y, z, 0.25, 0.3, 0.1));
 
 // A minifigure: legs, torso, arms and head; `extra` adds what makes each one recognisable.
-function fig(kit, { legs, torso, head = 'yellow', hands = head, extra }) {
-  [-0.55, 0.55].forEach((x) => box(kit, legs, x, 0, 0, 1, 1.8, 1.1));
+export function fig(kit, { legs, torso, head = 'yellow', hands = head, extra }) {
+  kit.legColor = legs;   // the walker (Walker.js) builds its own swinging legs
+  if (!kit.noLegs) [-0.55, 0.55].forEach((x) => box(kit, legs, x, 0, 0, 1, 1.8, 1.1));
   box(kit, torso, 0, 1.8, 0, 2.4, 2.1, 1.3);
   [-1.5, 1.5].forEach((x) => { box(kit, torso, x, 2.1, 0, 0.6, 1.7, 0.8); box(kit, hands, x, 1.6, 0.2, 0.6, 0.6, 0.6); });
   kit.cyl(head, 0, 4.7, 0, 0.95, 1.6);
@@ -88,6 +89,7 @@ const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
   tractor: [-3.4, 4.8, 0.75],
+  bouncy: [-1.4, 9.6, 0.75],
   monster: [7.1, -0.6, 0.75],
   eltoro: [7.5, -0.6, 0.75], gravedigger: [7.5, -0.6, 0.75], dalmatian: [7.5, -0.6, 0.75], megalodon: [7.5, -0.6, 0.75], dragon: [7.5, -0.6, 0.75],
   dino: [7.5, -0.6, 0.75], unicorn: [7.5, -0.6, 0.75], sheriff: [7.5, -0.6, 0.75], firemonster: [7.5, -0.6, 0.75], batmobile: [3.2, -0.6, 0.65], heli: [3.4, 6.4, 0.65],

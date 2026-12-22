@@ -29,6 +29,8 @@ export const ACTIONS = {
   snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
 };
 ACTIONS.purple = ACTIONS.red;
+// Squash down on the springs, then fly right over the rooftops.
+ACTIONS.bouncy = { label: 'BOING', sound: 'boing', time: 1, launch: 142, spray: { from: [0, 0.1, 0], v: [0, 4, 0], wide: 26, colors: [0xf2cd37, 0x9bbf2a, 0xf4f4f4], shape: 'ball', rate: 30, size: 1.4 } };
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
 ACTIONS.xwing = lasers([0xff2a2a, 0xff8a6a]);
 ACTIONS.tie = lasers([0x35ff5a, 0xb0ffb8]);
@@ -137,6 +139,7 @@ export function createActions(scene, traffic) {
     const type = car.state.type, def = ACTIONS[type] || ACTIONS.red;
     if (towed) { release(); stop(); FX[def.sound](0.6); return; }   // second press lets go
     if (run && run.type === type) return;   // already going
+    if (def.launch && car.state.airborne) return;
     stop();   // drop the last vehicle's lights
     const dims = measure(car.group);
     run = { type, def, t: 0, emit: 0, height: dims.H };
@@ -178,6 +181,13 @@ export function createActions(scene, traffic) {
       const { def } = run;
       run.t += dt;
       const s = car.state;
+      if (def.launch && !run.launched) {
+        s.squash = Math.min(1, run.t / 0.35);
+        if (run.t > 0.45) {
+          run.launched = true;
+          Object.assign(s, { squash: 0, airborne: true, vy: def.launch, airtime: 0, y: s.y + 0.5, bounces: [46, 26] });
+        }
+      }
       if (run.rig) {
         // Unfold, work, fold away. The tow hook stays down while something is on it.
         const hold = !!towed;

@@ -37,6 +37,8 @@ import { slowMo } from './fx/SlowMo.js';
 import { createTilt } from './controls/Tilt.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
+import { createWalker } from './vehicle/Walker.js';
+import { createViews } from './controls/Views.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
@@ -46,7 +48,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, warm, toggleNight, showScene, environment } = createScene(canvas);
+const { scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -83,15 +85,63 @@ function bark() {
 }
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  actionButton.textContent = actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
-  document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
+  actionButton.textContent = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); railway.horn(); } });
+input.on('horn', (down) => { if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
-input.on('action', (down) => { if (down && !(car.state.type in ARMED)) { actions.trigger(car); label(); } });
+input.on('action', (down) => {
+  if (!down) return;
+  if (walking) walker.jump();
+  else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
+});
 const weapons = createWeapons(scene, {
   world, effects, traffic,
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
+});
+
+// On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
+const walker = createWalker(scene);
+const views = createViews(camera, setBlur);
+let walking = false;
+const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
+// The same switch sits in the three-lines menu and, on foot, on the play screen.
+const menuView = document.getElementById('to-view');
+function toggleView() {
+  const first = views.toggle();
+  viewButton.classList.toggle('lit', first);
+  menuView.classList.toggle('lit', first);
+  menuView.setAttribute('aria-pressed', first);
+}
+viewButton.addEventListener('click', toggleView);
+menuView.addEventListener('click', toggleView);
+function setWalking(on) {
+  if (on === walking) return;
+  replay.cancel();
+  slowMo.stop();
+  const s = car.state, w = walker.state;
+  walking = on;
+  if (on) {
+    // Step out beside the vehicle. It waits on the ground; a pilot floats down.
+    const x = s.x + Math.cos(s.heading) * 8, z = s.z - Math.sin(s.heading) * 8;
+    walker.dress(driver);
+    walker.start(x, s.y, z, s.heading);
+    car.place(s.x, s.z, s.heading);
+    s.y = car.group.position.y = world.groundAt(s.x, s.z);
+  } else {
+    walker.group.visible = false;
+    // Too far to walk back: the vehicle comes to you.
+    if (Math.hypot(s.x - w.x, s.z - w.z) > 25) car.place(w.x, w.z, w.heading);
+    camHeading = s.heading;
+  }
+  walkButton.classList.toggle('lit', on);
+  document.body.classList.toggle('walking', on);
+  label();
+}
+walkButton.addEventListener('click', () => setWalking(false));
+document.getElementById('to-walk').addEventListener('click', () => {
+  if (!garageUI.hidden) setGarage(false);
+  setWalking(true);
 });
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
@@ -134,6 +184,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
+  if (open) setWalking(false);
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -206,6 +257,7 @@ document.getElementById('stunt').addEventListener('click', () => {
   jumpTo(world.jumps.startOf(j), j.name);
 });
 function jumpTo(at, name) {
+  setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
   car.place(at.x, at.z, at.heading);
@@ -276,7 +328,15 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  if (walking) {
+    stroll(dt, raw, now);
+    update();
+    extras.frame();
+    requestAnimationFrame(loop);
+    return;
+  }
   if (replay.play(raw)) {
+    setBlur(true);
     engine(null);
     riders.follow(car.group, car.state.type);
     follow(car.group.position);
@@ -321,7 +381,8 @@ function loop(now) {
   pals.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
-    const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
+    // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
+    const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
     effects.explode(...blast);
     actions.tyres(blast[0], blast[1], blast[2]);
@@ -420,8 +481,13 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
-  camera.lookAt(lookAt);
+  views.lens();
+  riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
+  if (views.first) views.ride(car.group, s.type);
+  else {
+    camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
+    camera.lookAt(lookAt);
+  }
   effects.update(dt, camera);
   follow(target);
 
@@ -431,6 +497,37 @@ function loop(now) {
 }
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
+
+// One frame on foot: the city carries on around the walker, and the vehicle waits.
+function stroll(dt, raw, now) {
+  const s = walker.update(dt, input.state, world);
+  engine(null);
+  riders.follow(car.group, car.state.type);
+  riders.driver.visible = false;
+  actions.update(dt, car);
+  weapons.update(dt, car, {});   // shots already fired finish their flight
+  burst.update(dt, s);
+  stunts.update(now / 1000);
+  world.city.update(s.x, s.z);
+  pickups.update(dt, walker);
+  sky.update(dt, s);
+  train.update(dt, s);
+  railway.update(dt, s);
+  weather.update(dt, s);
+  world.jumps.update(now / 1000, s, effects, party);
+  missions.update(dt, s);
+  party.update(dt);
+  places.update(dt, s);
+  toys.update(dt, s);
+  pals.update(dt, s);
+  skyPlanes.update(dt, s);
+  traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
+  views.lens();
+  views.walk(raw, s, world.colliders);
+  walker.group.visible = !views.first;
+  effects.update(dt, camera);
+  follow(walker.group.position);
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
