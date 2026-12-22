@@ -96,7 +96,8 @@
     #garage .parts[hidden], #garage .cars[hidden] { display: none; }
       /* Phone held sideways: buttons sit beside the view and never over each other. */
     @media (orientation: landscape) and (max-height: 520px) {
-      #side { flex-direction: row; top: 12px; right: 84px; }
+      #side { flex-direction: row; top: 12px; right: 80px; gap: 8px; }
+      #side button { width: 48px; height: 48px; }
       .pad.drivepad { grid-template-columns: repeat(3, auto); grid-template-areas: "missile action go" "horn boost back"; gap: 10px; align-items: center; }
       .drivepad [data-action="missile"] { grid-area: missile; } .drivepad [data-action="action"] { grid-area: action; }
       .drivepad [data-action="horn"] { grid-area: horn; } .drivepad [data-action="boost"] { grid-area: boost; }
