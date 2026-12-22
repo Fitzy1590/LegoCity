@@ -4,6 +4,8 @@ import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
+import { createCity } from './City.js';
+import { createJumps, rampAt } from './Jumps.js';
 
 // LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
 // furniture, parked cars, a yellow ramp, a loop-de-loop, and a bridge over the pond.
@@ -285,6 +287,8 @@ export function createWorld(scene) {
   finishLine(kit, -16, 60);
   [51, 69].forEach((z) => solid(-16, z, 2, 2, 16));
   kit.build(scene);
+  const jumps = createJumps(scene, colliders);
+  const city = createCity(scene, colliders, trex);
 
   // A small car, solid and smashable like the rest.
   const park = (type, color, x, z, deg, scale = 1) => {
@@ -309,6 +313,8 @@ export function createWorld(scene) {
     .forEach((car) => park(...car));
 
   function groundAt(x, z) {
+    const big = rampAt(x, z);
+    if (big) return big.y;
     const jump = jumpGround(x, z);
     if (jump) return jump.y;
     if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return (z - RAMP.minZ) * RAMP_SLOPE;
@@ -320,5 +326,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
+  return { colliders, groundAt, lanes: city.lanes, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
 }

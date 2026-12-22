@@ -22,7 +22,7 @@ const STYLES = [['tan', 'white', 'dark', 'yellow'], ['brick', 'tan', 'blue', 're
   ['white', 'blue', 'brick', 'orange'], ['lime', 'white', 'dark', 'red'], ['yellow', 'white', 'blue', 'blue']];
 
 export function buildDistrict(scene, { building, tree, lamp, minifig, ground, solid }) {
-  ground(0xb9bdc0, 0, 0, 2 * EDGE + 8, 2 * EDGE + 8, -0.05);
+  ground(0xb9bdc0, 0, 0, 2 * EDGE, 2 * EDGE, -0.05);
   for (let v = -240; v <= 240; v += 60) {
     const spans = Math.abs(v) > INNER ? [[-EDGE, EDGE]] : [[-EDGE, -INNER], [INNER, EDGE]];
     spans.forEach(([a, b]) => {
@@ -133,19 +133,6 @@ export function buildDistrict(scene, { building, tree, lamp, minifig, ground, so
     bins.cyl('white', x, 2.6, 141, 0.55, 0.5);
     bins.cyl('orange', x, 3.2, 141, 0.35, 0.8);
     solid(x, 141, 2, 2, 3);
-  });
-
-  // Red and white wall around the whole city, so the car cannot drive off the baseplate.
-  for (let t = -EDGE; t < EDGE; t += 8) {
-    const c = (t / 8) % 2 ? 'white' : 'red';
-    [-EDGE, EDGE].forEach((e) => {
-      kitAt(t, e).brick(c, t + 4, 0, e, 8, 3, 2);
-      kitAt(e, t).brick(c, e, 0, t + 4, 2, 3, 8);
-    });
-  }
-  [-EDGE, EDGE].forEach((e) => {
-    solid(0, e, 2 * EDGE, 2, 6).wall = true;
-    solid(e, 0, 2, 2 * EDGE, 6).wall = true;
   });
 
   kits.forEach((k) => k.build(scene));
