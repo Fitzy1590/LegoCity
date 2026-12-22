@@ -9,6 +9,7 @@ import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
 import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
+import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 
@@ -27,6 +28,9 @@ const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
+// Road loops for traffic come from the world; these squares cover the current street grid.
+const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, way * r]];
+const traffic = createTraffic(scene, world.lanes || [square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1)]);
 let cheered = false, dirt = 0;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
@@ -138,6 +142,11 @@ function loop(now) {
       -Math.sin(s.heading) * s.speed, -Math.cos(s.heading) * s.speed);
   }
   party.update(dt);
+  traffic.update(dt, s, (x, y, z, pieces) => {
+    effects.explode(x, y, z, Math.max(30, Math.abs(s.speed)));
+    burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
+    s.speed *= 0.8;
+  });
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
