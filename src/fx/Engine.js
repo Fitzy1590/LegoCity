@@ -198,3 +198,47 @@ export function hit() {
   crumble();
   boom(20);
 }
+
+// Weather (world/Weather.js): a looping bed of filtered noise for wind and rain, and thunder.
+// [filter type, Hz, volume, gusts per second]
+const SKIES = {
+  rain: ['highpass', 2500, 0.035, 0.3], storm: ['highpass', 1200, 0.06, 0.4],
+  snow: ['bandpass', 500, 0.03, 0.15], sandstorm: ['bandpass', 700, 0.11, 0.35],
+};
+let sky = 'sun', bed = null;
+function weather() {
+  if (!ready) return;
+  const a = audio(), [kind, hz, volume, gusts] = SKIES[sky] || [null, 0, 0, 0];
+  if (!bed) {
+    if (!kind) return;
+    const noise = a.createBufferSource(), filter = a.createBiquadFilter(), level = a.createGain();
+    const lfo = a.createOscillator(), depth = a.createGain();
+    noise.buffer = render(2, () => Math.random() * 2 - 1);
+    noise.loop = true;
+    level.gain.value = 0;
+    noise.connect(filter).connect(level).connect(out());
+    lfo.connect(depth).connect(level.gain);
+    noise.start();
+    lfo.start();
+    bed = { filter, level, lfo, depth };
+  }
+  if (kind) {
+    bed.filter.type = kind;
+    bed.filter.frequency.value = hz;
+    bed.lfo.frequency.value = gusts;
+  }
+  bed.level.gain.setTargetAtTime(volume, a.currentTime, 0.6);
+  bed.depth.gain.setTargetAtTime(volume * 0.4, a.currentTime, 0.6);
+}
+addEventListener('weather', (e) => { sky = e.detail.kind; weather(); });
+addEventListener('pointerdown', weather, { once: true });   // weather that began before the first touch
+
+export function thunder() {
+  if (!ready) return;
+  let low = 0;
+  play(shot('thunder', 2.4, (t) => {
+    low += (Math.random() * 2 - 1 - low) * (0.008 + 0.3 * Math.exp(-t * 9));
+    return Math.tanh(low * 5 * Math.min(1, t * 40) * Math.exp(-t * 1.4) * (1 + 0.5 * Math.sin(t * 17)));
+  }), 0.45, 0.8 + Math.random() * 0.4);
+}
+addEventListener('thunder', thunder);
