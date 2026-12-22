@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FX } from './Sound.js';
 import { RIGS } from './Rigs.js';
+import { MACHINE_ACTIONS, MACHINE_RIGS } from './MachineActions.js';
 import { createAbilities } from './Abilities.js';
 import { createHitch } from '../world/Hitch.js';
 
@@ -104,6 +105,9 @@ Object.assign(ACTIONS, {
   cruise: { label: 'FIREWORKS', sound: 'jingle', time: 4, spray: puff([0, 1.2, 0], [26, 70, 0], RAINBOW, 'cube', 80, 2, 34) },
 });
 
+Object.assign(ACTIONS, MACHINE_ACTIONS);
+Object.assign(RIGS, MACHINE_RIGS);
+
 const MAX = 320;
 
 export function createActions(scene, traffic) {
@@ -190,6 +194,7 @@ export function createActions(scene, traffic) {
     FX[def.sound](def.time);
     if (def.bomb) abilities.drop(car.state);
     if (def.cloak) abilities.cloak(car);
+    if (def.squash) traffic.squash(car.state.x, car.state.z);
     if (def.float) traffic.float(car.state.x, car.state.z);
     if (def.hop && !car.state.airborne) Object.assign(car.state, { airborne: true, vy: def.hop, airtime: 0, y: car.state.y + 0.5 });
   }

@@ -362,11 +362,17 @@ const extras = createExtras(canvas);
 // Game modes borrow a vehicle; calling what this returns gives the player's own back.
 function ride(type) {
   setWalking(false);
-  car.setType(type, paint[type]);
+  const atSea = (t) => BOATS[t] || FLIERS[t];
+  const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
+  car.setType(use, paint[use]);
   label();
-  return () => { car.setType(picked, paint[picked]); label(); };
+  return () => {
+    car.setType(picked, paint[picked]);
+    label();
+    if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
+  };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false) });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
