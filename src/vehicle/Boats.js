@@ -148,6 +148,16 @@ export const BOATS = {
   cargoship: boat(22, 9, 1.1, 20, 1.85),
   battleship: boat(30, 14, 1.3, 18, 1.55),
   cruise: boat(24, 9, 1.05, 21, 2),
+  submarine: boat(30, 22, 2, 7, 0.9),
+};
+// Choosing it dives under the sea (world/Dive.js); up top it sails like a small boat.
+BUILD.submarine = (kit, color = 'yellow') => {
+  kit.brick(color, 0, 0, 0, 6, 3, 14);
+  kit.box(color, 0, 0.6, 8, 4, 2, 2);
+  kit.brick(color, 0, 3, -1, 3.4, 3, 4);
+  kit.box('dark', 0, 6.4, -1, 0.8, 2.6, 0.8);
+  kit.box('red', 0, 0.3, -7.6, 4.4, 2.4, 0.8);
+  [-3.1, 3.1].forEach((x) => [-3, 0.5, 4].forEach((z) => kit.box('blue', x, 1, z, 0.3, 1.4, 1.4)));
 };
 export const BOAT_MODELS = BUILD;
 

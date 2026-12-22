@@ -149,7 +149,7 @@
     #pointer[hidden] { display: none; }
     #pointer svg { width: 56px; height: 56px; fill: #39ff88; stroke: #0F172A; stroke-width: 4; stroke-linejoin: round; }
     body.in-garage #pointer { display: none; }
-    body.diving #mission, body.diving [data-action="horn"], body.diving [data-action="boost"], body.diving [data-action="missile"] { visibility: hidden; }
+    body.diving #mission, body.diving [data-action="missile"] { visibility: hidden; }
     #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
     #play-sheet > * { flex-shrink: 0; }
     button.tile { height: 120px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 800 14px/1 system-ui, sans-serif; }
@@ -423,6 +423,7 @@
       <button class="btn car" data-car="cruise" aria-label="Cruise Liner">CRUISE LINER</button>
       <button class="btn car" data-car="fishing" aria-label="Fishing">FISHING</button>
       <button class="btn car" data-car="fireboat" aria-label="Fire Boat">FIRE BOAT</button>
+      <button class="btn car" data-car="submarine" aria-label="Submarine">SUBMARINE</button>
     </div>
     <div class="cars" data-list="driver" hidden>
       <button class="btn car" data-driver="none">JUST ME</button>
