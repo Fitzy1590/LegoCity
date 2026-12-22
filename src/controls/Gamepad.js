@@ -116,6 +116,8 @@ export function createPad() {
     }
     const hit = (i) => down[i] && !before[i];
     const root = pads.length || fingers.size ? overlay() : null;
+    const turn = pads.map((p) => p.axes[2] || 0).find((v) => Math.abs(v) > 0.25);
+    if (root === garage && turn) dispatchEvent(new CustomEvent('garage-stick', { detail: turn }));
     if (root) {
       down.forEach((v, i) => { if (v) locked.add(i); });   // must be let go before it drives
       const move = down[12] || y < -DEAD ? 'up' : down[13] || y > DEAD ? 'down' : down[14] || x < -DEAD ? 'left' : down[15] || x > DEAD ? 'right' : null;
