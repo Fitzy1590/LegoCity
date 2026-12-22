@@ -1,9 +1,9 @@
 // Our own space heroes and villains for walking mode, each with a glowing sword.
 // All original: their own names, shapes and colours.
+import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { fig } from './Accessories.js';
-import { note } from '../fx/Sound.js';
 import { GIANTS, createGiants } from './Giants.js';
 
 export const SWORDS = { cyan: 0x00f2fe, green: 0x3bff6a, blue: 0x3a6bff, purple: 0xb45cff, red: 0xff2d2d, orange: 0xff9a1f, pink: 0xff5cc8 };
@@ -122,7 +122,7 @@ export function createHeroes(scene, walker) {
     if (GIANTS[who]) return giants.special(GIANTS[who], world);
     if (!HEROES[who] || swinging > 0) return;
     swinging = SWING_TIME;
-    note(620, 0, 0.2, 'sawtooth', 0.05, 160);
+    MOMENTS.swoosh(0.3);
     const s = walker.state, fx = Math.sin(s.heading), fz = Math.cos(s.heading);
     const x = s.x + fx * 4, z = s.z + fz * 4, list = world.colliders;
     for (let i = list.length - 1; i >= 0; i--) {

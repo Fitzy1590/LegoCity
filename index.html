@@ -53,7 +53,7 @@
     button.car img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.car.pic { font-size: 0; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
-    #garage div.tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 520px; gap: 6px; }
+    #garage div.tabs { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 520px; gap: 6px; }
     #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
     #garage .map { height: 214px; }
     #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
@@ -72,9 +72,16 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
     #tilt.off { opacity: 0.55; }
     #settings { z-index: 19; }
+    /* Sliders sit low (or to the side) over the paused game, so each change shows. */
+    #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
+    .tuning-panel { width: min(100%, 380px); box-sizing: border-box; padding: 8px 16px; border-radius: 20px; background: rgba(15,23,42,.92); }
+    .tuning-panel label { display: flex; align-items: center; gap: 8px; height: 46px; font: 800 14px/1.1 system-ui, sans-serif; }
+    .tuning-panel input { flex: none; width: 62%; height: 44px; margin: 0 0 0 auto; accent-color: #00F2FE; }
+    .tuning-panel div:last-child { display: flex; gap: 8px; margin-top: 8px; }
+    .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
     #foes::after { content: "ENEMIES"; }
     #left { position: fixed; left: 12px; top: 124px; display: none; flex-direction: column; gap: 12px; }
@@ -153,9 +160,11 @@
     #garage .parts[hidden], #garage .cars[hidden] { display: none; }
       /* Phone held sideways: buttons sit beside the view and never over each other. */
     @media (orientation: landscape) and (max-height: 520px) {
-      #side { grid-template-columns: repeat(5, 88px); gap: 10px; }
+      #side { grid-template-columns: repeat(6, 88px); gap: 10px; }
       #side button { width: 88px; height: 84px; }
       #settings { gap: 10px; padding: 10px; }
+      #tuning { align-items: flex-end; justify-content: center; }
+      .tuning-panel { width: 340px; }
       .pad.drivepad { grid-template-columns: repeat(3, auto); grid-template-areas: "missile action go" "horn boost back"; gap: 10px; align-items: center; }
       .drivepad [data-action="missile"] { grid-area: missile; } .drivepad [data-action="action"] { grid-area: action; }
       .drivepad [data-action="horn"] { grid-area: horn; } .drivepad [data-action="boost"] { grid-area: boost; }
@@ -209,6 +218,8 @@
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
+      <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
+      <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -222,6 +233,15 @@
   <div id="left">
     <button class="btn small" id="view" aria-label="First person view"><svg viewBox="0 0 32 32"><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16z"/><circle cx="16" cy="16" r="4"/></svg></button>
     <button class="btn small" id="walk" aria-label="Get back in"><svg viewBox="0 0 32 32"><path d="M4 22v-7l3-7h18l3 7v7H4zM4 15h24M8 22v4M24 22v4"/></svg></button>
+  </div>
+  <div id="tuning" class="sheet" hidden>
+    <div class="tuning-panel">
+      <div id="tuning-rows"></div>
+      <div>
+        <button class="btn wide-btn close" id="tuning-reset">RESET</button>
+        <button class="btn wide-btn" data-close>DONE</button>
+      </div>
+    </div>
   </div>
   <div id="mission" hidden>
     <img id="mission-pic" alt="">
@@ -277,6 +297,7 @@
       <button class="tab" data-tab="jam">MONSTER</button>
       <button class="tab" data-tab="fly">FLY</button>
       <button class="tab" data-tab="boat">BOATS</button>
+      <button class="tab" data-tab="military">ARMY</button>
       <button class="tab" data-tab="driver">DRIVER</button>
       <button class="tab" data-tab="sticker">STICKER</button>
       <button class="tab" data-tab="pet">PET</button>
@@ -357,6 +378,24 @@
       <button class="btn car" data-car="xwing" aria-label="X-Wing">X-WING</button>
       <button class="btn car" data-car="tie" aria-label="Tie">TIE</button>
       <button class="btn car" data-car="falcon" aria-label="Falcon">FALCON</button>
+    </div>
+    <div class="cars" data-list="military" hidden>
+      <button class="btn car" data-car="tank" aria-label="Tank">TANK</button>
+      <button class="btn car" data-car="lighttank" aria-label="Light Tank">LIGHT TANK</button>
+      <button class="btn car" data-car="heavytank" aria-label="Big Tank">BIG TANK</button>
+      <button class="btn car" data-car="rockettank" aria-label="Rocket Tank">ROCKET TANK</button>
+      <button class="btn car" data-car="aatank" aria-label="Flak Tank">FLAK TANK</button>
+      <button class="btn car" data-car="jeep" aria-label="Jeep">JEEP</button>
+      <button class="btn car" data-car="armoured" aria-label="Armoured Car">ARMOURED CAR</button>
+      <button class="btn car" data-car="rockettruck" aria-label="Rocket Truck">ROCKET TRUCK</button>
+      <button class="btn car" data-car="amphib" aria-label="Duck Boat">DUCK BOAT</button>
+      <button class="btn car" data-car="battleship" aria-label="Battleship">BATTLESHIP</button>
+      <button class="btn car" data-car="fighter" aria-label="Fighter Jet">FIGHTER JET</button>
+      <button class="btn car" data-car="twinjet" aria-label="Twin Jet">TWIN JET</button>
+      <button class="btn car" data-car="swingwing" aria-label="Swing Wing">SWING WING</button>
+      <button class="btn car" data-car="stealthjet" aria-label="Stealth Jet">STEALTH JET</button>
+      <button class="btn car" data-car="bomber" aria-label="Stealth Bomber">STEALTH BOMBER</button>
+      <button class="btn car" data-car="gunship" aria-label="Attack Copter">ATTACK COPTER</button>
     </div>
     <div class="cars" data-list="boat" hidden>
       <button class="btn car" data-car="sailboat" aria-label="Sail Boat">SAIL BOAT</button>

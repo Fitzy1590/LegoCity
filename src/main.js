@@ -13,6 +13,7 @@ import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
+import { createSliders } from './controls/Sliders.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
@@ -31,6 +32,7 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
@@ -47,11 +49,13 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { createPad } from './controls/Gamepad.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
+import './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -82,6 +86,13 @@ const lookAt = new THREE.Vector3();
 let camHeading = 0;
 let lastX = 0;
 camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
+const sliders = createSliders();
+// A camera distance with the player's height and zoom sliders applied: [back, up].
+function rig(back, up) {
+  const reach = Math.hypot(back, up) * sliders.values.zoom / 100;
+  const angle = Math.min(1.4, Math.max(0.17, Math.atan2(up, back) + sliders.values.tilt * Math.PI / 180));
+  return [reach * Math.cos(angle), reach * Math.sin(angle)];
+}
 
 // Horn and ACTION: each vehicle has its own.
 const actions = createActions(scene, traffic);
@@ -110,7 +121,8 @@ input.on('horn', (down) => {
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
-  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+  if (down && !walking && GUNS[car.state.type]?.cloak) arsenal.cloak(car, actions.abilities);
+  else if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
 });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
@@ -118,7 +130,7 @@ input.on('action', (down) => {
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
   else if (claimed.action) claimed.action.press();
-  else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
+  else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
 });
 let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
@@ -352,7 +364,8 @@ function jumpTo(at, name) {
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
-  camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
+  const [back, up] = rig(CHASE_BACK, CHASE_UP);
+  camera.position.set(at.x - Math.sin(at.heading) * back, up, at.z - Math.cos(at.heading) * back);
   say(name);
 }
 // No pop-up words and no cheering: these events only earn stickers. The voice is for missions.
@@ -361,8 +374,12 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
-enemies = createEnemies(scene, { burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
+const arsenal = createArsenal(scene, {
+  world, effects, traffic, foes: () => enemies.foes, hit: (...a) => enemies.hit(...a),
+  onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
+});
 // The menu switch for random enemies, remembered on the device. On unless turned off.
 const foeButton = document.getElementById('foes');
 let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
@@ -502,6 +519,65 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
+// Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
+function aim(s, raw) {
+  target.set(s.x, s.y, s.z);
+  if (s.loop) {
+    // Side view while looping, so the whole circle is visible.
+    desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
+    lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue' || s.type === 'gunship') && s.y > 8)) {
+    // Flying: follow from behind and a little above, looking well ahead over the city.
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    // Further back on the flight trip, and for big aircraft.
+    const out = Math.max(flight.on ? 1.6 : 1, Math.min(2.6, (car.state.size || 1) ** 1.1));
+    const tall = flight.on && camera.aspect < 1 ? 1.4 : 1;   // upright screens: fit the wings in
+    const [back, up] = rig(62 * out * tall, 34 * out * tall);
+    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
+    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
+  } else if (s.jump && s.airborne) {
+    // Big air: a low side view, so the height, the hoop and what is underneath all show.
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    camHeading = s.heading;
+    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
+    lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
+  } else {
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    // Further back for anything big, so it never fills the screen.
+    const view = BOATS[s.type]?.view || Math.max(1, Math.min(2.8, (car.state.size || 1) ** 1.25));
+    const [back, up] = rig(CHASE_BACK * view, CHASE_UP * Math.min(view, BOATS[s.type] ? 1.55 : 2.4));
+    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
+    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
+    // A lowered camera moves in closer before it has to rise over a building.
+    if (sliders.values.tilt < 0) {
+      let near = 1;
+      for (const c of world.colliders) {
+        if (c.top < 15) continue;
+        for (let t = 0.2; t < near; t += 0.05) {
+          const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
+          if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) near = t;
+        }
+      }
+      if (near < 1) desired.sub(target).multiplyScalar(Math.max(0.35, near - 0.05)).add(target);
+    }
+    // Rise until the line from the car to the camera clears every building.
+    for (const c of world.colliders) {
+      if (c.top < 15) continue;   // trees, lamps and parked cars stay in view
+      for (let t = 0.2; t <= 1; t += 0.05) {
+        const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
+        if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) {
+          desired.y = Math.max(desired.y, s.y + (c.top + 8 - s.y) / t);
+        }
+      }
+    }
+    desired.y = Math.min(desired.y, s.y + 110);
+  }
+}
+
 let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
@@ -535,8 +611,13 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
+    if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
+      aim(car.state, 0);
+      camera.position.copy(desired);
+      camera.lookAt(lookAt);
+    }
     update();
     requestAnimationFrame(loop);
     return;
@@ -587,7 +668,8 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  const s = car.update(dt, input.state, world);
+  input.state.steer = sliders.values.steer / 100;
+  const s = car.update(dt * sliders.values.speed / 100, input.state, world);
   let blast;
   engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
@@ -597,6 +679,7 @@ function loop(now) {
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
+  arsenal.update(dt, car, input.state.action && !walking);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
     burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
@@ -605,8 +688,9 @@ function loop(now) {
   }
   // Baddies only in free roam: never in a mode or a mission.
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
-  enemies.update(dt, s, foesOn && roaming, s.type === 'pirate' && !!shot);
-  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
+  const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
+  enemies.update(dt, s, foesOn && roaming && !byZoo);
+  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
     pop();
@@ -697,44 +781,7 @@ function loop(now) {
   replay.record(dt, blast);
 
   target.set(s.x, s.y, s.z);
-  if (s.loop) {
-    // Side view while looping, so the whole circle is visible.
-    desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
-    lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
-    // Flying (and the whole flight trip, as airliners fill a phone screen up close): follow from
-    // behind and a little above, looking well ahead over the city.
-    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
-    camHeading += turn * Math.min(1, raw * 3);
-    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const out = flight.on ? 1.6 : 1;
-    desired.set(s.x - fx * 62 * out, s.y + 34 * out, s.z - fz * 62 * out);
-    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
-  } else if (s.jump && s.airborne) {
-    // Big air: a low side view, so the height, the hoop and what is underneath all show.
-    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
-    camHeading = s.heading;
-    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
-    lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
-  } else {
-    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
-    camHeading += turn * Math.min(1, raw * 3);
-    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.55), s.z - fz * CHASE_BACK * view);
-    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
-    // Rise until the line from the car to the camera clears every building.
-    for (const c of world.colliders) {
-      if (c.top < 15) continue;   // trees, lamps and parked cars stay in view
-      for (let t = 0.2; t <= 1; t += 0.05) {
-        const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
-        if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) {
-          desired.y = Math.max(desired.y, s.y + (c.top + 8 - s.y) / t);
-        }
-      }
-    }
-    desired.y = Math.min(desired.y, s.y + 110);
-  }
+  aim(s, raw);
   world.smash.update(dt, s.x, s.z, world.colliders);
   views.lens();
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
@@ -750,6 +797,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
+createPad();
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
