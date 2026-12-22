@@ -43,6 +43,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { endOpen } from './fx/EndScreen.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -283,7 +284,7 @@ const weather = createWeather(scene, world, burst, document.getElementById('rain
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
-const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads });
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -322,7 +323,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden) {
+  if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
     engine(null);
     update();
     requestAnimationFrame(loop);

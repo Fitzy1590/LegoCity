@@ -103,5 +103,8 @@ export function createPads(scene, world) {
     }
   }
 
-  return { add, drop, update };
+  // True when no pad lies within reach of (x, z).
+  const clear = (x, z, reach) => [...groups.values()].every((pads) => pads.every((p) => Math.hypot(p.x - x, p.z - z) > reach));
+
+  return { add, drop, update, clear };
 }
