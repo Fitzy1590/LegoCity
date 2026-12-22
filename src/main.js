@@ -232,7 +232,7 @@ function loop(now) {
   }
   const s = car.update(dt, input.state, world);
   let blast;
-  engine(s, input.state);
+  engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
   weapons.update(dt, car, input.state);
