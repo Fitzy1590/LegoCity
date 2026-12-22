@@ -1,3 +1,5 @@
+import { createKit } from '../gfx/Kit.js';
+
 // More things to fly, small and big, plus the motorbike. Same conventions as the other
 // models: face +z, ground at y 0.
 
@@ -82,7 +84,7 @@ export function seaplane(kit, color = 'orange') {
   prop(kit, 0, 6.6, 5.8, 3.4);
 }
 
-export function motorbike(kit, color = 'red') {
+export function motorbike(kit, color = 'red', group) {
   [-4.6, 4.6].forEach((z) => kit.wheel(0, 2.4, z, 2.4, 1.6));
   kit.box('dark', 0, 2.2, 0, 1.6, 1.6, 8);
   kit.box('grey', 0, 1.6, 0, 2.4, 2, 3.2);
@@ -93,10 +95,13 @@ export function motorbike(kit, color = 'red') {
   kit.box('dark', 0, 7, 4, 5.4, 0.6, 0.6);
   kit.box('lamp', 0, 5.6, 5.3, 1.6, 1.4, 0.6);
   kit.cyl('grey', 1.4, 2, -3.6, 0.6, 5, 'z');
-  // Rider with a helmet.
-  [-1, 1].forEach((s) => kit.box('blue', s * 1.3, 3.4, -0.6, 0.9, 3, 1.4));
-  kit.box('white', 0, 5.2, -1, 3, 3.4, 2);
-  [-1.9, 1.9].forEach((x) => kit.box('white', x, 6.4, 1, 0.8, 0.8, 4));
-  kit.cyl('yellow', 0, 9.4, -0.8, 1.2, 1.8);
-  kit.cyl('red', 0, 10.5, -0.9, 1.45, 0.9);
+  // Rider with a helmet, on separate meshes so a chosen driver can take the seat.
+  const own = createKit(), before = group.children.length;
+  [-1, 1].forEach((s) => own.box('blue', s * 1.3, 3.4, -0.6, 0.9, 3, 1.4));
+  own.box('white', 0, 5.2, -1, 3, 3.4, 2);
+  [-1.9, 1.9].forEach((x) => own.box('white', x, 6.4, 1, 0.8, 0.8, 4));
+  own.cyl('yellow', 0, 9.4, -0.8, 1.2, 1.8);
+  own.cyl('red', 0, 10.5, -0.9, 1.45, 0.9);
+  own.build(group);
+  group.children.slice(before).forEach((m) => { m.userData.rider = true; });
 }
