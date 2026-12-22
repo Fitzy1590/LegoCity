@@ -6,6 +6,7 @@ import { prop } from './Planes.js';
 
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
+const ROLL = 3;                   // seconds of rolling before that; big planes take longer
 const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
 const ceiling = (world) => (world.tallest || TALLEST) + HEADROOM;
 const CLIMB = 22, DIVE = 28;      // units per second
@@ -33,16 +34,16 @@ export function plane(kit, color = 'white', group) {
 }
 
 // How each kind of plane handles: small ones are slow and nimble, big ones stately.
-const BASE = { taxi: TAXI_SPEED, air: AIR_SPEED, boost: BOOST_SPEED, takeoff: TAKE_OFF, turn: 1.3, climb: CLIMB };
+const BASE = { taxi: TAXI_SPEED, air: AIR_SPEED, boost: BOOST_SPEED, takeoff: TAKE_OFF, roll: ROLL, turn: 1.3, climb: CLIMB };
 const SPECS = {
   plane: {},
   prop: { taxi: 29, air: 39, boost: 54, takeoff: 22, turn: 1.7 },
   jet: { taxi: 47, air: 81, boost: 115, turn: 1.5, climb: 34 },
-  airliner: { air: 47, boost: 65, takeoff: 29, turn: 0.85, climb: 16 },
+  airliner: { air: 47, boost: 65, takeoff: 29, turn: 0.85, climb: 16, roll: 3.6 },
   // Big and easy: they turn briskly enough for a small child.
-  b737: { air: 52, boost: 74, takeoff: 27, turn: 1.35, climb: 24 },
-  b747: { air: 56, boost: 80, takeoff: 29, turn: 1.2, climb: 20 },
-  a380: { air: 50, boost: 72, takeoff: 29, turn: 1.15, climb: 18 },
+  b737: { air: 52, boost: 74, takeoff: 27, turn: 1.35, climb: 24, roll: 3.3 },
+  b747: { air: 56, boost: 80, takeoff: 29, turn: 1.2, climb: 20, roll: 3.8 },
+  a380: { air: 50, boost: 72, takeoff: 29, turn: 1.15, climb: 18, roll: 4 },
   orion: { air: 44, boost: 62, takeoff: 24, turn: 1.45, climb: 22 },
   seaplane: { air: 44, boost: 61, takeoff: 26, turn: 1.4 },
   // The starfighters take off and fly like the planes.
@@ -68,7 +69,9 @@ export function fly(s, dt, input, world) {
   const boost = input.boost;
   const go = input.go || boost;
   const cap = boost ? spec.boost : flying ? spec.air : spec.taxi;
-  if (go) s.speed = Math.min(cap, s.speed + (boost ? 90 : 24) * dt);
+  // On the ground it gathers speed gently, so take-off needs a good few seconds of rolling.
+  const pull = flying ? (boost ? 90 : 24) : spec.takeoff / spec.roll * (boost ? 1.15 : 1);
+  if (go) s.speed = Math.min(cap, s.speed + pull * dt);
   else if (flying) s.speed += (spec.air - s.speed) * Math.min(1, dt);   // airborne: hold cruising speed
   else if (input.back) s.speed = Math.max(-14, s.speed - 40 * dt);
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
@@ -90,7 +93,11 @@ export function fly(s, dt, input, world) {
   let climb = 0;
   const held = boostHolds(s, boost, ground);
   if (input.back && flying) climb = -DIVE;
-  else if (!held && go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
+  else if (!held && go && s.speed > spec.takeoff && s.y < ceiling(world)) {
+    // Nose up first, then the climb builds, smoothly.
+    s.lift = flying ? Math.min(1, (s.lift ?? 1) + dt / 1.5) : 0.12;
+    climb = spec.climb * s.lift;
+  }
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
   s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   if (landed) s.speed = Math.min(s.speed, spec.taxi);
@@ -99,7 +106,8 @@ export function fly(s, dt, input, world) {
   // Smoothed lean and nose angle, for the look of it.
   const ease = Math.min(1, dt * 4);
   s.bank = (s.bank || 0) + ((s.airborne ? -turn * 0.45 : 0) - (s.bank || 0)) * ease;
-  s.pitch = (s.pitch || 0) + ((s.airborne ? -climb / 90 : 0) - (s.pitch || 0)) * ease;
+  const nose = !s.airborne && go && s.speed > spec.takeoff * 0.9 ? -0.14 : s.airborne ? -Math.max(climb > 0 ? 0.14 : -1, climb / 90) : 0;
+  s.pitch = (s.pitch || 0) + (nose - (s.pitch || 0)) * ease;
 }
 
 // Helicopter: GO flies forward and climbs, let go to hover, hold the down arrow to land.

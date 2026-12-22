@@ -7,7 +7,9 @@ import { FLIERS } from '../vehicle/Plane.js';
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
   red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
-  tractor: ['chug', 0.7, 1.15, 1.3], rescue: ['rotor', 1.15, 1.45, 1.2],
+  tractor: ['chug', 0.7, 1.15, 1.3],
+  crane: ['diesel', 0.55, 1, 1.3], steamroller: ['chug', 0.35, 0.55, 1.4], combine: ['diesel', 0.9, 1.4, 1.3], sweeper: ['buzz', 0.55, 1],
+  groomer: ['growl', 0.55, 1.1, 1.2], forklift: ['hover', 0.5, 1], miningtruck: ['deep', 0.45, 0.8, 1.4], transporter: ['diesel', 0.5, 1.05, 1.2], rescue: ['rotor', 1.15, 1.45, 1.2],
   duckcar: ['buzz', 0.7, 1.2], bananacar: ['van', 1.6, 2.6], hotdogcar: ['sedan', 0.9, 1.7], rocketcar: ['rocket', 0.9, 2], sharkcar: ['growl', 0.9, 1.9],
   bathcar: ['float', 1.3, 2], cupcakecar: ['moto', 1.2, 2.2], snailcar: ['mech', 0.4, 0.7], lunar: ['hover', 0.8, 1.6], stealth: ['turbo', 1.1, 2], bus: ['diesel', 0.85, 1.5, 1.2], bendybus: ['diesel', 0.7, 1.3, 1.3], bouncy: ['buzz', 1.3, 2.3], woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
   tipper: ['diesel', 0.65, 1.15, 1.2], mixer: ['mech', 1.3, 1.8], tanker: ['deep', 0.9, 1.5, 1.2], tow: ['sedan', 0.55, 1.1],
