@@ -88,25 +88,32 @@ function bark() {
   const calls = { puppy: [380, 320], kitten: [900, 700], bunny: [1300, 1500], dino: [220, 160] }[kind];
   calls?.forEach((f, i) => note(f, 0.25 + i * 0.16, 0.12, 'sawtooth', 0.09, f * 0.7));
 }
+// A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
+const claimed = {};
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const mine = walking ? {} : claimed;
+  const text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second));
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
   const second = !walking && ACTIONS[car.state.type]?.second;
-  document.querySelector('[data-action="missile"]').textContent = second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE';
+  document.querySelector('[data-action="missile"]').textContent = mine.missile?.text || (second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE');
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
   if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
-input.on('missile', (down) => { if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); } });
+input.on('missile', (down) => {
+  if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
+  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+});
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
+  else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
 const weapons = createWeapons(scene, {
@@ -369,7 +376,10 @@ function ride(type) {
     if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
   };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false) });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
+  claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
+  release: () => { delete claimed.action; delete claimed.missile; label(); },
+});
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
