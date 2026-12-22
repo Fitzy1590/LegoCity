@@ -1,5 +1,6 @@
+import { spare } from './Smash.js';
 import * as THREE from 'three';
-import { createStudTexture } from '../gfx/Textures.js';
+import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
@@ -122,8 +123,12 @@ const ROAD = 0x5b6067;
 
 function tree(kit, x, z) {
   kit.cyl('brown', x, 3, z, 0.8, 6);
-  [[0, 5, 0, 6], [0, 7, 0, 5], [0.6, 9, -0.4, 3.4], [-0.4, 10.6, 0.3, 2]].forEach(([dx, y, dz, w]) => {
-    kit.brick('green', x + dx, y, z + dz, w, 1.6, w);
+  kit.cyl('brown', x, 0.4, z, 1.3, 0.8);   // root flare
+  // Round leaf plates, stepped and a little off centre, with loose sprigs around the edge.
+  [[0, 5.6, 0, 3.3, 'leaf'], [0.4, 7.2, -0.3, 3.8, 'green'], [-0.3, 8.8, 0.3, 3, 'leaf'], [0.2, 10.3, 0, 2, 'fern'], [0, 11.5, 0, 0.9, 'fern']]
+    .forEach(([dx, y, dz, r, c]) => kit.cyl(c, x + dx, y, z + dz, r, 1.6));
+  [[3.4, 7, 1], [-3, 8.4, -1.6], [1, 8.6, 3], [-1.4, 6.2, -3.2], [2, 10, -1.2]].forEach(([dx, y, dz]) => {
+    kit.brick('fern', x + dx, y, z + dz, 1.8, 1, 1.8);
   });
 }
 
@@ -132,14 +137,25 @@ function lamp(kit, x, z) {
   kit.cyl('white', x, 5, z, 0.35, 9);
   kit.cyl('lamp', x, 10.2, z, 0.9, 1.4);
   kit.cyl('white', x, 11.2, z, 1.1, 0.5);
+  kit.stud('white', x, 11.65, z);
+  kit.cyl('dark', x, 1.3, z, 0.6, 0.6);
+  kit.cyl('dark', x, 9.4, z, 0.6, 0.3);
 }
 
 function minifig(kit, x, z, shirt) {
+  spare(x, z);
   [-0.5, 0.5].forEach((s) => kit.box('blue', x + s, 0.3, z, 0.9, 1.8, 0.9));
   kit.box(shirt, x, 2.1, z, 2.2, 1.9, 1.2);
   [-1.35, 1.35].forEach((s) => kit.box(shirt, x + s, 2.4, z, 0.5, 1.5, 0.7));
   kit.cyl('yellow', x, 4.7, z, 0.75, 1.3);
-  kit.stud('brown', x, 5.5, z);
+  kit.cyl('brown', x, 5.5, z, 0.85, 0.45);                     // hair
+  kit.box('brown', x, 4.2, z - 0.65, 1.4, 1.3, 0.35);
+  kit.stud('brown', x, 5.85, z);
+  [-0.28, 0.28].forEach((s) => kit.box('black', x + s, 4.75, z + 0.73, 0.18, 0.25, 0.1));   // eyes
+  kit.box('black', x, 4.3, z + 0.73, 0.55, 0.12, 0.1);         // smile
+  [-1.35, 1.35].forEach((s) => kit.box('yellow', x + s, 1.95, z, 0.45, 0.45, 0.55));        // hands
+  kit.box('black', x, 2.05, z, 2.25, 0.3, 1.25);               // belt
+  kit.box('white', x, 3.2, z + 0.62, 0.5, 0.7, 0.06);
 }
 
 // Chequered line, two towers, a banner and a gold trophy over the z = 60 road.
@@ -163,7 +179,8 @@ export function createWorld(scene) {
     tex.repeat.set(w / S, d / S);
     tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }));
+      groundDetail(new THREE.MeshStandardMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }),
+        ...(color === ROAD ? [0.16, 0.3] : [])));
     m.position.set(x, y - h / 2, z);
     m.receiveShadow = true;
     scene.add(m);

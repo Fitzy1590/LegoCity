@@ -4,7 +4,7 @@
 import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
-import { createStudTexture } from '../gfx/Textures.js';
+import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { MODELS } from '../vehicle/Models.js';
 import { FLIERS } from '../vehicle/Plane.js';
 import { BOATS } from '../vehicle/Boats.js';
@@ -106,7 +106,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
 
     const tex = createStudTexture(ground);
     tex.repeat.set(400, 400);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), groundDetail(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75 })));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(AT.x + 110, -0.05, AT.z + 20);
     floor.receiveShadow = true;
@@ -121,7 +121,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     road.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
     road.setIndex(index);
     road.setAttribute('normal', new THREE.Float32BufferAttribute(verts.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const tarmac = new THREE.Mesh(road, new THREE.MeshStandardMaterial({ color: 0x666c74, roughness: 0.6 }));
+    const tarmac = new THREE.Mesh(road, groundDetail(new THREE.MeshStandardMaterial({ color: 0x666c74, roughness: 0.6 }), 0.16, 0.3));
     tarmac.receiveShadow = true;
     root.add(tarmac);
     const kit = createKit();

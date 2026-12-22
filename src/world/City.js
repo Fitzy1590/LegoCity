@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
-import { createStudTexture } from '../gfx/Textures.js';
+import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
@@ -33,6 +33,18 @@ function tower(kit, x, z, w, d, floors, wall, trim) {
   }
   [-1, 1].forEach((sx) => [-1, 0, 1].forEach((sz) => kit.box(trim, x + sx * w / 2, 0, z + sz * d / 2, 1, floors * 7, 1)));
   kit.brick(trim, x, floors * 7, z, w - 4, 1.2, d - 4);
+  // Window frames run the whole height, so each costs one brick however tall the tower is.
+  const H = floors * 7;
+  for (let u = -w / 2 + 4; u <= w / 2 - 4; u += 4) [-1, 1].forEach((s) => kit.box(trim, x + u, 3, z + s * (d / 2 - 0.2), 0.3, H - 3, 0.2));
+  for (let u = -d / 2 + 4; u <= d / 2 - 4; u += 4) [-1, 1].forEach((s) => kit.box(trim, x + s * (w / 2 - 0.2), 3, z + u, 0.2, H - 3, 0.3));
+  // Front door with a porch, and plant on the roof.
+  kit.box('dark', x, 0, z + d / 2 + 0.15, 4.4, 5.4, 0.3);
+  kit.box('glass', x, 0.2, z + d / 2 + 0.35, 3.6, 4.6, 0.2);
+  kit.box(trim, x, 5.6, z + d / 2 + 1, 6, 0.5, 2.2);
+  kit.box('grey', x - w / 5, H + 1.2, z - d / 6, 3.4, 1.8, 3);
+  kit.box('dark', x - w / 5, H + 3, z - d / 6, 2.4, 0.3, 2);
+  kit.cyl('dark', x + w / 5, H + 4.2, z + d / 6, 0.15, 6);
+  kit.cyl('red', x + w / 5, H + 7.4, z + d / 6, 0.35, 0.5);
 }
 
 function house(kit, x, z, wall, roof) {
@@ -41,16 +53,42 @@ function house(kit, x, z, wall, roof) {
   kit.box('brown', x, 0, z + 7.1, 3, 5, 0.4);
   [-5, 5].forEach((dx) => [z + 7.1, z - 7.1].forEach((zz) => kit.box('glass', x + dx, 2.5, zz, 3.4, 3, 0.4)));
   kit.box('brick', x + 5, 10, z - 3, 2, 5, 2);
+  kit.box('dark', x + 5, 15, z - 3, 2.4, 0.4, 2.4);
+  // Window frames and sills, a door step and knob, and flowers out front.
+  [-5, 5].forEach((dx) => [1, -1].forEach((s) => {
+    kit.box('white', x + dx, 3.9, z + s * 7.35, 3.4, 0.2, 0.15);
+    kit.box('white', x + dx, 2.5, z + s * 7.35, 0.2, 3, 0.15);
+    kit.box('white', x + dx, 5.5, z + s * 7.3, 4, 0.35, 0.5);
+    kit.box('white', x + dx, 2.15, z + s * 7.4, 4, 0.35, 0.8);
+  }));
+  kit.box('yellow', x + 0.9, 2.4, z + 7.4, 0.35, 0.35, 0.2);
+  kit.box('grey', x, 0, z + 8, 4.4, 0.4, 1.8);
+  kit.box('white', x, 5.2, z + 7.8, 4.6, 0.4, 1.6);
+  [-6, -4.6, -3.2, 3.2, 4.6, 6].forEach((dx, i) => {
+    kit.box('fern', x + dx, 0, z + 8, 1.2, 0.8, 1.2);
+    kit.stud(i % 2 ? 'red' : 'yellow', x + dx, 1, z + 8);
+  });
 }
 
 function pine(kit, x, z) {
   kit.cyl('brown', x, 2, z, 0.8, 4);
-  [8, 6, 4, 2].forEach((w, i) => kit.brick('green', x, 3 + i * 1.8, z, w, 1.8, w));
+  [4.2, 3.4, 2.6, 1.8, 1].forEach((r, i) => {
+    const y = 3.7 + i * 1.6;
+    kit.cyl(i % 2 ? 'green' : 'leaf', x, y, z, r, 1.2);
+    kit.cyl('fern', x, y + 0.75, z, r * 0.72, 0.4);
+  });
+  kit.stud('fern', x, 11.2, z);
 }
 
 function palm(kit, x, z) {
   for (let i = 0; i < 6; i++) kit.cyl(i % 2 ? 'brown' : 'tan', x + i * 0.2, 1 + i * 2, z, 0.8, 2);
-  [[4, 0], [-4, 0], [0, 4], [0, -4]].forEach(([dx, dz]) => kit.box('green', x + 1 + dx / 2, 12, z + dz / 2, Math.abs(dx) + 1.6, 0.6, Math.abs(dz) + 1.6));
+  // Six fronds, each rising from the crown and then drooping.
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, c = Math.cos(a), n = -Math.sin(a), leaf = i % 2 ? 'fern' : 'green';
+    kit.box(leaf, x + 1 + c * 1.6, 12.2, z + n * 1.6, 3.4, 0.4, 1.8, 0, a, 0.25);
+    kit.box(leaf, x + 1 + c * 4.2, 11.7, z + n * 4.2, 2.8, 0.35, 1.2, 0, a, -0.45);
+  }
+  [-0.6, 0.6].forEach((d) => kit.cyl('brown', x + 1 + d, 11.9, z + 0.7, 0.5, 0.8));   // coconuts
   kit.cyl('lime', x + 1, 12.8, z, 1, 1);
 }
 
@@ -462,7 +500,7 @@ export function createCity(scene, colliders) {
         map.anisotropy = 4;
         textures.set(key, map);
       }
-      materials.set(key, new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }));
+      materials.set(key, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
     }
     const m = new THREE.Mesh(plane1, materials.get(key));
     m.scale.set(w, 1, d);

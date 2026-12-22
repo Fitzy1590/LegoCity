@@ -111,11 +111,14 @@ function bark() {
 // A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
 const claimed = {};
 function beep() { horn(car.state.type); bark(); friends?.send({ t: 'horn' }); }
-let afloat = false;   // a land vehicle floating: the trick button is DIVE
+let afloat = false, diving = false;   // floating: the trick button is DIVE; under water: UP
+// Cars that float can dive, and so can the submarine. Other boats keep their own tricks.
+const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
   let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
-  if (!mine.action && afloat && !walking && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) text = 'DIVE';
+  if (!mine.action && !walking && canDive()) text = 'DIVE';
+  if (diving) text = 'UP';
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
@@ -138,7 +141,7 @@ input.on('action', (down) => {
   else if (walking) walker.jump();
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
-  else if (afloat && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) setDive(true);   // boats keep their own tricks
+  else if (canDive()) setDive(true);
   else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
 });
 let friends = null;   // made once the world and every mode exist
@@ -152,7 +155,7 @@ const weapons = createWeapons(scene, {
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
-const heroes = createHeroes(scene, walker);
+const heroes = createHeroes(scene, walker, burst);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
@@ -323,17 +326,29 @@ garageUI.addEventListener('click', (e) => {
     // The plane starts on the runway, ready to take off.
     else if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
     else if (PLANES.includes(picked) && (atSea || !car.state.airborne)) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    if (picked === 'submarine') setDive(true);   // straight down under the sea
   }
 });
-// Drag across the workshop to turn the vehicle.
-let dragX = null;
-canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
-window.addEventListener('pointerup', () => { dragX = null; });
-window.addEventListener('pointermove', (e) => {
-  if (dragX === null || garageUI.hidden) return;
-  garage.turn((e.clientX - dragX) * 0.015);
+// Drag across the workshop to spin the vehicle. Only drags that start on the picture count.
+let spinner = null, dragX = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  if (garageUI.hidden || spinner !== null) return;
+  spinner = e.pointerId;
+  dragX = e.clientX;
+  canvas.setPointerCapture(e.pointerId);
+  garage.grab();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== spinner) return;
+  garage.drag(e.clientX - dragX);
   dragX = e.clientX;
 });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, (e) => {
+  if (e.pointerId !== spinner) return;
+  spinner = null;
+  garage.release();
+});
+addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controller's right stick
 
 // The menu's map: tap anywhere on it to be put on the nearest road there.
 const map = createMap(document.getElementById('map'), car, (x, z) => {
@@ -541,10 +556,11 @@ createInstall(document.getElementById('side'));
 // Under water the trick button is UP.
 function setDive(on) {
   if (on === dive.on) return;
+  diving = on;
   if (on) dive.start(); else dive.stop();
   document.body.classList.toggle('diving', on);
   showScene(on ? dive.scene : scene, on ? dive.camera : camera);
-  if (on) actionButton.textContent = 'UP'; else label();
+  label();
 }
 
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
