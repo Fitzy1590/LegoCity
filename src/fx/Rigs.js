@@ -16,10 +16,10 @@ function part(parent, geometry, color, [w, h, d], [x, y, z]) {
   parent.add(m);
   return m;
 }
-const box = (p, c, size, at) => part(p, boxGeometry, c, size, at);
-const cyl = (p, c, size, at) => part(p, cylGeometry, c, size, at);
-const ball = (p, c, d, at) => part(p, ballGeometry, c, [d, d, d], at);
-function pivot(parent, x, y, z) {
+export const box = (p, c, size, at) => part(p, boxGeometry, c, size, at);
+export const cyl = (p, c, size, at) => part(p, cylGeometry, c, size, at);
+export const ball = (p, c, d, at) => part(p, ballGeometry, c, [d, d, d], at);
+export function pivot(parent, x, y, z) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
   parent.add(g);
