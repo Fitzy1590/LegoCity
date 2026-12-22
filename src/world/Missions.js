@@ -361,6 +361,12 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
         m.visible = false;
         return m;
       });
+      // Glowing boost pads, staggered down the three lanes.
+      const pads = [[0.25, 0], [0.4, -7], [0.55, 7], [0.7, 0], [0.82, -7]].map(([f, side]) => {
+        const p = lane(LENGTH * f, side);
+        box(group(p.x, p.z, heading), 0x39ff88, 0, 0.2, 0, 5, 0.4, 7).material = new THREE.MeshBasicMaterial({ color: 0x39ff88 });
+        return p;
+      });
       target = end;
       let t = -3.5, beeps = 3;
       return (dt, car) => {
@@ -375,6 +381,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
           if (t >= 0) { speak('Go!'); note(880, 0, 0.5); lamps.forEach((m) => { m.position.y += 2; }); }
           return;
         }
+        if (pads.some((p) => Math.hypot(car.x - p.x, car.z - p.z) < 5)) Object.assign(car, { padSpeed: 60, padTimer: 1.2 });
         for (const r of rivals) {
           r.d = Math.min(LENGTH + 6, r.d + r.speed * dt);
           const p = lane(r.d, r.side);

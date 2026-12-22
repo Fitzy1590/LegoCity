@@ -14,7 +14,7 @@ const RESPAWN = 5;      // seconds before a wrecked car is replaced
 const FAR = 230;        // beyond this from the player a car is moved closer
 
 // A kit vehicle baked into one mesh (one draw call), plus the list of bricks it breaks into.
-function bake(type, color, material) {
+export function bake(type, color, material) {
   const kit = createKit(), group = new THREE.Group();
   MODELS[type](kit, color, group);
   kit.build(group);
@@ -102,6 +102,29 @@ export function createTraffic(scene, lanes) {
     return car;
   });
 
+  function wreck(car, onHit) {
+    const p = car.mesh.position;
+    car.wait = RESPAWN;
+    car.mesh.visible = false;
+    car.mesh.updateMatrixWorld();
+    const v = new THREE.Vector3();
+    const step = Math.max(1, car.parts.length / 30);
+    const pieces = [];
+    for (let i = 0; i < car.parts.length; i += step) {
+      const part = car.parts[Math.floor(i)];
+      v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
+      pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
+    }
+    onHit(p.x, p.y, p.z, pieces);
+  }
+
+  // Wreck every car within r of (x, z): vehicle tricks.
+  function strike(x, z, r, onHit) {
+    for (const car of cars) {
+      if (car.wait <= 0 && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) wreck(car, onHit);
+    }
+  }
+
   // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
   function update(dt, player, onHit) {
     refresh();
@@ -121,21 +144,10 @@ export function createTraffic(scene, lanes) {
       const away = Math.hypot(p.x - player.x, p.z - player.z);
       if (away > FAR) respawn(car, player);
       else if (away < HIT && player.y < 7) {
-        car.wait = RESPAWN;
-        car.mesh.visible = false;
-        car.mesh.updateMatrixWorld();
-        const v = new THREE.Vector3();
-        const step = Math.max(1, car.parts.length / 30);
-        const pieces = [];
-        for (let i = 0; i < car.parts.length; i += step) {
-          const part = car.parts[Math.floor(i)];
-          v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
-          pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
-        }
-        onHit(p.x, p.y, p.z, pieces);
+        wreck(car, onHit);
       }
     }
   }
 
-  return { update, cars };
+  return { update, strike, cars };
 }
