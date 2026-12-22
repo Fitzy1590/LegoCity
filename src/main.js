@@ -39,7 +39,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, toggleNight, showScene, environment } = createScene(canvas);
+const { scene, camera, follow, update, warm, toggleNight, showScene, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -194,6 +194,7 @@ const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 const targets = createTargets(scene, world, burst);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
+let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -210,6 +211,9 @@ function loop(now) {
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
+    // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
+    world.city.update(car.state.x, car.state.z);
+    if (++waited === 150) warm();
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;

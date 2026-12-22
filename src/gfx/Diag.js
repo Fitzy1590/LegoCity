@@ -15,7 +15,7 @@ export function createDiag(renderer, target, adaptive) {
   document.body.append(box);
 
   const report = () => [
-    'LEGO City speed report', new Date().toISOString(), navigator.userAgent, `GPU: ${gpu}`,
+    'LEGO City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu}`,
     `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x`, '', ...log, '', ...errors,
   ].join('\n');
   box.addEventListener('click', async () => {
@@ -27,6 +27,8 @@ export function createDiag(renderer, target, adaptive) {
   });
 
   let last = performance.now(), since = last, frames = 0, worst = 0, stalls = 0;
+  // Time spent in another app is not a stall.
+  document.addEventListener('visibilitychange', () => { last = since = performance.now(); frames = worst = 0; });
   function frame() {
     const now = performance.now(), ms = now - last;
     last = now;
