@@ -22,11 +22,14 @@ import { createWeapons, ARMED } from './fx/Weapons.js';
 import { createBoosters } from './fx/Boosters.js';
 import { createSky } from './world/Sky.js';
 import { createMap } from './world/Map.js';
+import { createPlaces } from './world/Places.js';
 import { createRailway } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
 import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
+import { BOATS } from './vehicle/Boats.js';
+import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
@@ -81,7 +84,7 @@ function label() {
   actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) beep(); });
+input.on('horn', (down) => { if (down) { beep(); places.horn(car.state, beep); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => { if (down && !(car.state.type in ARMED)) actions.trigger(car); });
 const weapons = createWeapons(scene, {
@@ -106,6 +109,8 @@ let driver = saved.driver || 'none', sticker = saved.sticker || 'none', pet = sa
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
+const ocean = createOcean(scene);
+let ashore = { x: 0, z: 0 };   // where the last land vehicle was, to go back to
 const boosters = createBoosters(scene);
 const wash = createCarWash(scene);
 riders.set(driver, sticker, pet);
@@ -162,9 +167,16 @@ garageUI.addEventListener('click', (e) => {
   if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) {
     setGarage(false);
+    const s = car.state, atSea = inOcean(s.x, s.z);
+    document.body.classList.toggle('boating', !!BOATS[picked]);
+    // Boats go to the open sea; anything else picked out there comes back to land.
+    if (BOATS[picked]) {
+      if (!atSea) { ashore = { x: s.x, z: s.z }; jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: 0 }, 'THE OCEAN'); }
+    } else if (atSea && picked === 'seaplane') jumpTo({ ...world.waterSpot(ashore.x, ashore.z), heading: 0 }, 'THE SEA');
+    else if (atSea && !PLANES.includes(picked)) jumpTo(world.roadPoint(ashore.x, ashore.z), 'LAND');
     // The plane starts on the runway, ready to take off.
-    if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
-    else if (PLANES.includes(picked) && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    else if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
+    else if (PLANES.includes(picked) && (atSea || !car.state.airborne)) jumpTo(world.runway || RUNWAY, 'AIRPORT');
   }
 });
 // Drag across the workshop to turn the vehicle.
@@ -182,15 +194,17 @@ const map = createMap(document.getElementById('map'), car, (x, z) => {
   setGarage(false);
   jumpTo(world.roadPoint(x, z), '');
 });
-// STUNT button: hop to the run-up of the next big jump.
-let nextJump = 0;
+// STUNT button: hop to the next big jump or voted place, turn about.
+let nextStop = 0;
 document.getElementById('stunt').addEventListener('click', () => {
-  const j = JUMPS[nextJump];
-  nextJump = (nextJump + 1) % JUMPS.length;
-  const at = world.jumps.startOf(j);
-  jumpTo(at, j.name);
+  const n = Math.floor(nextStop / 2), place = nextStop % 2 === 0;
+  nextStop = (nextStop + 1) % (2 * JUMPS.length);
+  if (place) return jumpTo(places.stops[n % places.stops.length], '');
+  const j = JUMPS[n];
+  jumpTo(world.jumps.startOf(j), j.name);
 });
 function jumpTo(at, name) {
+  if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
@@ -209,6 +223,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects);
+const places = createPlaces(scene, { car, world, burst, effects });
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
@@ -239,7 +254,11 @@ function loop(now) {
     engine(car.state);
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
-    if (++waited === 150) warm();
+    if (++waited === 150) {
+      ocean.group.visible = true;   // so going to sea doesn't stall either
+      warm();
+      ocean.group.visible = false;
+    }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
@@ -270,6 +289,12 @@ function loop(now) {
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
+  const hull = BOATS[s.type], shot = hull && actions.reach(s);
+  for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
+    burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
+    pickups.addGold(1);
+    pop();
+  }
   const washing = wash.update(dt, s);
   if (washing === 'in') FX.water(3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
@@ -282,6 +307,7 @@ function loop(now) {
   sky.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s);
+  places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
@@ -374,7 +400,8 @@ function loop(now) {
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    desired.set(s.x - fx * CHASE_BACK, s.y + CHASE_UP, s.z - fz * CHASE_BACK);
+    const view = BOATS[s.type]?.view || 1;   // further back for big ships
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * view * (view > 1 ? 1.2 : 1), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
