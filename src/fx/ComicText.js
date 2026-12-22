@@ -21,7 +21,7 @@ function burstSvg(fill) {
 }
 
 let styled = false;
-const WORDS = { crash: ['CRASH!', 'KABOOM!', 'POW!'], air: ['AIR!'], win: ['WINNER!'] };
+const WORDS = { air: ['AIR!'], win: ['WINNER!'] };
 
 export function showComic(kind) {
   if (!styled) {

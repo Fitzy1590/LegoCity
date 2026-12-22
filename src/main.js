@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
+import { createEffects } from './fx/Effects.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
@@ -19,6 +20,7 @@ const input = createInput(document);
 const world = createWorld(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
+const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 
@@ -88,12 +90,13 @@ function loop(now) {
     car.group.rotation.y += raw * 0.8;
   } else {
     s = car.update(dt, input.state, world);
+    effects.drive(s, input.state.go && input.state.boost, dt);
   }
   burst.update(dt, inGarage ? null : car.state);
   stunts.update(now / 1000);
 
   if (s.crashed > CRASH_SPEED) {
-    showComic('crash');
+    effects.explode(s.x + Math.sin(s.heading) * 6, s.y, s.z + Math.cos(s.heading) * 6, s.crashed);
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
   }
@@ -138,6 +141,7 @@ function loop(now) {
   }
   camera.position.lerp(desired, Math.min(1, raw * 4));
   camera.lookAt(lookAt);
+  effects.update(dt, camera);
   follow(target);
 
   update();
