@@ -1,5 +1,5 @@
 // Baddies that turn up in free roam when the player is in something with guns: purple and olive
-// gunboats at sea, raiders and hornets in the air. Gentle on purpose: one or two at a time, slow
+// gunboats at sea, raiders and hornets in the air, spiky buggies and clankers on land. Gentle on purpose: one or two at a time, slow
 // shots that are easy to dodge, and a hit is only a bump. Beaten ones fall into bricks and gold.
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
@@ -27,13 +27,32 @@ function grumbler(kit) {  // a squat olive barge with an orange funnel
   [-4.5, 4.5].forEach((x) => kit.cyl('black', x, 7, 8, 1.3, 7, 'z'));
 }
 
-export function createEnemies(scene, { burst, effects, onBeaten, onShot }) {
-  const boats = [snapper, grumbler].map((make) => {
+function wheels(kit, x, z, r) {
+  [-x, x].forEach((px) => [-z, z].forEach((pz) => kit.wheel(px, r, pz, r, 2.4)));
+}
+function buggy(kit) {     // a purple spiked buggy with big yellow eyes
+  wheels(kit, 5.6, 5, 2.8);
+  kit.brick('purple', 0, 2.4, 0, 9, 3, 14);
+  kit.brick('dark', 0, 6.2, -2, 6, 3, 6);
+  [-2.6, 2.6].forEach((x) => { kit.cyl('yellow', x, 6.6, 7, 1.6, 1, 'z'); kit.cyl('black', x, 6.6, 7.7, 0.7, 0.6, 'z'); });
+  [-3.2, 0, 3.2].forEach((x) => kit.box('lime', x, 9.4, -2, 1, 2.6, 1));
+}
+function clanker(kit) {   // a squat olive cart with an orange drum on top
+  wheels(kit, 6, 4.6, 2.4);
+  kit.brick('olive', 0, 2, 0, 10, 4, 13);
+  kit.cyl('orange', 0, 8.6, -2, 3.2, 4);
+  kit.cyl('black', 0, 7.4, 6, 1.2, 8, 'z');
+  [-3, 3].forEach((x) => kit.box('white', x, 4.4, 6.8, 2.4, 1.2, 0.5));
+}
+
+export function createEnemies(scene, { world, burst, effects, onBeaten, onShot }) {
+  const built = (make) => {
     const g = new THREE.Group(), kit = createKit();
     make(kit);
     kit.build(g);
     return g;
-  });
+  };
+  const boats = [snapper, grumbler].map(built), cars = [buggy, clanker].map(built);
   const planes = ['raider', 'hornet'].map((n) => { const p = buildRaider(n); p.scale.setScalar(1.15); return p; });
 
   const ballShape = new THREE.SphereGeometry(1, 10, 8);
@@ -50,20 +69,20 @@ export function createEnemies(scene, { burst, effects, onBeaten, onShot }) {
   const foes = [];   // { group, air, hp, x, y, z, heading, circle, reload, flash }
   let wait = FIRST, reload = 0, turn = 0;
 
-  function spawn(s, air) {
+  function spawn(s, air, sea) {
     const count = Math.random() < 0.4 ? 2 : 1;
     for (let i = 0; i < count; i++) {
       const a = s.heading + (Math.random() - 0.5) * 1.6 + i * 0.7, d = 200 + i * 30;
       let x = s.x + Math.sin(a) * d, z = s.z + Math.cos(a) * d;
-      if (!air) {
+      if (sea) {
         const ox = x - OCEAN.x, oz = z - OCEAN.z, out = Math.hypot(ox, oz), max = OCEAN.radius - 60;
         if (out > max) { x = OCEAN.x + ox / out * max; z = OCEAN.z + oz / out * max; }
       }
-      const group = (air ? planes : boats)[turn++ % 2].clone();
+      const group = (air ? planes : sea ? boats : cars)[turn++ % 2].clone();
       group.rotation.order = 'YXZ';
       group.traverse((o) => { o.userData.debris = true; });
       scene.add(group);
-      foes.push({ group, air, hp: air ? 2 : HEALTH, x, y: air ? s.y : 0, z, heading: a + Math.PI, circle: i ? -1 : 1, reload: 2 + i, flash: 0 });
+      foes.push({ group, air, sea, hp: air || !sea ? 2 : HEALTH, x, y: air ? s.y : 0, z, heading: a + Math.PI, circle: i ? -1 : 1, reload: 2 + i, flash: 0 });
     }
   }
 
@@ -101,16 +120,17 @@ export function createEnemies(scene, { burst, effects, onBeaten, onShot }) {
   }
 
   // s: the player's vehicle state. allowed: free roam with enemies switched on. broadside: the
-  // pirate ship's CANNON is going off.
+  // pirate ship's or the tank's CANNON is going off.
   function update(dt, s, allowed, broadside) {
     const sea = s.type === 'pirate' && inOcean(s.x, s.z), air = s.type in ARMED;
-    if (!allowed || (!sea && !air)) { if (foes.length || wait !== FIRST) clear(); return; }
+    const land = s.type === 'tank' && !inOcean(s.x, s.z);
+    if (!allowed || (!sea && !air && !land)) { if (foes.length || wait !== FIRST) clear(); return; }
 
-    // Waves only start out at sea, or once a starfighter is up in the sky.
-    if (!foes.length && (sea || s.airborne) && (wait -= dt) <= 0) { spawn(s, air); wait = BREAK; }
+    // A starfighter's waves wait until it is up in the sky.
+    if (!foes.length && (!air || s.airborne) && (wait -= dt) <= 0) { spawn(s, air, sea); wait = BREAK; }
 
     reload -= dt;
-    if (broadside && sea && reload <= 0) {
+    if (broadside && !air && reload <= 0) {
       const near = foes.map((f) => [Math.hypot(f.x - s.x, f.z - s.z), f]).sort((a, b) => a[0] - b[0])[0];
       if (near && near[0] < BALL_RANGE) {
         reload = BALL_EVERY;
@@ -122,31 +142,33 @@ export function createEnemies(scene, { burst, effects, onBeaten, onShot }) {
     for (let i = foes.length - 1; i >= 0; i--) {
       const f = foes[i];
       const dx = s.x - f.x, dz = s.z - f.z, d = Math.hypot(dx, dz);
-      if (d > 700 || f.air !== air) { remove(i); continue; }
-      let diff = 0;
-      if (f.air) {
-        // Aircraft hang about ahead of the player, weaving from side to side, so they can be seen.
-        f.age = (f.age || 0) + dt;
-        const fx = Math.sin(s.heading), fz = Math.cos(s.heading), side = Math.sin(f.age * 0.7) * 35 * f.circle;
-        const tx = s.x + fx * 110 + fz * side, tz = s.z + fz * 110 - fx * side;
-        const gap = Math.hypot(tx - f.x, tz - f.z), step = Math.min(gap, (Math.abs(s.speed) + 45) * dt);
-        if (gap > 0.1) { f.x += (tx - f.x) / gap * step; f.z += (tz - f.z) / gap * step; }
-        f.y += (s.y + 2 - f.y) * Math.min(1, dt);
-        f.heading = Math.atan2(s.x - f.x, s.z - f.z);
-        diff = Math.cos(f.age * 0.7) * 0.4 * f.circle;
-      } else {
-        // Come closer, then circle at a safe distance.
-        const want = Math.atan2(dx, dz) + (d < 90 ? f.circle * (d < 55 ? 2.4 : 1.4) : 0);
-        diff = Math.atan2(Math.sin(want - f.heading), Math.cos(want - f.heading));
-        f.heading += Math.max(-1, Math.min(1, diff)) * dt * 0.9;
-        const speed = d > 120 ? 30 : 14;
-        f.x += Math.sin(f.heading) * speed * dt;
-        f.z += Math.cos(f.heading) * speed * dt;
+      if (d > 700 || f.air !== air || f.sea !== sea) { remove(i); continue; }
+      // They hang about ahead of the player, weaving from side to side, so they can be seen.
+      f.age = (f.age || 0) + dt;
+      const fx = Math.sin(s.heading), fz = Math.cos(s.heading), ahead = f.air ? 110 : 85;
+      const side = Math.sin(f.age * 0.7) * (f.air ? 35 : 22) * f.circle + (f.circle < 0 ? -14 : 0);
+      const tx = s.x + fx * ahead + fz * side, tz = s.z + fz * ahead - fx * side;
+      const top = f.air ? Math.abs(s.speed) + 45 : 28;   // slow enough on land and sea to be left behind
+      const gap = Math.hypot(tx - f.x, tz - f.z), step = Math.min(gap, top * dt);
+      if (gap > 0.1) { f.x += (tx - f.x) / gap * step; f.z += (tz - f.z) / gap * step; }
+      f.heading = Math.atan2(s.x - f.x, s.z - f.z);
+      const diff = Math.cos(f.age * 0.7) * 0.4 * f.circle;
+      if (f.air) f.y += (s.y + 2 - f.y) * Math.min(1, dt);
+      else if (f.sea) {
         for (const isle of ISLANDS) {
           const ix = f.x - isle.x, iz = f.z - isle.z, id = Math.hypot(ix, iz), min = isle.r + 10;
           if (id < min) { f.x = isle.x + ix / (id || 1) * min; f.z = isle.z + iz / (id || 1) * min; }
         }
         f.y = waveAt(f.x, f.z) - 1.8;
+      } else {
+        // On land they bash through whatever is in the way, as the player does.
+        for (let k = world.colliders.length - 1; k >= 0; k--) {
+          const c = world.colliders[k];
+          if (c.wall || f.x < c.minX - 5 || f.x > c.maxX + 5 || f.z < c.minZ - 5 || f.z > c.maxZ + 5) continue;
+          world.smash(c, { heading: f.heading, speed: 20 });
+          world.colliders.splice(k, 1);
+        }
+        f.y = world.groundAt(f.x, f.z);
       }
       f.flash = Math.max(0, f.flash - dt);
       f.group.position.set(f.x, f.y + Math.sin(f.flash * 40) * f.flash * 4, f.z);

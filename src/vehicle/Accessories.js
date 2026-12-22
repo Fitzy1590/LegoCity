@@ -87,6 +87,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 // is taken out, so they sit in an open cockpit with their legs tucked inside.
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
+  tank: [8.4, -3, 0.65],
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
   bathcar: [5.4, -1, 0.75], lunar: [6, 1, 0.75], rescue: [6.4, 3.4, 0.65],
   crane: [7.2, 6.6, 0.6], steamroller: [8.8, -4.5, 0.6], combine: [9.8, 1.6, 0.6], sweeper: [6.8, 3.6, 0.6], groomer: [7.8, 1.5, 0.6],

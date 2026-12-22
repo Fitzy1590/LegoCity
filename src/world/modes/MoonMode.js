@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { createKit } from '../../gfx/Kit.js';
-import { note } from '../../fx/Sound.js';
 import { speak } from '../../fx/Extras.js';
 import { slowMo } from '../../fx/SlowMo.js';
 import { showEnd } from '../../fx/EndScreen.js';
@@ -18,10 +17,7 @@ const SPEED = 52, BLAST = 105;
 
 export function createMoon({ scene, world, effects, follow, showScene, addGold }) {
   const camera = new THREE.PerspectiveCamera(60, 1, 2, 3000);
-  const sound = (what, f, to, long = 0.4) => {
-    window.dispatchEvent(new CustomEvent('rocket', { detail: { what } }));
-    if (f) note(f, 0, long, 'sawtooth', 0.07, to);
-  };
+  const sound = (what) => window.dispatchEvent(new CustomEvent('rocket', { detail: { what } }));   // heard in fx/Voices.js
   const solid = (draw) => {
     const kit = createKit(), g = new THREE.Group();
     draw(kit);
@@ -233,14 +229,14 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         if (i >= lit || l.style.background === l.dataset.on) return;
         l.style.background = l.dataset.on;
         speak(['Three', 'Two', 'One'][i]);
-        sound('countdown', 440, 440, 0.25);
+        sound('countdown');
       });
       camera.lookAt(look.set(pos.x, 16, pos.z));
       if (t > 4) {
         lamps.style.display = 'none';
         ship.flame.visible = true;
         speak('Blast off!');
-        sound('launch', 60, 500, 1.6);
+        sound('launch');
         effects.explode(pos.x, 1, pos.z, 40);
         go('climb');
       }
@@ -261,7 +257,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         camera.position.set(0, 18, 90);
         showScene(space, camera);
         stop = 0;
-        sound('space', 300, 900, 1);
+        sound('space');
         go('space');
       }
     } else if (phase === 'space') {
@@ -279,7 +275,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
           c.visible = false;
           mine += c.userData.worth;
           addGold(c.userData.worth);
-          sound('collect', c.userData.worth > 1 ? 660 : 880, 1320, 0.18);
+          sound('collect');
         }
       }
       arrow.position.copy(pos).addScaledVector(dir, 16);
@@ -297,7 +293,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
           camera.position.copy(pos).add(aim.set(0, 30, -60));
           showScene(scene, camera);
           speak('Here we come!');
-          sound('dive', 800, 200, 2);
+          sound('dive');
           go('dive');
         }
       }
@@ -316,7 +312,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         blast = world.smash.blast(target.x, target.z, BLAST);
         collect();
         slowMo.start(5500);
-        sound('boom', 90, 30, 2.5);
+        sound('boom');
         effects.explode(target.x, 4, target.z, 90);
         scene.add(ring, flash);
         ring.position.set(target.x, 3, target.z);
@@ -347,7 +343,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         scene.add(chute);
         chute.position.set(target.x, 80, target.z);
         speak('Safe and sound!');
-        sound('chute', 500, 700, 0.8);
+        sound('chute');
         go('chute');
       }
     } else if (phase === 'chute') {
