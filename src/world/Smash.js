@@ -91,6 +91,72 @@ export function createSmash(scene, burst) {
     crumble();
     burst.shatter(pieces, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
   }
+  // A huge blast at (bx, bz) that the city comes back from. Call step(dt, front) with the shockwave's
+  // radius: bricks it has passed are thrown (the biggest number that can fly; the rest just vanish
+  // until later). rebuild(k) flies them home as k goes 0 to 1, and restore() puts everything back.
+  smash.blast = (bx, bz, radius, flying = 1500) => {
+    const cells = index(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3();
+    const list = [];
+    for (let gx = Math.floor((bx - radius) / CELL); gx <= Math.floor((bx + radius) / CELL); gx++) {
+      for (let gz = Math.floor((bz - radius) / CELL); gz <= Math.floor((bz + radius) / CELL); gz++) {
+        for (const p of cells.get(`${gx},${gz}`) || []) {
+          const dist = Math.hypot(p.x - bx, p.z - bz);
+          if (!p.gone && dist < radius) list.push({ ...p, dist });
+        }
+      }
+    }
+    list.sort((a, b) => a.dist - b.dist);
+    // Every so many-th brick flies, spread over the whole blast; studs never do.
+    const bricks = list.filter((p) => p.o.geometry.parameters?.radiusTop !== 0.62);
+    const every = Math.max(1, Math.ceil(bricks.length / flying));
+    bricks.forEach((p, n) => { p.flies = n % every === 0; });
+    const meshes = new Set(list.map((p) => p.o));
+    const upload = () => meshes.forEach((o) => { o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.needsUpdate = true; });
+    let hit = 0, back = 0;
+    const air = [];
+    const put = (p, x, y, z, turn) => {
+      e.set(p.spin[0] * turn, p.spin[1] * turn, p.spin[2] * turn);
+      m.compose(at.set(x, y, z), q.setFromEuler(e).multiply(p.q), size.copy(p.size));
+      p.o.setMatrixAt(p.i, m);
+    };
+    function step(dt, front) {
+      for (; hit < list.length && list[hit].dist <= front; hit++) {
+        const p = list[hit];
+        p.home = p.o.instanceMatrix.array.slice(p.i * 16, p.i * 16 + 16);
+        if (!p.flies) { p.o.setMatrixAt(p.i, gone); continue; }
+        m.fromArray(p.home).decompose(at, q, size);
+        const out = 1 - p.dist / radius, a = Math.atan2(p.z - bz, p.x - bx) + (Math.random() - 0.5);
+        Object.assign(p, { q: q.clone(), size: size.clone(), px: p.x, py: p.y, pz: p.z, t: 0,
+          vx: Math.cos(a) * (14 + out * 34), vy: 18 + out * 40 + Math.random() * 20, vz: Math.sin(a) * (14 + out * 34),
+          spin: [Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4] });
+        air.push(p);
+      }
+      for (const p of air) {
+        if (p.py <= 0.5 && p.vy <= 0) continue;   // landed
+        p.t += dt;
+        p.vy -= 36 * dt;
+        p.px += p.vx * dt;
+        p.py = Math.max(0.5, p.py + p.vy * dt);
+        p.pz += p.vz * dt;
+        put(p, p.px, p.py, p.pz, p.t);
+      }
+      upload();
+    }
+    function rebuild(k) {
+      const ease = k * k * (3 - 2 * k), left = 1 - ease;
+      for (const p of air) put(p, p.x + (p.px - p.x) * left, p.y + (p.py - p.y) * left + Math.sin(ease * Math.PI) * 12, p.z + (p.pz - p.z) * left, p.t * left);
+      // The ones that only vanished come back in a ring spreading from the middle.
+      for (; back < hit * ease; back++) if (!list[back].flies) list[back].o.instanceMatrix.array.set(list[back].home, list[back].i * 16);
+      upload();
+    }
+    function restore() {
+      for (let n = 0; n < hit; n++) list[n].o.instanceMatrix.array.set(list[n].home, list[n].i * 16);
+      upload();
+      hit = back = 0;
+      air.length = 0;
+    }
+    return { step, rebuild, restore, count: list.length, bytes: [...meshes].reduce((n, o) => n + o.instanceMatrix.array.byteLength, 0) };
+  };
   // Parts of the city built later (far districts) are filed as they appear.
   smash.add = (meshes) => { if (grid) meshes.forEach(file); };
   // Parts taken down again are forgotten.
