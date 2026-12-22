@@ -69,7 +69,7 @@ export function createJumps(scene, colliders) {
       const h = (u / j.len) * j.height;
       [-HALF_W, HALF_W].forEach((v) => {
         const [x, z] = at(j, u, v);
-        kit.box((u - 2) % 8 ? 'red' : 'white', x, 0, z, alongX ? 4 : 1.4, h + 0.8, alongX ? 1.4 : 4);
+        kit.box((u - 2) % 8 ? 'blue' : 'yellow', x, 0, z, alongX ? 4 : 1.4, h + 0.8, alongX ? 1.4 : 4);
       });
       for (let v = -5; v <= 5; v += S) {
         const [x, z] = at(j, u - Math.abs(v) * 0.4, v);
