@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
+import { fly } from './Plane.js';
 import { SPRINGS } from '../world/Party.js';
 
 // Kinematic brick car: speed and heading on the ground, gravity for jumps.
@@ -132,6 +133,7 @@ export function createVehicle(scene, type = 'red') {
     world = w;
     state.loopEntered = false;
     state.sprung = -1;
+    if (state.type === 'plane' && !state.loop) return updatePlane(dt, input, w);
     if (state.loop) {
       updateLoop(dt);
       if (state.loop) return state;
@@ -236,6 +238,19 @@ export function createVehicle(scene, type = 'red') {
     group.position.set(state.x, state.y, state.z);
     group.quaternion.identity();
     group.rotation.y = state.heading;
+    return state;
+  }
+
+  function updatePlane(dt, input, w) {
+    state.jump = null;
+    state.landedAir = 0;
+    state.vy = 0;
+    state.airtime = 0;    // no jump celebrations while simply flying
+    fly(state, dt, input, w);
+    collide(w.colliders);
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.order = 'YXZ';
+    group.rotation.set(state.pitch, state.heading, state.bank);
     return state;
   }
 
