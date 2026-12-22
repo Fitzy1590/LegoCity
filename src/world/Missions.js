@@ -8,6 +8,7 @@ import { showEnd } from '../fx/EndScreen.js';
 import { startFire } from './modes/FireEngineMode.js';
 import { startGarbage } from './modes/GarbageTruckMode.js';
 import { startPolice } from './modes/PoliceChaseMode.js';
+import { startPizza } from './modes/PizzaMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -20,7 +21,7 @@ const LIST = {
   fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
   police: ['POLICE', 'Catch the robber! Bump the black car.', 120, 'CATCH THE ROBBER'],
   garbage: ['RUBBISH', 'Pick up the bricks with your rubbish truck.', 240, 'PICK UP BRICKS'],
-  delivery: ['PARCELS', 'Deliver the parcels.', 130, 'DELIVER PARCELS'],
+  delivery: ['PIZZA', 'Pizza time! Follow the arrow and toss the pizza.', 90, 'DELIVER PIZZAS'],
   taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
   pigs: ['PIGS', 'The pigs got out! Find them.', 130, 'FIND THE PIGS'],
   build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
@@ -41,7 +42,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave, claim, release }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -194,6 +195,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     card.hidden = true;
     gauge(null);
     lit(false);
+    release();
     giveBack?.();
     giveBack = null;
   }
@@ -238,6 +240,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
+    claim,
     target: (t) => { target = t; },
     goal: (text) => { goal.textContent = text; },
   };
@@ -246,27 +249,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     fire: (s) => startFire(ctx, s),
     police: (s) => startPolice(ctx, s),
     garbage: (s) => startGarbage(ctx, s),
-    delivery(s) {
-      let left = 3, drop;
-      const next = (from) => {
-        drop = spot(from);
-        const at = beside(drop, 12);
-        figure(group(at.x, at.z), 0xfe8a18);
-        target = drop;
-        show(3 - left, 3);
-      };
-      next(s);
-      return (dt, car) => {
-        if (!near(car, drop)) return;
-        const at = beside(drop, 9);
-        const parcel = group(at.x, at.z);
-        box(parcel, 0xc98a40, 0, 0, 0, 4, 3, 4);
-        box(parcel, 0xc91a09, 0, 0, 0, 0.8, 3.1, 4.1);
-        ding();
-        if (--left === 0) return done('delivery', 'All delivered.');
-        next(car);
-      };
-    },
+    delivery: (s) => startPizza(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);

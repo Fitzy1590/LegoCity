@@ -1,6 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
 const CACHE = 'legocity-v89';
 const SHELL = [
+  './src/world/modes/PizzaMode.js',
   './assets/thumbs/crane.webp',
   './assets/thumbs/steamroller.webp',
   './assets/thumbs/combine.webp',
