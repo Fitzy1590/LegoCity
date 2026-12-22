@@ -130,7 +130,7 @@ export function createActions(scene) {
       const { def } = run;
       run.t += dt;
       const s = car.state;
-      if (def.boost) { s.ringTimer = 0.2; if (run.t < 0.1) s.speed = Math.max(s.speed, 45); }
+      if (def.boost) { s.ringTimer = 0.2; if (run.t < 0.1) s.speed = Math.max(s.speed, 40); }
       if (def.spray) {
         // Short tricks such as the jump throw one burst; the rest keep streaming.
         run.emit += dt * (def.spray.rate || (def.hop ? 60 : 45));
