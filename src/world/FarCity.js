@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
+import { railBlocked } from './Rail.js';
+import { RAIL } from './Train.js';
 
 // The distant city: one plain box or cone per building, with no studs or shadows, drawn wherever the
 // detailed chunks are not. Three draw calls, however far it reaches. Heights and colours use the same
@@ -89,7 +91,7 @@ export function createFarCity(scene, built, grounds, road) {
             const [low, left] = roadsAt(x, z);
             if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
             if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
-            block(type, x, z);
+            if (Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
           }
         }
       }

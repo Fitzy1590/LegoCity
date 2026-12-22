@@ -2,7 +2,7 @@
 // hold GO and it takes off by itself, steer with the arrows, hold the down arrow to land.
 // Nothing can go wrong: flying into a building just smashes it.
 
-const TAXI_SPEED = 40, AIR_SPEED = 62, BOOST_SPEED = 90;
+const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
 const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
 const ceiling = (world) => (world.tallest || TALLEST) + HEADROOM;
@@ -36,14 +36,14 @@ export function plane(kit, color = 'white') {
 const BASE = { taxi: TAXI_SPEED, air: AIR_SPEED, boost: BOOST_SPEED, takeoff: TAKE_OFF, turn: 1.3, climb: CLIMB };
 const SPECS = {
   plane: {},
-  prop: { taxi: 34, air: 46, boost: 64, takeoff: 22, turn: 1.7 },
-  jet: { taxi: 55, air: 95, boost: 135, turn: 1.5, climb: 34 },
-  airliner: { air: 55, boost: 76, takeoff: 34, turn: 0.85, climb: 16 },
-  seaplane: { air: 52, boost: 72, takeoff: 26, turn: 1.4 },
+  prop: { taxi: 29, air: 39, boost: 54, takeoff: 22, turn: 1.7 },
+  jet: { taxi: 47, air: 81, boost: 115, turn: 1.5, climb: 34 },
+  airliner: { air: 47, boost: 65, takeoff: 29, turn: 0.85, climb: 16 },
+  seaplane: { air: 44, boost: 61, takeoff: 26, turn: 1.4 },
   // The starfighters take off and fly like the planes.
-  xwing: { air: 80, boost: 115, turn: 1.6, climb: 30 },
-  tie: { air: 85, boost: 120, turn: 1.8, climb: 30 },
-  falcon: { air: 70, boost: 105, turn: 1.3, climb: 26 },
+  xwing: { air: 68, boost: 98, turn: 1.6, climb: 30 },
+  tie: { air: 72, boost: 102, turn: 1.8, climb: 30 },
+  falcon: { air: 60, boost: 89, turn: 1.3, climb: 26 },
 };
 export const PLANES = Object.keys(SPECS);
 
@@ -54,9 +54,8 @@ export function fly(s, dt, input, world) {
   const boost = input.boost;
   const go = input.go || boost;
   const cap = boost ? spec.boost : flying ? spec.air : spec.taxi;
-  const floor = flying ? spec.air * 0.55 : 0;   // never stalls in the air
   if (go) s.speed = Math.min(cap, s.speed + (boost ? 90 : 24) * dt);
-  else if (flying) s.speed += (floor - s.speed) * Math.min(1, dt * 0.4);
+  else if (flying) s.speed += (spec.air - s.speed) * Math.min(1, dt);   // airborne: hold cruising speed
   else if (input.back) s.speed = Math.max(-14, s.speed - 40 * dt);
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
 
@@ -91,7 +90,7 @@ export function fly(s, dt, input, world) {
 // Helicopter: GO flies forward and climbs, let go to hover, hold the down arrow to land.
 export function flyHeli(s, dt, input, world) {
   const boost = input.boost;
-  const want = boost ? 75 : input.go ? 36 : input.back && s.y < 0.5 ? -10 : 0;
+  const want = boost ? 64 : input.go ? 31 : input.back && s.y < 0.5 ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
   s.heading += turn * 1.6 * dt;
