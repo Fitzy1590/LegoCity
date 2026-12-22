@@ -202,7 +202,7 @@ export function createDive({ addGold }) {
 
   function update(dt, input, aspect) {
     time += dt;
-    const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    const turn = input.turn || 0;
     const want = input.go ? (input.boost ? 44 : 26) : input.back ? -12 : 0;
     speed += (want - speed) * Math.min(1, dt * 2);
     heading += turn * 1.7 * dt;

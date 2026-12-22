@@ -209,7 +209,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
 
   // Turn towards the arrows; hands off, towards `goal`.
   function steer(dt, input, goal, turn) {
-    const yaw = (input.left ? 1 : 0) - (input.right ? 1 : 0), pitch = (input.go ? 1 : 0) - (input.back ? 1 : 0);
+    const yaw = input.turn || 0, pitch = (input.go ? 1 : 0) - (input.back ? 1 : 0);
     const want = aim.copy(goal).sub(pos).normalize();
     dir.lerp(want, Math.min(1, dt * (yaw || pitch ? 0.35 : turn))).normalize();
     if (yaw) dir.applyAxisAngle(UP, yaw * 1.3 * dt);
@@ -250,7 +250,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
     } else if (phase === 'climb') {
       speed = Math.min(95, speed + 22 * dt);
       pos.y += speed * dt;
-      pos.x += ((input.right ? -1 : 0) + (input.left ? 1 : 0)) * 14 * dt;
+      pos.x += (input.turn || 0) * 14 * dt;
       point(UP);
       eye.copy(camera.position).sub(pos).setY(0).setLength(56).add(pos);
       eye.y = Math.max(34, pos.y - 18);
@@ -306,7 +306,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
       }
     } else if (phase === 'dive') {
       // Aim can be nudged left and right, but home is always home.
-      target.x += ((input.left ? 1 : 0) - (input.right ? 1 : 0)) * 26 * dt;
+      target.x += (input.turn || 0) * 26 * dt;
       dir.copy(target).sub(pos);
       const left = dir.length();
       dir.normalize();

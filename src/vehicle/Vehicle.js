@@ -167,7 +167,7 @@ export function createVehicle(scene, type = 'red') {
     state.padTimer = Math.max(0, state.padTimer - dt);
     if (state.padTimer && !input.back) state.speed = Math.max(state.speed, state.padSpeed);
 
-    const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
+    const turn = input.turn || 0;
     state.heading += turn * (input.steer || 1) * TURN_RATE * (state.speed / MAX_SPEED) * dt;  // negative speed reverses steering
 
     // Loop entry: driving in at speed from the left, at ground level, heading along +x.

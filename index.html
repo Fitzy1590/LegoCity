@@ -72,8 +72,7 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
-    #tilt.off { opacity: 0.55; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
     #settings { z-index: 19; }
     /* Sliders sit low (or to the side) over the paused game, so each change shows. */
     #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
@@ -180,8 +179,8 @@
     #garage .parts[hidden], #garage .cars[hidden] { display: none; }
       /* Phone held sideways: buttons sit beside the view and never over each other. */
     @media (orientation: landscape) and (max-height: 520px) {
-      #side { grid-template-columns: repeat(6, 88px); gap: 10px; }
-      #side button { width: 88px; height: 84px; }
+      #side { grid-template-columns: repeat(7, 80px); gap: 8px; }
+      #side button { width: 80px; height: 84px; }
       #settings { gap: 10px; padding: 10px; }
       #tuning { align-items: flex-end; justify-content: center; }
       .tuning-panel { width: 340px; }
@@ -212,6 +211,7 @@
       #side button { width: 140px; height: 132px; font-size: 56px; }
       #side button::after { font-size: 18px; }
     }
+    @media (min-width: 1000px) and (min-height: 600px) { #side { grid-template-columns: repeat(6, 140px); } }
   </style>
 </head>
 <body>
@@ -238,11 +238,16 @@
       <button class="btn small" id="foes" aria-label="Enemies on or off" title="Enemies"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#8a3fc0" d="M4 14 16 5l12 9v10l-4 4H8l-4-4z"/><g fill="#f2cd37"><circle cx="11" cy="18" r="3.5"/><circle cx="21" cy="18" r="3.5"/></g></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
-      <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
+      <button class="btn small" id="steering-open" aria-label="Choose how to steer"></button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
       <button class="btn small" id="to-friend" aria-label="Play with a friend"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
     </div>
+    <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="steering" class="sheet" hidden>
+    <h2>How do you want to steer?</h2>
+    <div></div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="heroes" class="sheet" hidden>
@@ -517,6 +522,7 @@
     <div class="pad steer">
       <button class="btn arrow" data-action="left" aria-label="Left">&#9664;</button>
       <button class="btn arrow" data-action="right" aria-label="Right">&#9654;</button>
+      <div id="steer" role="img"></div>
     </div>
     <div class="pad drivepad">
       <button class="btn action trick" data-action="action" aria-label="Vehicle action">NITRO</button>
