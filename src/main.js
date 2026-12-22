@@ -34,6 +34,8 @@ import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
+import { createToys } from './world/Toys.js';
+import { createPals } from './fx/Pals.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -192,6 +194,8 @@ world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(
 const extras = createExtras(canvas);
 const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 const targets = createTargets(scene, world, burst);
+const toys = createToys(scene, world, burst);
+const pals = createPals(scene, world, burst);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -254,6 +258,8 @@ function loop(now) {
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
   targets.update(dt, s);
+  toys.update(dt, s);
+  pals.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
