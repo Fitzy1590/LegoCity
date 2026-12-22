@@ -15,7 +15,7 @@ export function createDiag(renderer, target, adaptive) {
   document.body.append(box);
 
   const report = () => [
-    'LEGO City speed report', new Date().toISOString(), navigator.userAgent, `GPU: ${gpu}`,
+    'LEGO City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu}`,
     `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x`, '', ...log, '', ...errors,
   ].join('\n');
   box.addEventListener('click', async () => {

@@ -8,9 +8,10 @@ import { RAIL } from './Train.js';
 // detailed chunks are not. Three draw calls, however far it reaches. Heights and colours use the same
 // rules as City.js, so a building keeps its shape as the car gets near.
 const CHUNK = 120;
-export const REACH = 1320;   // three times the distance the detailed city is built to
+export const REACH = 1100;   // two and a half times the distance the detailed city is built to
 const HEAVY = 20000;         // triangles; set models this big are not drawn beyond NEAR
-const NEAR = 600;
+const NEAR = 320;
+const STUDS = 200;           // studs further than this are about a pixel: their bricks stay, they go
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
@@ -99,11 +100,16 @@ export function createFarCity(scene, built, grounds, road) {
     [boxes, cones, floors].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; });
   }
 
-  // The big set models in the start area are left out once far behind. Layers, not `visible`,
+  // Studs, and the big set models in the start area, are left out once far behind. Layers, not `visible`,
   // so a smashed model stays smashed.
   function trim(x, z) {
     for (const o of scene.children) {
       const far = Math.hypot(o.position.x - x, o.position.z - z) > NEAR;
+      if (o.isInstancedMesh && o.geometry.parameters?.radiusTop === 0.62) {
+        const s = o.boundingSphere;
+        if (s) o.layers.set(Math.hypot(s.center.x - x, s.center.z - z) - s.radius > STUDS ? 1 : 0);
+        continue;
+      }
       o.traverse((c) => {
         if (c.isMesh && !c.isInstancedMesh && c.geometry.attributes.position.count > HEAVY * 3) c.layers.set(far ? 1 : 0);
       });
