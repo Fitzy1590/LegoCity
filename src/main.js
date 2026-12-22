@@ -49,6 +49,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { createPad } from './controls/Gamepad.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
@@ -532,7 +533,8 @@ function aim(s, raw) {
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back on the flight trip, and for big aircraft.
     const out = Math.max(flight.on ? 1.6 : 1, Math.min(2.6, (car.state.size || 1) ** 1.1));
-    const [back, up] = rig(62 * out, 34 * out);
+    const tall = flight.on && camera.aspect < 1 ? 1.4 : 1;   // upright screens: fit the wings in
+    const [back, up] = rig(62 * out * tall, 34 * out * tall);
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
@@ -794,6 +796,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
+createPad();
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
