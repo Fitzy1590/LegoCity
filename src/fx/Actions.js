@@ -29,6 +29,8 @@ export const ACTIONS = {
   snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
 };
 ACTIONS.purple = ACTIONS.red;
+// Pull up, kneel to the kerb, open the doors and let brick people hop on and off.
+ACTIONS.bus = ACTIONS.bendybus = { label: 'DOORS', sound: 'ding', time: 5, kneel: 0.07 };
 // Squash down on the springs, then fly right over the rooftops.
 ACTIONS.bouncy = { label: 'BOING', sound: 'boing', time: 1, launch: 142, spray: { from: [0, 0.1, 0], v: [0, 4, 0], wide: 26, colors: [0xf2cd37, 0x9bbf2a, 0xf4f4f4], shape: 'ball', rate: 30, size: 1.4 } };
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
@@ -188,6 +190,10 @@ export function createActions(scene, traffic) {
           Object.assign(s, { squash: 0, airborne: true, vy: def.launch, airtime: 0, y: s.y + 0.5, bounces: [46, 26] });
         }
       }
+      if (def.kneel) {
+        if (run.t < 0.5) s.speed *= Math.max(0, 1 - dt * 8);
+        else if (Math.abs(s.speed) > 6 && run.t < def.time - 0.4) run.t = def.time - 0.4;   // driving off: doors shut
+      }
       if (run.rig) {
         // Unfold, work, fold away. The tow hook stays down while something is on it.
         const hold = !!towed;
@@ -209,6 +215,7 @@ export function createActions(scene, traffic) {
         car.group.rotation.order = 'YXZ';
         if (def.tilt) car.group.rotation.x = def.tilt * ease * (def.sound === 'gravel' && def.tilt > 0 ? Math.sin(run.t * 9) : 1);
         if (def.roll) car.group.rotation.z = (s.bank || 0) + (s.airborne ? Math.PI * 2 * Math.min(1, run.t / def.time) : 0);
+        if (def.kneel) car.group.rotation.z = -def.kneel * ease;
         if (def.shake) car.group.rotation.z = Math.sin(run.t * 32) * def.shake * ease;
       }
       if (def.lights) {
