@@ -1,22 +1,20 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSkyTexture } from './Textures.js';
 import { createBrickMaterial } from './LegoMaterials.js';
+import { createAdaptive } from './Adaptive.js';
+import { createDiag } from './Diag.js';
 
-// Tilt-shift: blur grows with distance from a horizontal focus band, so the middle reads sharp
-// and the top and bottom read as a miniature. One pass, 9 taps per axis.
-const TiltShift = {
+// The one full-screen pass: draws the 3D picture up to the screen's own resolution. It sharpens
+// while upscaling, blurs top and bottom for the miniature look, grades and tone maps.
+const Final = {
   uniforms: {
     tDiffuse: { value: null },
-    focusY: { value: 0.5 },     // focus band centre, 0..1 of screen height
-    band: { value: 0.22 },      // half-height of the sharp band
-    blur: { value: 5.0 },       // max blur radius in pixels
-    resolution: { value: new THREE.Vector2(1, 1) },
+    texel: { value: new THREE.Vector2() },   // one source pixel in uv
+    blur: { value: 0 },                      // max tilt-shift radius in uv
+    sharpen: { value: 0.15 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -26,43 +24,49 @@ const TiltShift = {
     }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
-    uniform float focusY;
-    uniform float band;
+    uniform vec2 texel;
     uniform float blur;
-    uniform vec2 resolution;
+    uniform float sharpen;
     varying vec2 vUv;
     void main() {
-      float d = max(0.0, abs(vUv.y - focusY) - band);
-      float amount = clamp(d * 3.0, 0.0, 1.0) * blur;
-      vec4 sum = vec4(0.0);
-      float total = 0.0;
-      for (int i = -4; i <= 4; i++) {
-        float t = float(i) / 4.0;
-        float w = 1.0 - abs(t) * 0.5;
-        vec2 off = vec2(0.0, t * amount / resolution.y);
-        sum += texture2D(tDiffuse, vUv + off) * w;
-        total += w;
+      // Sharp band half-height 0.22 around the middle of the screen.
+      float amount = clamp((abs(vUv.y - 0.5) - 0.22) * 3.0, 0.0, 1.0);
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      if (amount > 0.01) {
+        float total = 1.0;
+        for (int i = 1; i <= 3; i++) {
+          float t = float(i) / 3.0, w = 1.0 - t * 0.5;
+          vec2 off = vec2(0.0, t * amount * blur);
+          c += (texture2D(tDiffuse, vUv + off).rgb + texture2D(tDiffuse, vUv - off).rgb) * w;
+          total += 2.0 * w;
+        }
+        c /= total;
+      } else {
+        vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb;
+        vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb;
+        vec3 e = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb;
+        vec3 w = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb;
+        // Limited to the neighbours' range, so edges get crisper without halos.
+        vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+        c = clamp(c + (4.0 * c - n - s - e - w) * sharpen, lo, hi);
       }
-      vec4 blurred = sum / total;
-      vec4 sharp = texture2D(tDiffuse, vUv);
-      vec4 c = mix(sharp, blurred, clamp(amount, 0.0, 1.0));
       // Warm, punchy grade to match the mock screenshots.
-      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
-      c.rgb = max(mix(vec3(lum), c.rgb, 1.22), 0.0) * vec3(1.02, 1.0, 0.98);
-      gl_FragColor = c;
+      float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = max(mix(vec3(lum), c, 1.22), 0.0) * vec3(1.02, 1.0, 0.98);
+      gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }`,
 };
 
 // Creates the renderer, scene, tilt-shift camera and light rig.
 // Returns { renderer, scene, camera, update(dt), resize() }.
 export function createScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  // Phones have far more pixels than they can fill at speed, so start modest and adapt.
-  const MAX_RATIO = Math.min(window.devicePixelRatio, 1.5), MIN_RATIO = 0.85;
-  let ratio = MAX_RATIO;
-  renderer.setPixelRatio(ratio);
+  // The 3D picture is drawn off screen, so the canvas itself needs no antialiasing.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;   // redrawn every few frames, see update()
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
@@ -93,8 +97,7 @@ export function createScene(canvas) {
   const sun = new THREE.Vector3(-45, 70, 25);
   key.position.copy(sun);
   key.castShadow = true;
-  const shadowSize = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
-  key.shadow.mapSize.set(shadowSize, shadowSize);
+  key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = -80;
   key.shadow.camera.right = 80;
   key.shadow.camera.top = 80;
@@ -111,28 +114,40 @@ export function createScene(canvas) {
     key.position.copy(p).add(sun);
   }
 
-  const composer = new EffectComposer(renderer);
-  // The canvas's antialias does not reach the post-processing buffers, so they need their own.
-  composer.renderTarget1.samples = composer.renderTarget2.samples = 2;
-  const view = new RenderPass(scene, camera);
-  composer.addPass(view);
-  const tilt = new ShaderPass(TiltShift);
-  composer.addPass(tilt);
+  // The picture is rendered at a size that follows the frame rate, then scaled up to the screen.
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+  const final = new THREE.ShaderMaterial(Final);
+  const quad = new FullScreenQuad(final);
+  final.uniforms.tDiffuse.value = target.texture;
   // Night only: lamps, windows and neon glow.
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.85);
   bloom.enabled = false;
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());  // applies sRGB output after the linear pass chain
+  const adaptive = createAdaptive(window.devicePixelRatio || 1, applySize);
+  let width = 1, height = 1;
+
+  // Only the off-screen picture changes size while driving, so nothing on screen flickers.
+  function applySize() {
+    const { scale, output } = adaptive;
+    if (renderer.getPixelRatio() !== output) {
+      renderer.setPixelRatio(output);
+      renderer.setSize(width, height, false);
+    }
+    const w = Math.round(width * scale), h = Math.round(height * scale);
+    target.setSize(w, h);
+    bloom.setSize(w, h);
+    final.uniforms.texel.value.set(1 / w, 1 / h);
+    final.uniforms.sharpen.value = 0.12 + 0.2 * Math.min(1, Math.max(0, output / scale - 1));
+  }
 
   function resize() {
-    const w = canvas.clientWidth || window.innerWidth;
-    const h = canvas.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false);
-    composer.setPixelRatio(renderer.getPixelRatio());
-    composer.setSize(w, h);
-    tilt.uniforms.resolution.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
-    camera.aspect = w / h;
-    camera.fov = w < h ? 52 : 36;   // a tall phone screen needs a wider lens to see the street
+    width = canvas.clientWidth || window.innerWidth;
+    height = canvas.clientHeight || window.innerHeight;
+    renderer.setPixelRatio(adaptive.output);
+    renderer.setSize(width, height, false);
+    applySize();
+    final.uniforms.blur.value = 3.3 / height;
+    camera.aspect = width / height;
+    camera.fov = width < height ? 52 : 36;   // a tall phone screen needs a wider lens to see the street
     camera.updateProjectionMatrix();
   }
 
@@ -140,13 +155,15 @@ export function createScene(canvas) {
   const daySky = scene.background;
   const nightSky = createSkyTexture('#05081c', '#2a2f66');
   let night = false;
+  // A black environment rather than none: removing it would rebuild every shader and freeze.
+  const darkEnv = new THREE.PMREMGenerator(renderer).fromScene(new THREE.Scene()).texture;
   function toggleNight() {
     night = !night;
     scene.background = night ? nightSky : daySky;
     bloom.enabled = night;
     scene.userData.night = night;
     scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
-    scene.environment = night ? null : env;
+    scene.environment = night ? darkEnv : env;
     hemi.intensity = night ? 0.8 : 1.0;
     hemi.color.set(night ? 0xc3ccf0 : 0xdcebff);
     hemi.groundColor.set(night ? 0x5c4f66 : 0x8a7a68);
@@ -157,33 +174,35 @@ export function createScene(canvas) {
     lamp.emissiveIntensity = night ? 0.9 : 1;
   }
 
-  // A weaker phone trades sharpness for speed: step the resolution down while frames are slow,
-  // and back up once there is plenty of headroom.
-  let frames = 0, since = performance.now();
-  function adapt() {
-    if (++frames < 45) return;
-    const fps = (frames * 1000) / (performance.now() - since);
-    frames = 0;
-    since = performance.now();
-    const next = fps < 45 ? Math.max(MIN_RATIO, ratio - 0.2) : fps > 57 ? Math.min(MAX_RATIO, ratio + 0.1) : ratio;
-    if (next !== ratio) {
-      ratio = next;
-      renderer.setPixelRatio(ratio);
-      resize();
-    }
-  }
-
   // Swap what is drawn: the city or the garage. Bloom stays a city-only effect.
+  let shown = scene, eye = camera;
   function showScene(s, c) {
-    view.scene = s;
-    view.camera = c;
+    shown = s;
+    eye = c;
     bloom.enabled = night && s === scene;
+    renderer.shadowMap.needsUpdate = true;
   }
 
+  const diag = createDiag(renderer, target, adaptive);
+  let frame = 0;
   function update() {
-    adapt();
-    composer.render();
+    adaptive.frame(performance.now());
+    if (frame++ % adaptive.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+    renderer.setRenderTarget(target);
+    renderer.render(shown, eye);
+    if (bloom.enabled) bloom.render(renderer, null, target);
+    renderer.setRenderTarget(null);
+    quad.render(renderer);
+    diag?.frame();
   }
+
+  // Build the shaders before they are needed, so the first crash or nightfall does not freeze.
+  setTimeout(() => {
+    renderer.setRenderTarget(target);
+    renderer.compile(scene, camera);
+    bloom.render(renderer, null, target);
+    renderer.setRenderTarget(null);
+  }, 1500);
 
   window.addEventListener('resize', resize);
   resize();
