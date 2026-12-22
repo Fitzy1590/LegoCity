@@ -9,6 +9,8 @@ import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
 import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
+import { createActions, ACTIONS } from './fx/Actions.js';
+import { horn } from './fx/Sound.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -36,23 +38,13 @@ let camHeading = 0;
 let lastX = 0;
 camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 
-// Horn: a short two-tone square-wave beep via Web Audio, created on first press.
-let audioCtx = null;
-function beep() {
-  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-  [440, 554].forEach((f, i) => {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = 'square';
-    osc.frequency.value = f;
-    gain.gain.value = 0.08;
-    osc.connect(gain).connect(audioCtx.destination);
-    const t = audioCtx.currentTime + i * 0.15;
-    osc.start(t);
-    osc.stop(t + 0.14);
-  });
-}
+// Horn and ACTION: each vehicle has its own.
+const actions = createActions(scene);
+const actionButton = document.querySelector('[data-action="action"]');
+function beep() { horn(car.state.type); }
+function label() { actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label; }
 input.on('horn', (down) => { if (down) beep(); });
+input.on('action', (down) => { if (down) actions.trigger(car); });
 
 // Bullet time: 0.2x for 2.5 s after a crash or a mega jump.
 const BULLET_SCALE = 0.2;
@@ -74,6 +66,7 @@ function choose() {
   garage.show(picked, paint[picked]);
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
+  label();
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint }));
 }
 function setGarage(open) {
@@ -83,12 +76,14 @@ function setGarage(open) {
   if (open) choose();
 }
 if (saved.car) car.setType(picked, paint[picked]);
+label();
 document.getElementById('menu').addEventListener('click', () => setGarage(garageUI.hidden));
 garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
   if (swatch) paint[picked] = swatch.dataset.paint;
   if (pick || swatch) choose();
+  if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) setGarage(false);
@@ -118,6 +113,7 @@ function loop(now) {
   }
   const s = car.update(dt, input.state, world);
   effects.drive(s, input.state.go && input.state.boost, dt);
+  actions.update(dt, car);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
 

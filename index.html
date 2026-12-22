@@ -30,6 +30,7 @@
     button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: 16px; color: #1B1D22; }
     [data-action="horn"] { background: #F2CD37; }
     [data-action="boost"] { background: #F59E0B; }
+    #controls button.trick { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 14px; background: #00B8C4; }
     button.pedal { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; }
     [data-action="go"] { background: #287F46; }
     [data-action="back"] { background: #4A4F57; }
@@ -104,6 +105,8 @@
       <button class="btn arrow" data-action="right" aria-label="Right">&#9654;</button>
     </div>
     <div class="pad drivepad">
+      <button class="btn action trick" data-action="action" aria-label="Vehicle action">NITRO</button>
+      <span></span>
       <button class="btn action" data-action="horn" aria-label="Horn">HORN</button>
       <button class="btn pedal" data-action="go" aria-label="Go forward">&#9650;</button>
       <button class="btn action" data-action="boost" aria-label="Boost">BOOST</button>
