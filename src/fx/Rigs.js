@@ -56,7 +56,38 @@ function doors(root, { L }) {
   };
 }
 
+// Presents float down on parachutes, one after another.
+function gifts(root) {
+  const colors = [RED, BLUE, GREEN, PINK, ORANGE, YELLOW, RED, BLUE];
+  const drops = colors.map((c, i) => {
+    const g = pivot(root, 0, 0, 0);
+    box(g, c, [3, 3, 3], [0, 0, 0]);
+    box(g, WHITE, [3.2, 0.6, 3.2], [0, 0, 0]);
+    part(g, coneGeometry, colors[(i + 3) % 8], [6.5, 2.6, 6.5], [0, 5.4, 0]);
+    [-1.6, 1.6].forEach((x) => box(g, GREY, [0.15, 3.6, 0.15], [x, 2.9, 0]));
+    return g;
+  });
+  return (t) => drops.forEach((g, i) => {
+    const u = t - i * 0.45;
+    g.visible = u > 0;
+    g.position.set((i % 2 ? 1 : -1) * (3 + (i % 3) * 2) + Math.sin(u * 3 + i) * 1.5, -2 - u * 7, -8 - u * 12);
+  });
+}
+// A big searchlight sweeping the ground below.
+function search(root) {
+  const lamp = pivot(root, 0, 3, 6);
+  const beam = part(lamp, coneGeometry, YELLOW, [22, 46, 22], [0, -23, 0]);
+  beam.material = new THREE.MeshBasicMaterial({ color: 0xfff3a0, transparent: true, opacity: 0.35, depthWrite: false });
+  ball(lamp, WHITE, 3, [0, 0, 0]);
+  return (t, k) => {
+    lamp.scale.setScalar(k);
+    lamp.rotation.set(Math.sin(t * 1.7) * 0.6 - 0.3, 0, Math.sin(t * 2.6) * 0.7);
+  };
+}
+
 export const RIGS = {
+  b737: gifts,
+  orion: search,
   bus: doors,
   bendybus: doors,
   // Crane boom over the back with a swinging hook.

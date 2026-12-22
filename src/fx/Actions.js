@@ -44,6 +44,11 @@ ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0
 ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
 ['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
+const JET_COLOURS = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
+ACTIONS.b737 = { label: 'GIFTS', sound: 'jingle', time: 5 };
+ACTIONS.b747 = { label: 'RAINBOW', sound: 'nitro', time: 4, spray: { from: [0, 0.3, -0.8], v: [16, 0, -34], wide: 3, both: true, colors: JET_COLOURS, shape: 'ball', rate: 60, size: 2.6, gravity: 0 } };
+ACTIONS.a380 = { label: 'PARTY', sound: 'jingle', time: 3.5, spray: { from: [0, 0.7, 0], v: [34, 14, 0], wide: 30, both: true, colors: JET_COLOURS, shape: 'cube', rate: 55, size: 2, gravity: 14 } };
+ACTIONS.orion = { label: 'SEARCH', sound: 'beeper', time: 5 };
 ACTIONS.motorbike = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.5 };
 
 // The monster truck series: each one does its own party trick.
