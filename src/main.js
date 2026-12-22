@@ -31,6 +31,8 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createEnemies } from './world/Enemies.js';
+import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
@@ -118,7 +120,9 @@ input.on('action', (down) => {
   else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
+let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
+  baddies: () => enemies,
   world, effects, traffic,
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
 });
@@ -357,6 +361,17 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
+enemies = createEnemies(scene, { burst, effects, onShot: () => FX.gravel(0.2), onBeaten: () => { pickups.addGold(5); pop(); } });
+const seaLife = createSeaLife(scene);
+// The menu switch for random enemies, remembered on the device. On unless turned off.
+const foeButton = document.getElementById('foes');
+let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
+foeButton.classList.toggle('off', !foesOn);
+foeButton.addEventListener('click', () => {
+  foesOn = !foesOn;
+  foeButton.classList.toggle('off', !foesOn);
+  localStorage.setItem('legocity.enemies', foesOn ? 'on' : 'off');
+});
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
@@ -507,9 +522,9 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 150) {
-      ocean.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm();
-      ocean.group.visible = kart.group.visible = false;
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
@@ -536,6 +551,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  if (walking || dogfight.on || kart.active) enemies.clear();
   if (kart.active) {
     kart.update(raw);
     update();
@@ -582,6 +598,14 @@ function loop(now) {
   boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
+  for (const c of seaLife.update(dt, s)) {
+    burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
+    pickups.addGold(3);
+    pop();
+  }
+  // Baddies only in free roam: never in a mode or a mission.
+  const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
+  enemies.update(dt, s, foesOn && roaming, s.type === 'pirate' && !!shot);
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : [])] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
@@ -697,7 +721,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.35), s.z - fz * CHASE_BACK * view);
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.55), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {

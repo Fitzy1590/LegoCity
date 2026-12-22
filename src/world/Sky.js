@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { note } from '../fx/Sound.js';
 import { FLIERS } from '../vehicle/Plane.js';
 import { hash } from './Layout.js';
+import { inOcean } from './Ocean.js';
 
 // Things to do in the air: gold trails, ring runs, balloons to pop, clouds to puff through, floating
 // islands and star power-ups. They fill the squares round the player. Most sit at the height aircraft
@@ -42,6 +43,7 @@ export function createSky(scene, burst, addGold, tallest = 105) {
   function fill(i, j) {
     const r = (n) => hash(i * 13.7 + n, j * 7.3 - n);
     const x = (i + 0.35 + r(1) * 0.3) * CELL, z = (j + 0.35 + r(2) * 0.3) * CELL;
+    if (inOcean(x, z)) return;   // ships' masts and the camera have the sea's sky to themselves
     const y = r(3) < 0.65 ? cruise : LOW + r(5) * (tallest - LOW), heading = Math.floor(r(4) * 4) * (Math.PI / 2);
     const fx = Math.sin(heading), fz = Math.cos(heading);
     const add = (kind, k, dx, dy, dz, more) => items.push({ kind, key: `${i},${j},${kind}${k}`, x: x + dx, y: y + dy, z: z + dz, ...more });
