@@ -36,6 +36,8 @@ export function createVehicle(scene, type = 'red') {
     loop: null,           // { phi } while on the loop, else null
     loopEntered: false,
     sprung: -1,           // index of the spring pad that fired this frame
+    jump: null,           // the big ramp being flown from, else null
+    fired: new Set(),     // blasts already set off on this flight
     ringTimer: 0,
     prevX: 0,
   };
@@ -136,11 +138,15 @@ export function createVehicle(scene, type = 'red') {
     }
 
     // BOOST: hold with GO for double acceleration and a higher top speed.
+    // In big-ramp flight the car keeps its line and speed, so it always makes the hoop.
+    const flying = state.jump && state.airborne;
+    if (flying) input = {};
     const boosting = input.go && input.boost;
     const ringBoost = state.ringTimer > 0;
     const cap = boosting || ringBoost ? BOOST_SPEED : MAX_SPEED;
     if (input.go) state.speed = Math.min(cap, state.speed + (boosting ? 2 : 1) * ACCEL * dt);
     else if (input.back) state.speed = Math.max(-MAX_REVERSE, state.speed - ACCEL * dt);
+    else if (flying) state.speed = state.jump.speed;
     else if (state.speed > 0) state.speed = Math.max(0, state.speed - FRICTION * dt);
     else state.speed = Math.min(0, state.speed + FRICTION * dt);
     state.ringTimer = Math.max(0, state.ringTimer - dt);
@@ -159,6 +165,17 @@ export function createVehicle(scene, type = 'red') {
       return state;
     }
 
+    // On a big ramp heading up it: line up and boost, so a slow or crooked run still flies.
+    const ramp = !state.airborne && w.rampAt?.(state.x, state.z);
+    const climbing = ramp && state.speed > 4 && Math.cos(state.heading - ramp.jump.heading) > 0.6;
+    if (climbing) {
+      const j = ramp.jump;
+      state.heading = j.heading;
+      state.speed = j.speed;
+      state.x -= j.dir[1] * ramp.v * Math.min(1, dt * 6);
+      state.z += j.dir[0] * ramp.v * Math.min(1, dt * 6);
+    }
+
     state.prevX = state.x;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
@@ -174,9 +191,18 @@ export function createVehicle(scene, type = 'red') {
     // Vertical: ride the ramp surface, launch when the ground drops away, fall with gravity.
     state.landedAir = 0;
     const g = w.groundAt(state.x, state.z);
-    if (state.airborne) {
+    const lip = climbing && !w.rampAt(state.x, state.z);
+    if (lip) {
+      const j = ramp.jump;
+      state.jump = j;
+      state.fired.clear();
+      state.airborne = true;
+      state.y = j.height;
+      state.vy = j.vy;
+      state.airtime = 0;
+    } else if (state.airborne) {
       state.airtime += dt;
-      state.vy -= GRAVITY * dt;
+      state.vy -= (state.jump ? state.jump.gravity : GRAVITY) * dt;
       state.y += state.vy * dt;
       if (state.y <= g && state.vy <= 0) {
         state.y = g;
@@ -184,6 +210,8 @@ export function createVehicle(scene, type = 'red') {
         state.vy = 0;
         state.landedAir = state.airtime;
         state.airtime = 0;
+        if (state.jump) state.speed = MAX_SPEED;
+        state.jump = null;
       }
     } else if (g < state.y - 0.01) {
       state.airborne = true;
@@ -211,5 +239,13 @@ export function createVehicle(scene, type = 'red') {
     return state;
   }
 
-  return { group, state, update, setType };
+  // Put the car somewhere else, stopped.
+  function place(x, z, heading) {
+    Object.assign(state, { x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
+    group.position.set(x, 0, z);
+    group.quaternion.identity();
+    group.rotation.y = heading;
+  }
+
+  return { group, state, update, setType, place };
 }

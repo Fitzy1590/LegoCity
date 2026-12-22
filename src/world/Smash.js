@@ -13,26 +13,27 @@ export function createSmash(scene, burst) {
   // Every standing brick filed by ground square, so a hit only looks at its neighbours instead
   // of every brick in the city. Built once, shortly after the world has been made.
   let grid = null;
+  function file(o) {
+    // Only scene-level kits hold world positions; vehicle kits are local to their group.
+    if (!o.isInstancedMesh || o.userData.debris) return;
+    const a = o.instanceMatrix.array;
+    for (let i = 0; i < o.count; i++) {
+      const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14];
+      if (y < FLOOR) continue;
+      const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+      if (!grid.has(key)) grid.set(key, []);
+      grid.get(key).push({ o, i, x, y, z });
+    }
+  }
   function index() {
     if (grid) return grid;
     grid = new Map();
-    // Only scene-level kits hold world positions; vehicle kits are local to their group.
-    for (const o of scene.children) {
-      if (!o.isInstancedMesh || o.userData.debris) continue;
-      const a = o.instanceMatrix.array;
-      for (let i = 0; i < o.count; i++) {
-        const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14];
-        if (y < FLOOR) continue;
-        const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-        if (!grid.has(key)) grid.set(key, []);
-        grid.get(key).push({ o, i, x, y, z });
-      }
-    }
+    scene.children.forEach(file);
     return grid;
   }
   setTimeout(index, 500);
 
-  return function smash(c, car) {
+  function smash(c, car) {
     const found = [];
     const cells = index();
     const spans = new Map();   // mesh -> [first, last] instance changed, to upload only that
@@ -83,5 +84,8 @@ export function createSmash(scene, burst) {
     const pieces = [];
     for (let i = 0; i < found.length; i += step) pieces.push(found[Math.floor(i)]);
     burst.shatter(pieces, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
-  };
+  }
+  // Parts of the city built later (far districts) are filed as they appear.
+  smash.add = (meshes) => { if (grid) meshes.forEach(file); };
+  return smash;
 }

@@ -12,6 +12,7 @@ import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
+import { JUMPS } from './world/Jumps.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -26,6 +27,7 @@ const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
+world.city.onBuild = world.smash.add;
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
 // Road loops for traffic come from the world; these squares cover the current street grid.
@@ -102,6 +104,23 @@ window.addEventListener('pointermove', (e) => {
   dragX = e.clientX;
 });
 
+// STUNT button: hop to the run-up of the next big jump.
+let nextJump = 0;
+const stuntName = document.getElementById('stunt-name');
+document.getElementById('stunt').addEventListener('click', () => {
+  const j = JUMPS[nextJump];
+  nextJump = (nextJump + 1) % JUMPS.length;
+  const at = world.jumps.startOf(j);
+  car.place(at.x, at.z, at.heading);
+  camHeading = at.heading;
+  world.city.warp(at.x, at.z);
+  camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
+  stuntName.textContent = j.name;
+  stuntName.hidden = false;
+  clearTimeout(stuntName.timer);
+  stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
+});
+
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -120,6 +139,8 @@ function loop(now) {
   actions.update(dt, car);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
+  world.city.update(s.x, s.z);
+  world.jumps.update(now / 1000, s, effects, party);
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
@@ -151,7 +172,8 @@ function loop(now) {
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
   lastX = s.x;
-  if (s.landedAir > MEGA_AIR) bulletUntil = now + BULLET_MS;
+  if (s.jump) bulletUntil = 0;   // big flights are already floaty
+  else if (s.landedAir > MEGA_AIR && s.landedAir < 2) bulletUntil = now + BULLET_MS;
   if (s.loopEntered) bulletUntil = now + BULLET_MS;
 
   target.set(s.x, s.y, s.z);
@@ -159,6 +181,12 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
+  } else if (s.jump && s.airborne) {
+    // Big air: a low side view, so the height, the hoop and what is underneath all show.
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    camHeading = s.heading;
+    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
+    lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
   } else {
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
