@@ -43,6 +43,7 @@ const SHELL = [
   './src/gfx/LegoMaterials.js',
   './src/controls/InputHandler.js',
   './src/controls/Tilt.js',
+  './src/vehicle/Bouncy.js',
   './src/fx/Rigs.js',
   './src/world/Hitch.js',
   './src/world/World.js',
