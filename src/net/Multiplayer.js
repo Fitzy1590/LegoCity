@@ -1,0 +1,305 @@
+// Two devices in one city. A direct WebRTC link carries each player's vehicle or walker, actions,
+// smashed things, weather and day or night. The free PeerJS server only introduces the two devices.
+// No names, no chat, no lobby: joining takes the five-picture code (or the QR code holding it).
+// Nothing is loaded and nothing runs until a player opens the FRIEND sheet.
+import * as THREE from 'three';
+import { SEED } from '../world/Layout.js';
+import { createVehicle } from '../vehicle/Vehicle.js';
+import { createWalker } from '../vehicle/Walker.js';
+import { createAccessories } from '../vehicle/Accessories.js';
+import { HEROES } from '../vehicle/Heroes.js';
+import { build } from '../vehicle/Custom.js';
+import { createActions } from '../fx/Actions.js';
+import { horn } from '../fx/Sound.js';
+
+const PREFIX = 'legocity-v1-';   // keeps our ids apart from other users of the shared server
+const LENGTH = 5;
+const PICTURES = [
+  ['star', '#ef4444', '<path d="M24 3l6 14h15L33 27l5 16-14-10-14 10 5-16L3 17h15z"/>'],
+  ['circle', '#3b82f6', '<circle cx="24" cy="24" r="20"/>'],
+  ['square', '#10b981', '<rect x="6" y="6" width="36" height="36" rx="3"/>'],
+  ['triangle', '#f2cd37', '<path d="M24 4l21 39H3z"/>'],
+  ['heart', '#ec4899', '<path d="M24 43C8 31 3 24 3 16a11 11 0 0 1 21-5 11 11 0 0 1 21 5c0 8-5 15-21 27z"/>'],
+  ['moon', '#a855f7', '<path d="M30 4a21 21 0 1 0 14 33A18 18 0 0 1 30 4z"/>'],
+  ['diamond', '#00f2fe', '<path d="M24 2l18 22-18 22L6 24z"/>'],
+  ['cross', '#f97316', '<path d="M17 4h14v13h13v14H31v13H17V31H4V17h13z"/>'],
+];
+const picture = (i) => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="${PICTURES[i][1]}">${PICTURES[i][2]}</svg>`;
+const turned = new THREE.Quaternion();
+const valid = (code) => new RegExp(`^[0-${PICTURES.length - 1}]{${LENGTH}}$`).test(code || '');
+
+// `local()` describes this player now; `goTo(at)` puts this player beside a spot.
+export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNight }) {
+  const $ = (id) => document.getElementById(id);
+  const sheet = $('friend'), status = $('friend-status');
+  let peer = null, conn = null, code = '', hosting = false, friend = null;
+  let heard = 0, since = 0, retries = 0, timer = 0, applying = false;
+
+  const say = (text) => { status.textContent = text; };
+  const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
+    .forEach((id) => { $(id).hidden = id !== part; });
+  const send = (message) => { if (conn?.open) conn.send(message); };
+
+  function script(src) {
+    return new Promise((done, fail) => {
+      const tag = Object.assign(document.createElement('script'), { src, onload: done, onerror: fail });
+      document.head.append(tag);
+    });
+  }
+  async function open(id) {
+    if (!window.Peer) await script('src/vendor/peerjs.min.js');
+    // A local test server can stand in for the public one, on localhost only.
+    const test = location.hostname === 'localhost' && new URLSearchParams(location.search).get('broker');
+    const options = test ? { host: 'localhost', port: Number(test), path: '/', secure: false, config: { iceServers: [] } } : {};
+    const p = id ? new window.Peer(id, options) : new window.Peer(options);
+    p.on('disconnected', () => { if (!p.destroyed) setTimeout(() => { if (!p.destroyed && p.disconnected) p.reconnect(); }, 2000); });
+    return p;
+  }
+
+  function stop() {
+    clearInterval(timer);
+    drop();
+    peer?.destroy();
+    peer = conn = null;
+    code = '';
+    show('friend-choose');
+    say('');
+  }
+
+  async function host() {
+    stop();
+    hosting = true;
+    code = [...crypto.getRandomValues(new Uint8Array(LENGTH))].map((n) => n % PICTURES.length).join('');
+    say('Getting ready…');
+    try {
+      const p = (peer = await open(PREFIX + code));
+      p.on('open', async () => {
+        const { qrcode } = await import('../vendor/qrcode.mjs');
+        const qr = qrcode(0, 'M');
+        const link = new URL(location.href);
+        link.searchParams.set('seed', SEED);
+        link.searchParams.set('join', code);
+        qr.addData(link.href);
+        qr.make();
+        $('friend-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
+        $('friend-code').innerHTML = [...code].map((i) => picture(i)).join('');
+        show('friend-host');
+        say('');
+      });
+      p.on('connection', (c) => {
+        if (conn?.open) { c.on('open', () => c.close()); return; }   // two players only
+        wire(c);
+      });
+      p.on('error', (e) => { if (e.type === 'unavailable-id') host(); else say('No connection. Check the internet and try again.'); });
+    } catch { say('No connection. Check the internet and try again.'); }
+  }
+
+  async function join(wanted) {
+    stop();
+    hosting = false;
+    code = wanted;
+    retries = 0;
+    say('Joining…');
+    try {
+      const p = (peer = await open());
+      p.on('open', dial);
+      p.on('error', (e) => {
+        if (e.type === 'peer-unavailable') { show('friend-choose'); say('No game has those pictures.'); }
+        else say('No connection. Check the internet and try again.');
+      });
+    } catch { say('No connection. Check the internet and try again.'); }
+  }
+  function dial() {
+    const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+    wire(c);
+    setTimeout(() => { if (conn === c && !c.open) say('Could not connect. Try the same Wi-Fi on both.'); }, 15000);
+  }
+
+  function wire(c) {
+    conn = c;
+    c.on('open', () => {
+      heard = performance.now();
+      retries = 0;
+      clearInterval(timer);
+      timer = setInterval(() => {
+        send({ t: 'ping' });
+        if (performance.now() - heard > 20000) lost(c);
+      }, 2000);
+      if (hosting) send({ t: 'hello', seed: SEED, night: !!scene.userData.night });
+      linked();
+    });
+    c.on('data', (m) => {
+      if (conn !== c) return;
+      heard = performance.now();
+      try { receive(m); } catch (e) { console.warn('friend message', e); }
+    });
+    c.on('close', () => lost(c));
+    c.on('error', () => lost(c));
+  }
+  function linked() {
+    $('menu').classList.add('linked');
+    show('friend-linked');
+    say('');
+    sheet.hidden = true;
+  }
+  // The other player went away: carry on alone. The host keeps the code open; the guest tries again.
+  function lost(c) {
+    if (conn !== c) return;
+    conn = null;
+    c.close();
+    clearInterval(timer);
+    drop();
+    if (hosting) { show('friend-host'); return; }
+    if (++retries <= 5 && peer && !peer.destroyed) setTimeout(() => { if (!conn && peer && !peer.destroyed) dial(); }, 3000);
+    else { show('friend-choose'); say('Your friend has gone.'); }
+  }
+  function drop() {
+    $('menu').classList.remove('linked');
+    if (!friend) return;
+    friend.car.group.visible = friend.walker.group.visible = false;
+    friend.riders.set('none', 'none', 'none');
+    friend.riders.follow(friend.car.group, friend.car.state.type);
+    friend.at = null;
+  }
+
+  function theirs() {
+    if (friend) return friend;
+    friend = {
+      car: createVehicle(scene), walker: createWalker(scene), riders: createAccessories(scene),
+      actions: createActions(scene, traffic), at: null, look: '', shown: false,
+    };
+    friend.car.group.visible = false;
+    return friend;
+  }
+
+  function receive(m) {
+    if (m.t === 'hello') {
+      // Every game makes its own map, so the guest reloads into the host's.
+      if (m.seed !== SEED) {
+        const link = new URL(location.href);
+        link.searchParams.set('seed', Number(m.seed));
+        link.searchParams.set('join', code);
+        location.replace(link.href);
+        return;
+      }
+      if (!!m.night !== !!scene.userData.night) toggleNight();
+    } else if (m.t === 's') {
+      const f = theirs(), first = !f.at;
+      f.at = m;
+      if (first && !hosting) goTo(m);
+      if (!hosting && m.sky) world.setWeather?.(m.sky);
+    } else if (m.t === 'hit') {
+      const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
+      if (i < 0) return;   // that part of the city is not built here
+      applying = true;
+      world.smash(world.colliders[i], { heading: m.h, speed: m.v });
+      world.colliders.splice(i, 1);
+      applying = false;
+    } else if (m.t === 'act' && friend?.shown) friend.actions.trigger(friend.car);
+    else if (m.t === 'second' && friend?.shown) friend.actions.second(friend.car);
+    else if (m.t === 'horn' && friend?.shown) horn(friend.car.state.type);
+    else if (m.t === 'night' && !!m.on !== !!scene.userData.night) toggleNight();
+    else if (m.t === 'sky' && hosting) $('rain').click();
+  }
+
+  // Tell the other device about anything this one breaks.
+  const smash = world.smash;
+  world.smash = Object.assign((c, by) => {
+    if (!applying) send({ t: 'hit', x: c.minX, z: c.minZ, h: by.heading, v: by.speed });
+    smash(c, by);
+  }, smash);
+
+  let wait = 0;
+  function sendState() {
+    const me = local();
+    const o = me.walking ? me.walker : me.car;
+    const s = o.state, g = o.group;
+    const r = (n) => Math.round(n * 1000) / 1000;
+    send({
+      t: 's', m: me.away ? 'away' : me.walking ? 'walk' : 'car',
+      x: r(g.position.x), y: r(g.position.y), z: r(g.position.z), h: r(s.heading), v: r(s.speed),
+      q: g.quaternion.toArray().map(r), k: g.scale.toArray().map(r),
+      car: me.car.state.type, paint: me.paint, build: me.build, driver: me.driver, sticker: me.sticker, pet: me.pet,
+      wear: me.walker.wearing, sky: hosting ? me.sky : undefined,
+    });
+  }
+
+  // Ease their figure towards where they last said they were.
+  function follow(dt) {
+    const f = friend, m = f.at;
+    const walking = m.m === 'walk';
+    f.shown = m.m !== 'away';
+    const look = [m.car, m.paint, m.driver, m.sticker, m.pet, JSON.stringify(m.build)].join();
+    if (look !== f.look) {
+      f.look = look;
+      const mine = { ...build };   // BUILD MY OWN reads the shared parts list: borrow it for theirs
+      Object.assign(build, m.build);
+      f.car.setType(m.car, m.paint || undefined);
+      Object.assign(build, mine);
+      f.riders.set(m.driver, m.sticker, m.pet);
+    }
+    f.car.group.visible = f.shown;
+    f.walker.group.visible = f.shown && walking;
+    const g = walking ? f.walker.group : f.car.group;
+    const far = Math.hypot(m.x - g.position.x, m.z - g.position.z) > 30;
+    const k = far ? 1 : Math.min(1, dt * 12);
+    const s = f.car.state;
+    if (walking) {
+      if (m.wear) f.walker.dress(m.wear, HEROES[m.wear]?.draw);
+      const w = f.walker.state;
+      const turn = Math.atan2(Math.sin(m.h - w.heading), Math.cos(m.h - w.heading));
+      f.walker.pose({ x: w.x + (m.x - w.x) * k, y: w.y + (m.y - w.y) * k, z: w.z + (m.z - w.z) * k, heading: w.heading + turn * k, speed: m.v }, dt);
+      // Their vehicle stays parked where they left it.
+      f.car.group.visible = f.shown && !far;
+    } else {
+      g.position.x += (m.x - g.position.x) * k;
+      g.position.y += (m.y - g.position.y) * k;
+      g.position.z += (m.z - g.position.z) * k;
+      g.quaternion.slerp(turned.fromArray(m.q), k);
+      g.scale.fromArray(m.k);
+      Object.assign(s, { x: g.position.x, y: g.position.y, z: g.position.z, heading: m.h, speed: m.v, airborne: m.y > world.groundAt(m.x, m.z) + 0.6 });
+      g.children.forEach((c) => { if (c.userData.spin) c.rotation[c.userData.spin] += dt * 22; });
+    }
+    f.actions.update(dt, f.car);
+    f.riders.follow(f.car.group, s.type);
+  }
+
+  function update(dt) {
+    if (!conn) return;
+    wait -= dt;
+    if (wait <= 0) { wait = 1 / 15; sendState(); }
+    if (friend?.at) follow(dt);
+  }
+
+  // The sheet: start a game, or tap the five pictures shown on the other device.
+  let tapped = '';
+  const dots = () => { $('friend-typed').innerHTML = [...Array(LENGTH)].map((_, i) => `<i>${i < tapped.length ? picture(tapped[i]) : ''}</i>`).join(''); };
+  $('friend-keys').innerHTML = PICTURES.map(([name], i) => `<button class="btn" data-key="${i}" aria-label="${name}">${picture(i)}</button>`).join('');
+  sheet.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'friend-start') host();
+    else if (b.id === 'friend-enter') { tapped = ''; dots(); say(''); show('friend-join'); }
+    else if (b.dataset.key !== undefined) {
+      tapped += b.dataset.key;
+      dots();
+      if (tapped.length === LENGTH) { join(tapped); tapped = ''; }
+    } else if (b.id === 'friend-find' && friend?.at) { sheet.hidden = true; goTo(friend.at); }
+    else if (b.id === 'friend-leave') stop();
+    else if (b.hasAttribute('data-close')) sheet.hidden = true;
+  });
+  $('to-friend').addEventListener('click', () => { sheet.hidden = false; });
+  show('friend-choose');
+
+  // Arrived from the QR code, or reloaded into the host's map.
+  const asked = new URLSearchParams(location.search).get('join');
+  if (valid(asked)) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('join');   // a later reload starts alone
+    history.replaceState(null, '', clean);
+    sheet.hidden = false;
+    join(asked);
+  }
+
+  return { update, send, get linked() { return !!conn?.open; } };
+}

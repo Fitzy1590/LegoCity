@@ -54,6 +54,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
+import { createMultiplayer } from './net/Multiplayer.js';
 import './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
@@ -104,7 +105,7 @@ function bark() {
 }
 // A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
 const claimed = {};
-function beep() { horn(car.state.type); bark(); }
+function beep() { horn(car.state.type); bark(); friends?.send({ t: 'horn' }); }
 function label() {
   const mine = walking ? {} : claimed;
   const text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
@@ -130,6 +131,7 @@ input.on('action', (down) => {
   else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
+let friends = null;   // made once the world and every mode exist
 let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
   baddies: () => enemies,
@@ -572,11 +574,34 @@ function aim(s, raw) {
   }
 }
 
+// Two devices in one city (net/Multiplayer.js).
+world.setWeather = weather.set;
+for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
+  const run = actions[name];
+  actions[name] = (c) => { run(c); friends?.send({ t: type }); };
+}
+friends = createMultiplayer({
+  scene, world, traffic, toggleNight,
+  local: () => ({
+    car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
+    away: !garageUI.hidden || !!moon.phase || dogfight.on || kart.active,
+  }),
+  goTo: (at) => {
+    if (!garageUI.hidden) setGarage(false);
+    const spot = world.roadPoint(at.x + 14, at.z + 14);
+    jumpTo(BOATS[car.state.type] ? { x: at.x + 20, z: at.z, heading: at.h } : spot, '');
+  },
+});
+// Day or night and weather changes made here reach the other device.
+document.querySelector('[aria-label="Night"]').addEventListener('click', () => friends.send({ t: 'night', on: !!scene.userData.night }));
+document.getElementById('rain').addEventListener('click', () => friends.send({ t: 'sky' }));
+
 let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
+  friends.update(raw);
   // Boost ramps hang in slow motion up in the air, back to full speed before the wheels touch down.
   const c = car.state, jump = c.airborne && c.jump?.boost ? c.jump : null;
   let hang = 1;
