@@ -70,7 +70,7 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "PLAY"; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; }
     #tilt.off { opacity: 0.55; }
     #settings { z-index: 19; }
     #side #stunt { background: #F59E0B; }
@@ -150,6 +150,7 @@
       <button class="btn small" id="music" aria-label="Music">&#9835;</button>
       <button class="btn small" id="snap" aria-label="Take a photo"><svg viewBox="0 0 48 34" width="1.3em" height="0.95em" aria-hidden="true"><path fill="#2b2e33" d="M3 8h10l4-6h14l4 6h10v24H3z"/><circle cx="24" cy="19" r="9" fill="#f4f4f4"/><circle cx="24" cy="19" r="5" fill="#0055bf"/><rect x="37" y="11" width="5" height="4" fill="#f2cd37"/></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+      <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
@@ -199,6 +200,7 @@
       <button class="tab" data-tab="boat">BOATS</button>
       <button class="tab" data-tab="driver">DRIVER</button>
       <button class="tab" data-tab="sticker">STICKER</button>
+      <button class="tab" data-tab="pet">PET</button>
       <button class="tab" data-tab="map">MAP</button>
     </div>
     <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
@@ -275,6 +277,13 @@
       <button class="btn car" data-driver="firie">FIRIE</button>
       <button class="btn car" data-driver="officer">POLICE</button>
       <button class="btn car" data-driver="builder">BUILDER</button>
+    </div>
+    <div class="cars" data-list="pet" hidden>
+      <button class="btn car" data-pet="none">NONE</button>
+      <button class="btn car" data-pet="puppy">PUPPY</button>
+      <button class="btn car" data-pet="kitten">KITTEN</button>
+      <button class="btn car" data-pet="bunny">BUNNY</button>
+      <button class="btn car" data-pet="dino">DINO</button>
     </div>
     <div class="cars" data-list="sticker" hidden>
       <button class="btn car" data-sticker="none">NONE</button>
