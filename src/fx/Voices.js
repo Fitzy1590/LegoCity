@@ -76,6 +76,16 @@ export const ROCKET = {
 };
 
 export const MOMENTS = {
+  cast: sound([0, { len: 0.35, f: line(300, 900, 0.35), noise: 1.2, low: 0.6, fall: 0.2 }], [0.36, { len: 0.3, noise: 3, low: 0.18, fall: 0.25 }]),
+  bite: sound(...[0, 0.16, 0.32].map((at) => [at, { len: 0.12, f: arc(700, 1500, 0.12), noise: 0.8, low: 0.5 }])),
+  reel: sound(...times(3, 0.035, { len: 0.02, noise: 3, low: 0.7, fall: 0.015 })),
+  catch: sound([0, { len: 0.5, noise: 3.5, low: 0.22, fall: 0.4 }], ...[523, 784, 659, 1047].map((hz, i) => [0.2 + i * 0.12, note(hz, 0.35, { saw: 0.4 })])),
+  snap: sound([0, { len: 0.08, noise: 4, low: 0.9 }], [0.02, { len: 0.5, f: wobble(line(700, 120, 0.5), 18, 0.15), saw: 0.5 }]),
+  dive: sound([0, { len: 1.1, noise: 3, low: 0.09, fall: 0.9 }], ...[0, 1, 2, 3, 4].map((i) => [0.25 + i * 0.13, { len: 0.1, f: line(280 + i * 70, 700 + i * 90, 0.1), fall: 0.05 }])),
+  surface: sound(...[0, 1, 2, 3].map((i) => [i * 0.11, { len: 0.1, f: line(300 + i * 110, 900 + i * 110, 0.1), fall: 0.05 }]), [0.45, { len: 0.7, noise: 2.5, low: 0.3, fall: 0.6 }]),
+  treasure: sound(...[1175, 1480, 1760, 2349].map((hz, i) => [i * 0.07, note(hz, 0.45)])),
+  splat: sound([0, { len: 0.45, f: line(160, 50, 0.45), noise: 4, low: 0.12, am: 24, depth: 0.7, fall: 0.3, drive: 3 }]),
+  wash: sound([0, { len: 3, noise: 1.6, low: 0.4, am: 6, depth: 0.4, rise: 0.2, fall: 0.6 }], ...Array.from({ length: 22 }, (_, i) => [0.1 + i * 0.125, { len: 0.09, f: line(500 + (i * 7 % 5) * 130, 1400 + (i * 7 % 5) * 150, 0.09), fall: 0.05 }])),
   rev: sound([0, { len: 0.7, f: arc(55, 165, 0.7), saw: 1, noise: 1, low: 0.1, am: 34, depth: 0.45, drive: 3 }]),
   go: sound([0, { len: 0.7, f: wobble(line(1150, 2100, 0.5), 28, 0.06), noise: 0.3, low: 0.8 }]),
   fanfare: sound(...[[0, 392], [0.16, 523], [0.32, 659], [0.48, 784], [0.8, 659], [0.96, 784]].map(([at, hz]) => [at, { len: at === 0.96 ? 0.9 : 0.22, f: wobble(() => hz, 6, 0.008), saw: 0.7, drive: 1 }])),

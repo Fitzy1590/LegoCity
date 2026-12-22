@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { note } from '../../fx/Sound.js';
+import { MOMENTS } from '../../fx/Voices.js';
 import { OCEAN, ISLANDS, inOcean, waveAt } from '../Ocean.js';
 
 // Fishing Trip: sail to the splashing water, wait for the bite picture, then tap and tap to reel the
@@ -99,7 +99,7 @@ export function startFishing(ctx, s) {
   }
   function cast() {
     fish ||= (bag.length ? bag : (bag = [...FISH].sort(() => Math.random() - 0.5))).pop();   // a snapped fish comes back
-    note(520, 0, 0.25, 'sine', 0.08, 180);
+    MOMENTS.cast(0.3);
     go('wait');
     t = -(1.2 + Math.random() * 2.2);   // bites when t reaches 0
   }
@@ -115,7 +115,7 @@ export function startFishing(ctx, s) {
     if (phase === 'bite') { part = START; go('reel'); hooked.innerHTML = fishSvg(fish[1]); }
     if (phase !== 'reel') return;
     part = Math.min(1, part + TAP);
-    note(300 + part * 600, 0, 0.06, 'square', 0.06);
+    MOMENTS.reel(0.35, 0.7 + part);
     button.classList.add('hit');
     setTimeout(() => button.classList.remove('hit'), 80);
   }
@@ -157,7 +157,7 @@ export function startFishing(ctx, s) {
 
     if (phase === 'wait' && t >= 0) {
       go('bite');
-      [880, 1175, 880, 1175].forEach((f, i) => note(f, i * 0.09, 0.09, 'square', 0.11));
+      MOMENTS.bite(0.4);
       navigator.vibrate?.([120, 60, 120]);
     } else if (phase === 'bite' && t > BITE_WAIT) cast();
     else if (phase === 'reel') {
@@ -165,14 +165,14 @@ export function startFishing(ctx, s) {
         hold(true);   // the clock waits while the fish is admired
         show(++caught, CATCH);
         card.innerHTML = fishSvg(fish[1]) + fish[0];
-        [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
+        MOMENTS.catch(0.35);
         speak(fish[0]);
         fish = null;
         return go('card');
       }
       part -= DRAIN * dt;
       if (part <= 0) {
-        note(900, 0, 0.3, 'sawtooth', 0.1, 90);
+        MOMENTS.snap(0.3);
         go('snap');
         return;
       }
