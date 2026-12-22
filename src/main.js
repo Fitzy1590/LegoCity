@@ -541,7 +541,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * view * (view > 1 ? 1.2 : 1), s.z - fz * CHASE_BACK * view);
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.35), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
