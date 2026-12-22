@@ -6,7 +6,9 @@ import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
+import { siteAt } from './Sites.js';
 import { buildPlace, placeAt } from './Town.js';
+import { inOcean } from './Ocean.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -506,7 +508,7 @@ export function createCity(scene, colliders) {
   // road for the run-up and the landing.
   function boostFor(i, j) {
     const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
-    if (hash(cx + 7, cz - 3) > 0.6) return null;
+    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz)) return null;
     const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
     for (let d = -40; d <= 140; d += 10) {
       const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;
@@ -546,6 +548,12 @@ export function createCity(scene, colliders) {
       if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) return;
       const type = districtAt(x, z);
       if (type === 'airport') return;
+      if (siteAt(x, z)) {   // a voted place stands here: only the roads round its edge
+        const [low, left] = roadsAt(x, z);
+        if (low && dz < 0) ground(ROAD, x, z - 30, 60, 16, 0.24);
+        if (left && dx < 0) ground(ROAD, x - 30, z, 16, 60, 0.23);
+        return;
+      }
       // The ring of blocks the railway runs through stays open grass.
       const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
       if (GROUND[type]) {
@@ -599,7 +607,8 @@ export function createCity(scene, colliders) {
     for (let i = Math.floor((x - reach) / CHUNK); i <= Math.floor((x + reach) / CHUNK); i++) {
       for (let j = Math.floor((z - reach) / CHUNK); j <= Math.floor((z + reach) / CHUNK); j++) {
         const d = Math.hypot(i * CHUNK + 60 - x, j * CHUNK + 60 - z);
-        if (d < reach && !chunks.has(`${i},${j}`)) missing.push([d, i, j]);
+        const atSea = Math.max(Math.abs(i * CHUNK + 60), Math.abs(j * CHUNK + 60)) > EDGE + CHUNK;   // world/Ocean.js
+        if (d < reach && !atSea && !chunks.has(`${i},${j}`)) missing.push([d, i, j]);
       }
     }
     missing.sort((a, b) => a[0] - b[0]).slice(0, limit).forEach(([, i, j]) => buildChunk(i, j));
@@ -621,6 +630,7 @@ export function createCity(scene, colliders) {
   // Where things are, for vehicles and missions. All work anywhere, built or not.
   const centre = (v) => Math.floor(v / 60) * 60 + 30;
   function isWater(x, z) {
+    if (inOcean(x, z)) return true;
     if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
       return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
     }
@@ -682,7 +692,7 @@ export function createCity(scene, colliders) {
         for (let k = -r; k <= r; k++) {
           if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
           const bx = centre(x) + i * 60, bz = centre(z) + k * 60, d = Math.hypot(bx - x, bz - z);
-          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || railBlocked(bx, bz, 34, 30) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
+          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || railBlocked(bx, bz, 34, 30) || siteAt(bx, bz) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
           near = d;
           best = { x: bx, z: bz };
         }

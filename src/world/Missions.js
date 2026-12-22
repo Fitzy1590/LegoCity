@@ -533,14 +533,21 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
-  document.getElementById('play-list').replaceChildren(...Object.entries(LIST).map(([id, [name]]) => {
+  // The mode chooser. Other game modes join it with addMode().
+  const list = document.getElementById('play-list');
+  function tile(name, src, pick) {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.append(Object.assign(new Image(), { src: pictureOf(id), alt: '' }));
+    b.append(Object.assign(new Image(), { src, alt: '' }));
     b.setAttribute('aria-label', name);
-    b.addEventListener('click', () => { sheet.hidden = true; if (player) start(id, player); });
-    return b;
-  }));
+    b.addEventListener('click', () => { sheet.hidden = true; if (player) pick(); });
+    list.append(b);
+  }
+  list.replaceChildren();
+  Object.entries(LIST).forEach(([id, [name]]) => tile(name, pictureOf(id), () => start(id, player)));
+  // A mode of your own: its name, a picture, and what to run when it is picked.
+  const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); });
+  const open = () => { sheet.hidden = false; };
   document.getElementById('mission-stop').addEventListener('click', stop);
   document.getElementById('result-ok').addEventListener('click', stop);
   document.getElementById('result-again').addEventListener('click', () => { if (player) start(icon, player); });
@@ -560,5 +567,5 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     guide(s, clock);
   }
 
-  return { update, start };
+  return { update, start, open, stop, addMode };   // stop() is back to free roam
 }

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { FX } from './Sound.js';
+import { RIGS } from './Rigs.js';
+import { createHitch } from '../world/Hitch.js';
 
 // The ACTION button: every vehicle has its own trick, with a sound and an animation.
 // spray: where pieces come from and fly, in the vehicle's own space (+z forward), as fractions
@@ -9,20 +11,21 @@ const WATER = [0x7fd0ff, 0x2f9be8, 0xd8f3ff];
 export const ACTIONS = {
   red: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.3, -1], v: [0, 3, -22], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'cube', gravity: 0, rate: 70 } },
   monster: { label: 'JUMP', sound: 'engine', time: 1.2, hop: 48, spray: { from: [0, 0.1, 0], v: [0, 8, 0], wide: 16, colors: [0xd9cdb8, 0x8a6a4a], shape: 'ball' } },
-  woolies: { label: 'DELIVER', sound: 'beeper', time: 3, spray: { from: [0, 0.7, -1], v: [0, 16, -14], colors: [0xc91a09, 0xf2cd37, 0x9bbf2a, 0xfe8a18, 0xf4f4f4], shape: 'ball', rate: 14, size: 1.7 } },
-  digger: { label: 'DIG', reach: { at: 12, r: 10 }, sound: 'gravel', time: 3, tilt: 0.14, spray: { from: [0, 0.2, 1.1], v: [0, 30, -6], colors: [0x6b3f26, 0x8a5a30, 0x4a4f57], shape: 'cube', size: 1.5 } },
+  woolies: { label: 'DELIVER', sound: 'beeper', time: 3.5, spray: { from: [0, 0.7, -1], v: [0, 16, -14], colors: [0xc91a09, 0xf2cd37, 0x9bbf2a, 0xfe8a18, 0xf4f4f4], shape: 'ball', rate: 14, size: 1.7 } },
+  tractor: { label: 'HAY', sound: 'gravel', time: 3.8, shake: 0.04, spray: { from: [0, 0.5, -1], v: [0, 16, -12], colors: [0xf2cd37, 0xe0b020, 0xfff0a0], shape: 'log', rate: 24, size: 1.6 } },
+  digger: { label: 'DIG', reach: { at: 12, r: 10 }, sound: 'gravel', time: 4, spray: { from: [0, 0.2, 1.1], v: [0, 30, -6], colors: [0x6b3f26, 0x8a5a30, 0x4a4f57], shape: 'cube', size: 1.5 } },
   fire: { label: 'WATER', reach: { at: 22, r: 12 }, sound: 'water', time: 4, spray: { from: [0, 1, 0.4], v: [0, 20, 42], colors: WATER, shape: 'ball', rate: 90, wide: 3, size: 1.5 } },
   police: { label: 'SIREN', sound: 'siren', time: 6, lights: [0xff2030, 0x2060ff] },
-  tipper: { label: 'TIP', sound: 'gravel', time: 3, tilt: -0.22, spray: { from: [0, 0.6, -1], v: [0, 6, -12], colors: [0x6b3f26, 0x4a4f57, 0x8a5a30], shape: 'cube', rate: 40, size: 1.6 } },
+  tipper: { label: 'TIP', sound: 'gravel', time: 3.5, spray: { from: [0, 0.6, -1], v: [0, 6, -12], colors: [0x6b3f26, 0x4a4f57, 0x8a5a30], shape: 'cube', rate: 40, size: 1.6 } },
   mixer: { label: 'POUR', sound: 'gravel', time: 3.5, shake: 0.05, spray: { from: [0, 0.6, -1], v: [0, 2, -9], colors: [0x9aa0a6, 0xb9bdc0, 0x7d838a], shape: 'ball', rate: 40, size: 2, wide: 3 } },
   tanker: { label: 'SPRAY', sound: 'water', time: 4, spray: { from: [0, 0.3, -0.4], v: [30, 8, 0], both: true, colors: WATER, shape: 'ball', rate: 90, size: 1.3 } },
-  tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040], tilt: 0.06 },
-  garbage: { label: 'BINS', reach: { at: -18, r: 11 }, sound: 'gravel', time: 2.5, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
-  dozer: { label: 'PUSH', reach: { at: 10, r: 10 }, sound: 'engine', time: 3, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
-  icecream: { label: 'SCOOPS', sound: 'jingle', time: 2.5, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
+  tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040] },
+  garbage: { label: 'BINS', reach: { at: -18, r: 11 }, sound: 'gravel', time: 4, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
+  dozer: { label: 'PUSH', reach: { at: 10, r: 10 }, sound: 'engine', time: 4, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
+  icecream: { label: 'SCOOPS', sound: 'jingle', time: 4, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
   ambulance: { label: 'SIREN', sound: 'heehaw', time: 6, lights: [0xff2030, 0xf4f4f4] },
-  logger: { label: 'LOGS', sound: 'gravel', time: 2.5, tilt: -0.1, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
-  flatbed: { label: 'CRATES', sound: 'beeper', time: 2.5, spray: { from: [0, 0.9, -0.6], v: [0, 20, -12], colors: [0xe4cd9e, 0xc98a40], shape: 'cube', rate: 8, size: 3 } },
+  logger: { label: 'LOGS', sound: 'gravel', time: 4, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
+  flatbed: { label: 'CRATES', sound: 'beeper', time: 3.8, spray: { from: [0, 0.9, -0.6], v: [0, 20, -12], colors: [0xe4cd9e, 0xc98a40], shape: 'cube', rate: 8, size: 3 } },
   snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
 };
 ACTIONS.purple = ACTIONS.red;
@@ -56,9 +59,24 @@ Object.assign(ACTIONS, {
   firemonster: { label: 'WATER', sound: 'water', time: 2.5, spray: puff([0, 1.1, 0.4], [0, 22, 48], [0x2f9be8, 0x7fd0ff, 0xd8f0ff], 'ball', 110, 1.3, 55) },
 });
 
+// The fleet.
+const RAINBOW = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
+Object.assign(ACTIONS, {
+  sailboat: { label: 'BIG WIND', sound: 'nitro', time: 3, boost: true, tilt: -0.1, spray: puff([0, 1, -1], [6, 2, 24], [0xffffff, 0xd8f3ff], 'ball', 40, 1.4, 0) },
+  speedboat: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, tilt: -0.18, spray: puff([0, 0.3, -1.2], [8, 22, -20], WATER, 'ball', 100, 1.8, 55) },
+  jetski: { label: 'JUMP', sound: 'water', time: 1.2, hop: 40, spray: puff([0, 0.1, 0], [30, 16, 0], WATER, 'ball', 90, 1.5, 55) },
+  yacht: { label: 'PARTY', sound: 'jingle', time: 4, lights: [0xe4509a, 0x2060ff], spray: puff([0, 1, 0], [20, 30, 0], RAINBOW, 'cube', 60, 1.4, 30) },
+  tug: { label: 'STEAM', sound: 'engine', time: 3, shake: 0.03, spray: puff([0, 1.1, -0.5], [4, 18, -4], [0xffffff, 0xd9d9d9], 'ball', 30, 3, -6) },
+  fishing: { label: 'FISH', reach: { at: -22, r: 14 }, sound: 'water', time: 2.5, spray: puff([0, 0.5, -1.4], [12, 30, -6], [0xfe8a18, 0x7fd0ff, 0x9bbf2a, 0xe4509a], 'log', 24, 2.2, 55) },
+  fireboat: { label: 'WATER', reach: { at: 36, r: 16 }, sound: 'water', time: 4, spray: puff([0, 1, 0.6], [6, 30, 45], WATER, 'ball', 120, 1.8, 55) },
+  pirate: { label: 'CANNON', reach: { at: 0, r: 42 }, sound: 'gravel', time: 1.2, shake: 0.05, spray: { from: [0, 0.2, 0], v: [80, 10, 0], both: true, colors: [0x16171a], shape: 'ball', rate: 8, size: 3.4, gravity: 22, wide: 14 } },
+  cargoship: { label: 'CRATES', sound: 'beeper', time: 2.5, spray: puff([0, 1, 0], [34, 22, 0], [0xc91a09, 0xf2cd37, 0x287f46, 0x0055bf], 'cube', 14, 4, 55) },
+  cruise: { label: 'FIREWORKS', sound: 'jingle', time: 4, spray: puff([0, 1.2, 0], [26, 70, 0], RAINBOW, 'cube', 80, 2, 34) },
+});
+
 const MAX = 320;
 
-export function createActions(scene) {
+export function createActions(scene, traffic) {
   const geometries = {
     cube: new THREE.BoxGeometry(1, 1, 1),
     ball: new THREE.IcosahedronGeometry(0.6, 1),
@@ -89,17 +107,44 @@ export function createActions(scene) {
   bar.visible = false;
   scene.add(bar, glow);   // the light stays in the scene at zero, so switching on never stutters
 
-  let run = null;   // { type, def, t, height, emit }
+  const hitch = createHitch();
+  let towed = null;   // the traffic car on the hook
+
+  let run = null;   // { type, def, t, height, emit, rig }
   const box = new THREE.Box3(), size = new THREE.Vector3();
-  const stop = () => { run = null; bar.visible = false; glow.intensity = 0; };
+  const stop = () => {
+    run?.rig?.root.removeFromParent();
+    run = null; bar.visible = false; glow.intensity = 0;
+  };
+  function release() {
+    if (!towed) return;
+    hitch.unhitch();
+    traffic.drop(towed);
+    towed = null;
+  }
+  // The vehicle's own size, measured with it standing straight.
+  function measure(group) {
+    const turned = group.quaternion.clone();
+    group.quaternion.identity();
+    group.updateMatrixWorld(true);
+    box.setFromObject(group).getSize(size);
+    group.quaternion.copy(turned);
+    return { W: size.x, H: Math.max(6, size.y), L: size.z };
+  }
 
   // Start this vehicle's trick. car: the vehicle from createVehicle.
   function trigger(car) {
     const type = car.state.type, def = ACTIONS[type] || ACTIONS.red;
+    if (towed) { release(); stop(); FX[def.sound](0.6); return; }   // second press lets go
     if (run && run.type === type) return;   // already going
     stop();   // drop the last vehicle's lights
-    box.setFromObject(car.group).getSize(size);
-    run = { type, def, t: 0, emit: 0, height: Math.max(6, size.y) };
+    const dims = measure(car.group);
+    run = { type, def, t: 0, emit: 0, height: dims.H };
+    if (RIGS[type]) {
+      const root = new THREE.Group();
+      car.group.add(root);
+      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * 0.5 + 2 };
+    }
     FX[def.sound](def.time);
     if (def.hop && !car.state.airborne) Object.assign(car.state, { airborne: true, vy: def.hop, airtime: 0, y: car.state.y + 0.5 });
   }
@@ -126,11 +171,23 @@ export function createActions(scene) {
 
   // Every frame, after the vehicle has been placed.
   function update(dt, car) {
+    if (towed && car.state.type !== 'tow') release();
     if (run && run.type !== car.state.type) stop();
+    hitch.update(dt, car.state);
     if (run) {
       const { def } = run;
       run.t += dt;
       const s = car.state;
+      if (run.rig) {
+        // Unfold, work, fold away. The tow hook stays down while something is on it.
+        const hold = !!towed;
+        run.rig.animate(run.t, Math.max(0, Math.min(1, run.t * 2, hold ? 1 : (def.time - run.t) * 3)));
+        if (run.type === 'tow' && !towed && run.t > 0.5 && run.t < 1) {
+          // Hook the nearest car, or have one dropped in behind if the street is empty.
+          towed = traffic.grab(s.x - Math.sin(s.heading) * 22, s.z - Math.cos(s.heading) * 22);
+          if (towed) hitch.hitch(towed.mesh, { back: run.rig.back, length: 7, lift: 0.2 });
+        }
+      }
       if (def.boost) { s.ringTimer = 0.2; if (run.t < 0.1) s.speed = Math.max(s.speed, 40); }
       if (def.spray) {
         // Short tricks such as the jump throw one burst; the rest keep streaming.
@@ -154,7 +211,7 @@ export function createActions(scene) {
         glow.position.set(s.x, bar.position.y + 5, s.z);
         glow.intensity = 90;
       }
-      if (run.t >= def.time) stop();
+      if (run.t >= def.time && !towed) stop();
     }
     for (const { mesh, parts } of Object.values(pools)) {
       if (!parts.length && !mesh.count) continue;
@@ -197,5 +254,5 @@ export function createActions(scene) {
     }
   }
 
-  return { trigger, update, reach, tyres };
+  return { trigger, update, reach, tyres, get towing() { return !!towed; } };
 }

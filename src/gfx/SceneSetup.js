@@ -73,7 +73,7 @@ export function createScene(canvas) {
   // Haze and sky share one colour at the horizon, so the far city fades into the sky without a line.
   const HAZE = '#dde6e8', NIGHT_HAZE = '#1a1f45';
   scene.background = createSkyTexture('#5fb0f0', HAZE);
-  scene.fog = new THREE.Fog(HAZE, 660, 1320);
+  scene.fog = new THREE.Fog(HAZE, 550, 1100);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
 
@@ -88,7 +88,7 @@ export function createScene(canvas) {
   scene.environment = env;
 
   // Tilt-shift miniature look: narrow FOV, high elevation, 45 degree yaw.
-  const camera = new THREE.PerspectiveCamera(36, 1, 3, 1800);
+  const camera = new THREE.PerspectiveCamera(36, 1, 3, 1500);
   camera.position.set(40, 45, 40);
   camera.lookAt(0, 0, 0);
 
@@ -186,17 +186,29 @@ export function createScene(canvas) {
   }
 
   const diag = createDiag(renderer, target, adaptive);
-  // Three times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
+  // Two and a half times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
   // that is still slow with everything else turned down.
   const wanted = new URLSearchParams(location.search).get('far') !== '1';
   function setView(far) {
     if (scene.userData.farView === far) return;
     scene.userData.farView = far;
-    scene.fog.near = far ? 660 : 220;
-    scene.fog.far = far ? 1320 : 480;
-    camera.far = far ? 1800 : 600;
+    scene.fog.near = far ? 550 : 220;
+    scene.fog.far = far ? 1100 : 480;
+    camera.far = far ? 1500 : 600;
     camera.updateProjectionMatrix();
   }
+  // Draws the whole city once, out of sight behind the garage, so the graphics chip has every shape
+  // and shader before GO. Without this the first frame of driving stalls.
+  function warm() {
+    const culled = [];
+    scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    renderer.shadowMap.needsUpdate = true;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    culled.forEach((o) => { o.frustumCulled = true; });
+    renderer.shadowMap.needsUpdate = true;
+  }
+
   let frame = 0;
   function update() {
     adaptive.frame(performance.now());
@@ -221,5 +233,5 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, resize, follow, toggleNight, showScene, environment: env };
+  return { renderer, scene, camera, update, warm, resize, follow, toggleNight, showScene, environment: env };
 }

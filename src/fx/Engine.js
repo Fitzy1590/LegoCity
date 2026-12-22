@@ -7,7 +7,7 @@ import { FLIERS } from '../vehicle/Plane.js';
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
   red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
-  woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
+  tractor: ['chug', 0.7, 1.15, 1.3], woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
   tipper: ['diesel', 0.65, 1.15, 1.2], mixer: ['mech', 1.3, 1.8], tanker: ['deep', 0.9, 1.5, 1.2], tow: ['sedan', 0.55, 1.1],
   garbage: ['mech', 0.55, 0.85, 1.2], dozer: ['chug', 0.45, 0.65, 1.3], icecream: ['buzz', 1.8, 2.6, 0.8], ambulance: ['van', 1.35, 2.4],
   logger: ['race1', 0.6, 1.3, 1.3], flatbed: ['race3', 0.8, 1.7], snowplough: ['growl', 0.7, 1.2], batmobile: ['growl', 1.3, 2.6, 1.1],
@@ -25,10 +25,12 @@ const loop = (level) => {
   g.connect(out());
   return g;
 };
-let rig = null, name = '', flew = false, screeched = 0;
+let rig = null, name = '', flew = false, screeched = 0, warp = 1;
 // Call every frame with the vehicle state; null for silence.
-export function engine(s, input) {
+// time: how fast the game is running, below 1 in slow motion.
+export function engine(s, input, time = 1) {
   if (!ready) return;
+  warp = 0.8 + 0.2 * time;   // slow motion drops the pitch a little, and eases back with it
   const a = audio(), t = a.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
   rig = rig || { level: loop(0), roar: loop(0), src: null, boost: null };
   if (!s) { set(rig.level.gain, 0); set(rig.roar.gain, 0); return; }
@@ -52,12 +54,12 @@ export function engine(s, input) {
   rig.boost = rig.boost || source(buffers.rocket, rig.roar);
   const fast = Math.min(1, Math.abs(s.speed) / 60);
   const hush = window.speechSynthesis?.speaking ? 0.5 : 1;   // quieter while the voice talks
-  set(rig.src.playbackRate, idle + (top - idle) * fast);
+  set(rig.src.playbackRate, (idle + (top - idle) * fast) * warp);
   set(rig.level.gain, (0.13 + 0.12 * fast) * loud * hush);
   // The booster roar: held with GO, loudest in the air.
   const boosting = input?.boost && (input.go || FLIERS[s.type]);   // as the flames show
   set(rig.roar.gain, boosting ? (s.airborne || s.y > 2 ? 0.4 : 0.22) * hush : 0);
-  set(rig.boost.playbackRate, 1.3 + fast);
+  set(rig.boost.playbackRate, (1.3 + fast) * warp);
   if (!input) return;
   if (s.sprung >= 0) boing();
   else if (s.loopEntered || (s.airborne && !flew)) whoosh();
@@ -98,7 +100,7 @@ let booms = null, rubble = null, ringing = 0, lastBoom = 0, lastCrumble = 0;
 function play(buffer, volume, speed) {
   const a = audio(), src = a.createBufferSource(), g = a.createGain();
   src.buffer = buffer;
-  src.playbackRate.value = speed;
+  src.playbackRate.value = speed * warp;
   g.gain.value = volume;
   src.connect(g).connect(out());
   src.start();
