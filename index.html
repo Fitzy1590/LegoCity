@@ -134,6 +134,7 @@
     #pointer[hidden] { display: none; }
     #pointer svg { width: 56px; height: 56px; fill: #39ff88; stroke: #0F172A; stroke-width: 4; stroke-linejoin: round; }
     body.in-garage #pointer { display: none; }
+    body.diving #mission, body.diving [data-action="horn"], body.diving [data-action="boost"], body.diving [data-action="missile"] { visibility: hidden; }
     #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
     @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 120px); gap: 10px; } #play-list button.tile { height: 70px; } #play-sheet h2 { display: none; } }
     button.tile { height: 88px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; }
