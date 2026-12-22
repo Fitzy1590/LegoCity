@@ -193,6 +193,102 @@ export const EXTRA_RIGS = {
     return (t, k) => { mast.scale.setScalar(Math.max(0.01, k)); dish.rotation.y = t * 6; };
   },
   b747: flaps(58, 62), a380: flaps(58, 66),
+  schoolbus(root, { L }) {   // the stop arm swings out, lights flash and the door opens
+    const arm = pivot(root, 4.7, 6, 2);
+    box(arm, RED, [3.6, 3.6, 0.3], [2.4, 0, 0]);
+    box(arm, WHITE, [2.4, 0.7, 0.4], [2.4, 0, 0]);
+    const lamps = [-3.6, 3.6].flatMap((x) => [8.6, -12.5].map((z) => ball(root, ORANGE, 1.6, [x, 10.2, z])));
+    const door = box(root, 0x9fd8ff, [0.3, 6.2, 2.6], [4.8, 5.6, 6]);
+    return (t, k) => {
+      arm.rotation.y = (1 - k) * Math.PI / 2;
+      arm.visible = k > 0.05;
+      door.position.z = 6 - k * 2.6;
+      lamps.forEach((l, i) => { l.visible = k > 0.1 && Math.sin(t * 9 + (i % 2) * Math.PI) > 0; });
+    };
+  },
+  taxi(root) {   // a passenger trots up, the door swings open and the roof sign flashes
+    const sign = box(root, WHITE, [4, 1.6, 2], [0, 9, -0.8]);
+    const door = pivot(root, 3.9, 4.4, 2);
+    box(door, YELLOW, [0.3, 4.6, 4], [0, 0, -2]);
+    const rider = pivot(root, 12, 0, 0);
+    box(rider, BLUE, [1.4, 1.8, 1], [0, 0.9, 0]);
+    box(rider, GREEN, [1.8, 2.2, 1.2], [0, 2.9, 0]);
+    ball(rider, YELLOW, 1.6, [0, 4.7, 0]);
+    return (t, k) => {
+      door.rotation.y = -1.2 * k;
+      sign.visible = Math.sin(t * 8) > -0.4;
+      rider.position.set(Math.max(4, 12 - t * 4), Math.abs(Math.sin(t * 10)) * 0.6, 0);
+      rider.visible = k > 0.05 && t < 2.6;
+    };
+  },
+  tram(root) {   // the pantograph rises and sparks on the wire while the doors slide
+    const arm = pivot(root, 0, 11.6, -6);
+    box(arm, DARK, [0.4, 5, 0.4], [0, 2.5, 0]);
+    box(arm, GREY, [6, 0.4, 1], [0, 5.2, 0]);
+    const spark = ball(arm, 0x9fd8ff, 1.8, [0, 5.8, 0]);
+    const leaves = [-1, 1].flatMap((s) => [-1, 1].map((d) => ({ m: box(root, 0x9fd8ff, [0.3, 6, 1.8], [s * 4.8, 5.8, d * 0.95]), d })));
+    return (t, k) => {
+      arm.scale.y = 0.3 + 0.7 * k;
+      spark.visible = k > 0.9 && Math.sin(t * 31) > 0.3;
+      leaves.forEach(({ m, d }) => { m.position.z = d * (0.95 + k * 1.8); });
+    };
+  },
+  mailvan(root) {   // the back doors open and letters flutter out
+    const doors = [-1, 1].map((s) => {
+      const p = pivot(root, s * 4, 6, -8.3);
+      box(p, RED, [3.9, 6.4, 0.3], [-s * 2, 0, 0]);
+      return p;
+    });
+    const letters = [...Array(9)].map(() => {
+      const g = pivot(root, 0, 6, -9);
+      box(g, WHITE, [2.6, 0.2, 1.8], [0, 0, 0]);
+      box(g, RED, [0.6, 0.3, 0.6], [0.7, 0, -0.3]);
+      return g;
+    });
+    return (t, k) => {
+      doors.forEach((p, i) => { p.rotation.y = sides[i] * 1.9 * k; });
+      letters.forEach((g, i) => {
+        const u = t - 0.4 - i * 0.3;
+        g.visible = u > 0 && u < 1.6;
+        g.position.set(((i % 3) - 1) * u * 5, 6 + u * 9 - u * u * 7, -9 - u * 9);
+        g.rotation.set(u * 4, u * 3 + i, 0);
+      });
+    };
+  },
+  scooter(root) {   // the carrier lid flips up and a pizza rises, spinning
+    const lid = pivot(root, 0, 7.3, -6.2);
+    box(lid, RED, [3.8, 0.4, 3.2], [0, 0, 1.6]);
+    const pizza = pivot(root, 0, 7, -4.6);
+    cyl(pizza, ORANGE, [6, 0.6, 6], [0, 0, 0]);
+    cyl(pizza, YELLOW, [5, 0.7, 5], [0, 0.1, 0]);
+    [[1.4, 0.6], [-1.2, 1.2], [0.2, -1.6], [-1.5, -0.7]].forEach(([x, z]) => cyl(pizza, RED, [1.1, 0.8, 1.1], [x, 0.2, z]));
+    return (t, k) => {
+      lid.rotation.x = -1.9 * k;
+      pizza.visible = k > 0.1;
+      pizza.position.y = 7 + k * 7 + Math.sin(t * 5);
+      pizza.rotation.y = t * 4;
+    };
+  },
+  buggy(root) {   // the rescue flag goes up and a float ring is thrown
+    const pole = pivot(root, -2.4, 9.6, -3);
+    box(pole, GREY, [0.4, 7, 0.4], [0, 3.5, 0]);
+    const flag = pivot(pole, 0, 5.8, 0);
+    box(flag, RED, [0.3, 2.6, 4], [0, 0, -2]);
+    box(flag, YELLOW, [0.35, 1.3, 4], [0, -0.65, -2]);
+    const ring = pivot(root, 0, 6, -6);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ball(ring, i % 4 < 2 ? RED : WHITE, 1.4, [Math.cos(a) * 2.2, 0, Math.sin(a) * 2.2]);
+    }
+    return (t, k) => {
+      pole.scale.y = Math.max(0.01, k);
+      flag.rotation.y = Math.sin(t * 12) * 0.45;
+      const u = Math.min(1.4, Math.max(0, t - 0.5));
+      ring.visible = t > 0.5 && k > 0.1;
+      ring.position.set(u * 9, Math.max(1, 6 + u * 14 - u * u * 13), -6 - u * 8);
+      ring.rotation.set(u * 2, u * 4, 0);
+    };
+  },
   heli(root, { W, L }) {   // the side doors slide back and a crate is lowered
     const doors = sides.map((s) => box(root, WHITE, [0.4, 5, 4], [s * W * 0.2, 5, 0]));
     const crate = pivot(root, 0, 3, 0);

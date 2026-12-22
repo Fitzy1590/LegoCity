@@ -405,12 +405,16 @@ function ride(type) {
   setWalking(false);
   const atSea = (t) => BOATS[t] || FLIERS[t];
   const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
+  const from = { x: car.state.x, z: car.state.z, heading: car.state.heading };
   car.setType(use, paint[use]);
+  document.body.classList.toggle('boating', !!BOATS[use]);
   label();
   return () => {
     car.setType(picked, paint[picked]);
+    document.body.classList.toggle('boating', !!BOATS[picked]);
     label();
     if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
+    else if (inOcean(car.state.x, car.state.z) && !inOcean(from.x, from.z)) jumpTo(from, '');   // back ashore
   };
 }
 const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
