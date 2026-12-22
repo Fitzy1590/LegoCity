@@ -49,7 +49,9 @@
     button.swatch { height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 4px 0 rgba(0,0,0,.4); padding: 0; }
     /* Every vehicle shows at once: a tidy grid per tab, no sideways scrolling, on a solid panel. */
     #garage { background: rgba(15,23,42,.92); border-radius: 22px 22px 0 0; padding-top: 10px; box-sizing: border-box; }
-    #garage .cars { display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 48px; align-content: start; gap: 6px; width: 100%; max-width: 520px; height: 156px; }
+    #garage .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); grid-auto-rows: 64px; align-content: start; gap: 6px; width: 100%; max-width: 520px; height: 186px; padding: 4px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    button.car img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    button.car.pic { font-size: 0; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
     #garage div.tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 520px; gap: 6px; }
     #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
@@ -68,7 +70,7 @@
     #side { display: grid; grid-template-columns: repeat(3, 96px); gap: 14px; }
     #side button { width: 96px; height: 96px; border-radius: 22px; font-size: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
-    #to-garage::after { content: "GARAGE"; } #play::after { content: "PLAY"; } #stunt::after { content: "JUMPS"; }
+    #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
     #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #tilt::after { content: "TILT"; } #ramp-drop::after { content: "RAMP"; }
     #tilt.off { opacity: 0.55; }
@@ -102,7 +104,7 @@
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
     #rain-tint[hidden] { display: none; }
     #book { color: #b98900; } #book.new { background: #F2CD37; color: #1B1D22; }
-    .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.94); color: #fff; }
+    .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.94); color: #fff; }
     .sheet[hidden] { display: none; }
     .sheet h2 { margin: 0; }
     .sheet img { max-width: 100%; max-height: 62vh; border-radius: 16px; }
@@ -110,7 +112,7 @@
     button.wide-btn.close { background: #4A4F57; }
     #sticker-list { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; }
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
-    body.boating #play, body.boating #stunt, body.in-garage #mission, body.in-garage #play, body.in-garage #stunt, body.in-garage #replay, body.in-garage #snap, body.in-garage #to-garage { display: none; }
+    body.boating #stunt, body.in-garage #mission, body.in-garage #stunt, body.in-garage #replay, body.in-garage #snap, body.in-garage #to-garage { display: none; }
     #side #play { font-size: 24px; background: #287F46; color: #fff; }
     #mission { position: fixed; top: 124px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(15,23,42,.9); color: #fff; z-index: 6; }
     #mission[hidden] { display: none; }
@@ -121,6 +123,10 @@
     #mission-gauge::before { width: 18px; height: 18px; content: ""; background: #3fa9f5; border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
     #mission-gauge span { width: 92px; height: 14px; border-radius: 7px; background: #334155; overflow: hidden; }
     #mission-gauge i { display: block; height: 100%; background: #3fa9f5; }
+    #mission-gauge[data-kind="bin"]::before { background: #9bbf2a; border-radius: 3px; transform: none; }
+    #mission-gauge[data-kind="bin"] i { background: #9bbf2a; }
+    #mission-gauge[data-kind="hp"]::before { background: #ef4444; border-radius: 50%; transform: none; }
+    #mission-gauge[data-kind="hp"] i { background: #ef4444; }
     #mission-gauge.low span { outline: 3px solid #F59E0B; }
     #controls button.hint { animation: hint .6s infinite alternate; }
     @keyframes hint { to { transform: scale(1.18); box-shadow: 0 0 0 8px #39ff88; } }
@@ -136,9 +142,10 @@
     body.in-garage #pointer { display: none; }
     body.diving #mission, body.diving [data-action="horn"], body.diving [data-action="boost"], body.diving [data-action="missile"] { visibility: hidden; }
     #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
-    @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 120px); gap: 10px; } #play-list button.tile { height: 70px; } #play-sheet h2 { display: none; } }
-    button.tile { height: 88px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; }
-    button.tile img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+    #play-sheet > * { flex-shrink: 0; }
+    button.tile { height: 120px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 800 14px/1 system-ui, sans-serif; }
+    button.tile img { width: 100%; height: 92px; object-fit: cover; border-radius: 14px; }
+    @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 130px); gap: 10px; } button.tile { height: 104px; } button.tile img { height: 76px; } #play-sheet h2 { display: none; } }
     #garage .tabs, #garage .parts { display: flex; gap: 8px; }
     button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
@@ -157,7 +164,7 @@
       #garage h1 { right: 58vw; }
       #garage .paints { grid-template-columns: repeat(10, minmax(0, 44px)); gap: 4px; justify-content: center; width: 100%; }
       button.swatch { height: 44px; }
-      #garage .cars { height: 150px; grid-auto-rows: 46px; }
+      #garage .cars { height: 138px; grid-auto-rows: 60px; }
       #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
       #garage .tabs .tab { font-size: 9px; }
       #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 10px; }
@@ -190,7 +197,7 @@
       <button class="btn small" id="to-heroes" aria-label="Space heroes">&#9876;</button>
       <button class="btn small" id="to-view" aria-label="First person view" aria-pressed="false">&#128065;</button>
       <button class="btn small" id="to-walk" aria-label="Get out and walk">&#128694;</button>
-      <button class="btn small" id="play" aria-label="Play a mission">&#9654;</button>
+      <button class="btn small" id="play" aria-label="Game modes">&#9654;</button>
       <button class="btn small" id="stunt" aria-label="Next stunt jump">&#8679;</button>
       <button class="btn small" id="replay" aria-label="Slow motion replay">&#8634;</button>
       <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
@@ -226,7 +233,7 @@
   </div>
   <div id="pointer" hidden><svg viewBox="0 0 56 56"><path d="M28 3 51 33H38v20H18V33H5z"/></svg></div>
   <div id="play-sheet" class="sheet" hidden>
-    <h2>LET'S PLAY</h2>
+    <h2>GAME MODES</h2>
     <div id="play-list"></div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -263,6 +270,7 @@
     </div>
     <div class="tabs">
       <button class="tab picked" data-tab="car">CARS</button>
+      <button class="tab" data-tab="fun">FUN</button>
       <button class="tab" data-tab="truck">TRUCKS</button>
       <button class="tab" data-tab="jam">MONSTER</button>
       <button class="tab" data-tab="fly">FLY</button>
@@ -283,7 +291,27 @@
       <button class="btn car" data-car="batmobile" aria-label="Batmobile">BATMOBILE</button>
       <button class="btn car" data-car="motorbike" aria-label="Motorbike">MOTORBIKE</button>
     </div>
+    <div class="cars" data-list="fun" hidden>
+      <button class="btn car" data-car="duckcar" aria-label="Duck">DUCK</button>
+      <button class="btn car" data-car="bananacar" aria-label="Banana">BANANA</button>
+      <button class="btn car" data-car="hotdogcar" aria-label="Hot dog">HOT DOG</button>
+      <button class="btn car" data-car="rocketcar" aria-label="Rocket">ROCKET</button>
+      <button class="btn car" data-car="sharkcar" aria-label="Shark">SHARK</button>
+      <button class="btn car" data-car="bathcar" aria-label="Bath tub">BATH TUB</button>
+      <button class="btn car" data-car="cupcakecar" aria-label="Cupcake">CUPCAKE</button>
+      <button class="btn car" data-car="snailcar" aria-label="Snail">SNAIL</button>
+      <button class="btn car" data-car="lunar" aria-label="Moon rover">MOON ROVER</button>
+      <button class="btn car" data-car="stealth" aria-label="Stealth van">STEALTH VAN</button>
+    </div>
     <div class="cars" data-list="truck" hidden>
+      <button class="btn car" data-car="crane" aria-label="Crane">CRANE</button>
+      <button class="btn car" data-car="steamroller" aria-label="Steam roller">STEAM ROLLER</button>
+      <button class="btn car" data-car="combine" aria-label="Harvester">HARVESTER</button>
+      <button class="btn car" data-car="sweeper" aria-label="Street sweeper">STREET SWEEPER</button>
+      <button class="btn car" data-car="groomer" aria-label="Snow groomer">SNOW GROOMER</button>
+      <button class="btn car" data-car="forklift" aria-label="Forklift">FORKLIFT</button>
+      <button class="btn car" data-car="miningtruck" aria-label="Mining truck">MINING TRUCK</button>
+      <button class="btn car" data-car="transporter" aria-label="Car carrier">CAR CARRIER</button>
       <button class="btn car" data-car="woolies" aria-label="Woolies">WOOLIES</button>
       <button class="btn car" data-car="digger" aria-label="Excavator">EXCAVATOR</button>
       <button class="btn car" data-car="fire" aria-label="Fire">FIRE</button>
@@ -322,6 +350,7 @@
       <button class="btn car" data-car="a380">A380</button>
       <button class="btn car" data-car="orion" aria-label="Orion">ORION</button>
       <button class="btn car" data-car="seaplane" aria-label="Seaplane">SEAPLANE</button>
+      <button class="btn car" data-car="rescue" aria-label="Rescue chopper">RESCUE</button>
       <button class="btn car" data-car="heli" aria-label="Heli">HELI</button>
       <button class="btn car" data-car="xwing" aria-label="X-Wing">X-WING</button>
       <button class="btn car" data-car="tie" aria-label="Tie">TIE</button>

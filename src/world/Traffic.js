@@ -93,7 +93,8 @@ export function createTraffic(scene, lanes) {
     car.mesh.visible = true;
     car.mesh.position.set(spot.x, 0.3, spot.z);
     car.mesh.rotation.set(0, spot.heading, 0);
-    car.parked = 0;
+    car.parked = car.float = car.spin = car.flat = 0;
+    car.mesh.scale.setScalar(SCALE);
   }
 
   const cars = KINDS.map(([type, color]) => {
@@ -128,11 +129,11 @@ export function createTraffic(scene, lanes) {
   }
 
   // Take the car nearest (x, z) off the road for the tow truck. If none is close, one drops in.
-  function grab(x, z) {
+  function grab(x, z, drop = 30) {
     const far = (c) => Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z);
     const car = cars.filter((c) => c.wait <= 0 && !c.towed).sort((a, b) => far(a) - far(b))[0];
     if (!car) return null;
-    if (far(car) > 45) car.mesh.position.set(x, 30, z);
+    if (far(car) > 45) car.mesh.position.set(x, drop, z);
     car.towed = true;
     return car;
   }
@@ -141,6 +142,29 @@ export function createTraffic(scene, lanes) {
     car.towed = false;
     car.parked = 6;
     car.mesh.position.y = 0.3;
+  }
+
+  // Spin any car standing on something slippery.
+  function slip(x, z, r) {
+    for (const car of cars) {
+      if (car.wait <= 0 && !car.towed && !car.float && !car.flat && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) car.spin = 1.2;
+    }
+  }
+  // Steamroller: flatten the nearest few cars; they pop back up after a while.
+  function squash(x, z) {
+    const far = (c) => Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z);
+    cars.filter((c) => c.wait <= 0 && !c.towed).sort((a, b) => far(a) - far(b)).slice(0, 3).forEach((c, i) => {
+      if (far(c) > 30) c.mesh.position.set(x + (i - 1) * 9, 0.3, z + 20);
+      c.flat = 4;
+    });
+  }
+  // Anti-gravity: the four nearest cars drift up and settle back unharmed. Far ones come over first.
+  function float(x, z) {
+    const far = (c) => Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z);
+    cars.filter((c) => c.wait <= 0 && !c.towed).sort((a, b) => far(a) - far(b)).slice(0, 4).forEach((c, i) => {
+      if (far(c) > 45) c.mesh.position.set(x + Math.cos(i * 1.7 + 0.5) * 24, 0.3, z + Math.sin(i * 1.7 + 0.5) * 24);
+      c.float = 4;
+    });
   }
 
   // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
@@ -153,10 +177,27 @@ export function createTraffic(scene, lanes) {
         continue;
       }
       if (car.towed) continue;
+      if (car.flat > 0) {
+        car.flat = Math.max(0, car.flat - dt);
+        car.mesh.scale.y = SCALE * (car.flat > 0.4 ? 0.16 : 1 - car.flat * 2);
+        continue;
+      }
+      if (car.float > 0) {
+        car.float = Math.max(0, car.float - dt);
+        const age = 4 - car.float;
+        car.mesh.position.y = 0.3 + 15 * Math.min(1, age / 0.9, car.float / 1.2);
+        car.mesh.rotation.y += dt * 1.5 * Math.min(1, car.float);
+        continue;
+      }
+      if (car.spin > 0) {
+        car.spin -= dt;
+        car.mesh.rotation.y += dt * 11;
+        continue;
+      }
       if (car.parked > 0) {
         car.parked -= dt;
         if (car.parked <= 0) respawn(car, player);
-        else if (Math.hypot(car.mesh.position.x - player.x, car.mesh.position.z - player.z) < HIT && player.y < 7) wreck(car, onHit);
+        else if (Math.hypot(car.mesh.position.x - player.x, car.mesh.position.z - player.z) < HIT && player.y < 7 && !player.cloak) wreck(car, onHit);
         continue;
       }
       car.d += SPEED * dt;
@@ -168,11 +209,11 @@ export function createTraffic(scene, lanes) {
       car.mesh.rotation.y += turn * ease;
       const away = Math.hypot(p.x - player.x, p.z - player.z);
       if (away > FAR) respawn(car, player);
-      else if (away < HIT && player.y < 7) {
+      else if (away < HIT && player.y < 7 && !player.cloak) {
         wreck(car, onHit);
       }
     }
   }
 
-  return { update, strike, wreck, grab, drop, cars };
+  return { update, strike, wreck, grab, drop, slip, float, squash, cars };
 }
