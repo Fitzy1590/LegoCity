@@ -144,6 +144,19 @@ const RECIPES = {
   fishing: (t) => [...beeps(1320, 0.07, 0.4)(0.8), [0.9, { len: 0.5, noise: 3, low: 0.3, fall: 0.4 }], ...melody([523, 659, 784], 0.16)(0.5).map(([at, v]) => [at + Math.min(1.5, t - 0.8), v])],
   fireboat: pour(0.65, 2), pirate: bang(90, 1), cargoship: clunks(80, 0.55), cruise: fireworks(420, 0.8),
   crane: motor(82, 21), steamroller: motor(34, 5), combine: motor(56, 17), sweeper: pour(0.55, 14), groomer: pour(0.2, 9), forklift: motor(210, 60), miningtruck: pour(0.07, 16), transporter: motor(72, 3),
+  // Stop arm clunks out, lights blink, door hisses.
+  schoolbus: (t) => [[0, { len: 0.2, f: line(240, 90, 0.2), noise: 1.5, low: 0.2 }], ...beeps(1050, 0.5, 0.4)(t - 1.4).map(([at, v]) => [at + 0.3, v]), [t - 1, { len: 0.7, noise: 1.5, low: 0.75, fall: 0.5 }]],
+  // Door, then quick footsteps until 2.6 s, door shuts.
+  taxi: () => [[0, note(740, 0.4)], ...every(2, 0.22, (at) => part(at + 0.5, { len: 0.07, noise: 2.5, low: 0.16, fall: 0.05 })), [2.7, { len: 0.18, f: line(130, 55, 0.18), noise: 1.5, low: 0.1, drive: 3 }]],
+  // Pantograph whines up, sparks crackle, doors.
+  tram: (t) => [[0, { len: 1, f: line(200, 760, 1), saw: 0.4 }], ...every(1.6, 0.13, (at, i) => part(at + 1 + (i % 3) * 0.03, { len: 0.04, noise: 3, low: 0.95, fall: 0.03 })), [t - 1.8, note(988, 0.7)], [t - 1.4, note(784, 1)]],
+  // Back doors, then letters flutter out from 0.4 s.
+  mailvan: (t) => [[0, { len: 0.25, f: line(190, 80, 0.25), noise: 2, low: 0.15 }], ...every(t - 1, 0.21, (at, i) => part(at + 0.4, { len: 0.13, noise: 2.2, low: 0.5 + (i % 3) * 0.15, am: 40, fall: 0.08 }))],
+  // Lid flips, pizza spins up.
+  scooter: (t) => [[0, { len: 0.12, f: line(500, 900, 0.12), noise: 0.8, low: 0.4 }], [0.3, { len: t - 0.5, f: wobble(line(330, 1100, t - 0.5), 8, 0.1), saw: 0.15, fall: 0.5 }]],
+  // Flag runs up, ring thrown at 0.5 s and splashes down.
+  buggy: () => [[0, { len: 0.45, f: line(400, 950, 0.45), saw: 0.3 }], [0.5, { len: 0.8, f: arc(300, 620, 0.8), noise: 0.8, low: 0.3 }], [1.4, { len: 0.7, noise: 3, low: 0.3, fall: 0.5 }]],
+  quad: growl(75, 310, 52),
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
 for (const [type, recipe] of Object.entries(RECIPES)) {
