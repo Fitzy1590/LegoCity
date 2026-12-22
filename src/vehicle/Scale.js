@@ -17,6 +17,7 @@ const SIZES = {
   ambulance: [6, 18, 15], logger: [12, 16, 13], flatbed: [9, 16, 12], snowplough: [8, 16, 14], tractor: [5, 22, 13],
   crane: [12, 19, 15], steamroller: [6, 20, 13], combine: [9, 21, 17], sweeper: [6, 14, 14], groomer: [5.5, 13, 16],
   forklift: [3.8, 19, 12], miningtruck: [13, 21, 22], transporter: [18, 26, 15],
+  schoolbus: [11, 27, 15], taxi: [4.7, 16.2], tram: [20, 39, 15], mailvan: [5.2, 17], scooter: [1.9, 11], buggy: [3.2, 13], quad: [2.2, 10],
   plane: [12, 21], prop: [8.3, 14], seaplane: [10, 19], jet: [16, 21], airliner: [37, 37], b737: [39, 38], b747: [71, 58],
   a380: [73, 58], orion: [36, 33], heli: [12, 28], rescue: [14, 28], xwing: [13, 20], tie: [9, 14], falcon: [35, 20],
   tank: [8, 22, 15], lighttank: [5.5, 15.5, 13], heavytank: [10, 27.5, 18], rockettank: [7.5, 19, 15], aatank: [7, 17.5, 14],
@@ -24,7 +25,7 @@ const SIZES = {
   fighter: [15, 26], twinjet: [19, 26.5], swingwing: [19, 26], stealthjet: [17, 25], bomber: [21, 32], gunship: [14, 27],
 };
 
-const WIDTHS = { bus: 12, bendybus: 12, woolies: 11, digger: 7, fire: 9, tipper: 11, mixer: 11, tanker: 11, tow: 11, garbage: 6, dozer: 10, icecream: 12,
+const WIDTHS = { schoolbus: 10, tram: 10, bus: 12, bendybus: 12, woolies: 11, digger: 7, fire: 9, tipper: 11, mixer: 11, tanker: 11, tow: 11, garbage: 6, dozer: 10, icecream: 12,
   ambulance: 11, logger: 6, flatbed: 6, snowplough: 8, tractor: 12, crane: 12, steamroller: 12, combine: 16, sweeper: 10, groomer: 13,
   forklift: 10, miningtruck: 16, transporter: 11,
   tank: 12.6, lighttank: 10.4, heavytank: 15.4, rockettank: 12.8, aatank: 12.4, rockettruck: 11.4, armoured: 12.2, amphib: 12.6 };
