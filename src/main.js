@@ -298,11 +298,12 @@ garageUI.querySelectorAll('[data-car]').forEach((b) => {
   picture(img, `./assets/thumbs/${b.dataset.car}.webp`);
 });
 const garage = createGarage(environment);
-const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
-let picked = saved.car || 'red';
-const paint = saved.paint || {};
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('legocity.garage')) || {}; } catch { /* damaged save: start fresh */ }
+let picked = typeof saved.car === 'string' ? saved.car : 'red';
+const paint = saved.paint && typeof saved.paint === 'object' ? saved.paint : {};
 let driver = saved.driver || 'none', sticker = saved.sticker || 'none', pet = saved.pet || 'none';
-Object.assign(build, saved.build);
+for (const part of Object.keys(PARTS)) if (PARTS[part][saved.build?.[part]] !== undefined) build[part] = saved.build[part];
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
 const ocean = createOcean(scene);

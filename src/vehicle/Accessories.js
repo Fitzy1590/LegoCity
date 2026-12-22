@@ -128,12 +128,12 @@ export function createAccessories(scene) {
   function set(who, which, animalName = 'none') {
     driver.clear();
     pet.clear();
-    if (PETS[animalName]) {
+    if (Object.hasOwn(PETS, animalName) && PETS[animalName]) {
       const kit = createKit();
       PETS[animalName](kit);
       kit.build(pet);
     }
-    riding = !!DRIVERS[who];
+    riding = Object.hasOwn(DRIVERS, who) && !!DRIVERS[who];
     if (riding) {
       const kit = createKit();
       DRIVERS[who](kit);

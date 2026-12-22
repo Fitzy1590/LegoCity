@@ -88,7 +88,8 @@ function saddlePicture(cloth) {
 }
 
 export function createHorses(scene, walker) {
-  const saved = JSON.parse(localStorage.getItem('legocity.horse') || '{}');
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('legocity.horse')) || {}; } catch { /* damaged save: start fresh */ }
   let horse = HORSES[saved.horse] ? saved.horse : 'bay', saddle = SADDLES[saved.saddle] ? saved.saddle : 'red';
   let model = null, mode = 'away', stride = 0, waited = 0;   // away, coming, waiting, ridden
   const at = { x: 0, y: 0, z: 0, heading: 0 };
