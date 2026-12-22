@@ -194,7 +194,7 @@ export function createRailway(scene, effects, { car, world }) {
         car.place(out.x, out.z, out.heading);
         leave();
       }
-    } else if (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
+    } else if (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.seat && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
       // Climb aboard: the first train becomes yours, waiting at the station.
       driving = 0;
       pace = 0;

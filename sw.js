@@ -1,9 +1,40 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v119';
+const CACHE = 'legocity-v123';
 const SHELL = [
   './src/net/Multiplayer.js',
   './src/vendor/peerjs.min.js',
   './src/vendor/qrcode.mjs',
+  './src/world/Eject.js',
+  './src/ui/Pictures.js',
+  './assets/missions/boards.jpg',
+  './assets/missions/build.jpg',
+  './assets/missions/delivery.jpg',
+  './assets/missions/fire.jpg',
+  './assets/missions/garbage.jpg',
+  './assets/missions/kart.jpg',
+  './assets/missions/moon.jpg',
+  './assets/missions/pigs.jpg',
+  './assets/missions/police.jpg',
+  './assets/missions/race.jpg',
+  './assets/missions/taxi.jpg',
+  './assets/missions/zoo.jpg',
+  './assets/thumbs/aatank.webp',
+  './assets/thumbs/amphib.webp',
+  './assets/thumbs/armoured.webp',
+  './assets/thumbs/battleship.webp',
+  './assets/thumbs/bomber.webp',
+  './assets/thumbs/fighter.webp',
+  './assets/thumbs/gunship.webp',
+  './assets/thumbs/heavytank.webp',
+  './assets/thumbs/jeep.webp',
+  './assets/thumbs/lighttank.webp',
+  './assets/thumbs/rockettank.webp',
+  './assets/thumbs/rockettruck.webp',
+  './assets/thumbs/stealthjet.webp',
+  './assets/thumbs/submarine.webp',
+  './assets/thumbs/swingwing.webp',
+  './assets/thumbs/tank.webp',
+  './assets/thumbs/twinjet.webp',
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
   './src/vehicle/Skies.js',
   './src/vehicle/Everyday.js',
@@ -97,7 +128,7 @@ const SHELL = [
   './assets/thumbs/woolies.webp',
   './assets/thumbs/xwing.webp',
   './assets/thumbs/yacht.webp',
-  './src/vehicle/Heroes.js',
+  './src/vehicle/Heroes.js', './src/vehicle/Horses.js',
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
@@ -127,7 +158,7 @@ const SHELL = [
   './src/world/Pads.js',
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
-  './src/world/Weather.js',
+  './src/world/Weather.js', './src/world/Mountains.js',
   './src/fx/Effects.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',
@@ -183,6 +214,14 @@ self.addEventListener('activate', (e) => {
 // Network first, cache as offline fallback: edits show on reload, offline still works.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Button pictures: saved copy first, so no button waits on the network. A new version refetches them.
+  if (/\/assets\/(thumbs|missions)\//.test(e.request.url)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }))));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then((res) => {
       if (res.ok) {
