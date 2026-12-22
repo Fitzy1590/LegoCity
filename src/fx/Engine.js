@@ -7,6 +7,7 @@ import { audio, out, note } from './Sound.js';
 export const ENGINES = {
   red: ['sawtooth', 62, 150, 1.5, 900, 24, 0.25, 0.05],
   purple: ['sawtooth', 74, 180, 2.01, 1300, 30, 0.2, 0.05],
+  custom: ['sawtooth', 74, 180, 2.01, 1300, 30, 0.2, 0.05],
   monster: ['sawtooth', 36, 70, 1.01, 420, 11, 0.7, 0.25],
   woolies: ['triangle', 55, 80, 2.02, 700, 16, 0.3, 0.1],
   digger: ['square', 34, 36, 1.5, 380, 8, 0.8, 0.2],
