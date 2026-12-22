@@ -1,6 +1,6 @@
 // Animal calls, the moon rocket, kart race moments, sword swoosh and a few action sounds.
 // All made here from scratch (no recordings, no film clips): each is rendered once, then replayed.
-import { FX, TRICKS, SHOTS } from './Sound.js';
+import { FX, TRICKS, SHOTS, audio, out } from './Sound.js';
 import { render, sfx } from './Engine.js';
 
 const TAU = Math.PI * 2;
@@ -265,3 +265,33 @@ Object.assign(MOMENTS, {
   neigh: sound([0, { len: 1.2, f: wobble((t) => (t < 0.2 ? line(600, 1150, 0.2)(t) : line(1150, 360, 1)(t - 0.2)), 13, 0.11), saw: 0.7, noise: 0.5, low: 0.4, am: 13, depth: 0.35, rise: 0.05, fall: 0.4, drive: 2 }]),
   hoof: sound([0, { len: 0.09, f: line(150, 70, 0.07), noise: 2, low: 0.14, rise: 0.003, fall: 0.07, drive: 2 }]),
 });
+
+// Ejecting from a plane: seat spring, canopy opening, feet landing.
+Object.assign(MOMENTS, {
+  eject: sound([0, { len: 0.09, noise: 4, low: 0.4, rise: 0.003, fall: 0.07, drive: 3 }], [0.03, { len: 0.55, f: wobble(line(140, 900, 0.3), 24, 0.18), saw: 0.3, fall: 0.35 }]),
+  whoomph: sound([0, { len: 0.6, f: line(120, 45, 0.3), noise: 4, low: 0.09, rise: 0.02, fall: 0.45, drive: 3 }], [0.1, { len: 0.35, noise: 1.5, low: 0.5, am: 26, depth: 0.8, fall: 0.25 }]),
+  touchdown: sound([0, { len: 0.28, f: line(130, 48, 0.2), noise: 2.5, low: 0.08, rise: 0.003, fall: 0.22, drive: 3 }], [0.16, note(784, 0.3)], [0.3, note(1047, 0.45)]),
+});
+
+// Rushing air. Call every frame while it should blow; it dies away by itself when the calls stop.
+let air = null;
+export function wind(volume, pitch) {
+  const a = audio(), t = a.currentTime;
+  if (!air) {
+    const source = a.createBufferSource(), filter = a.createBiquadFilter(), gain = a.createGain();
+    source.buffer = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    source.buffer.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.Q.value = 0.7;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(out());
+    source.start();
+    air = { filter, gain };
+  }
+  for (const [param, value] of [[air.gain.gain, volume], [air.filter.frequency, pitch]]) {
+    param.cancelScheduledValues(t);
+    param.setTargetAtTime(value, t, 0.1);
+  }
+  air.gain.gain.setTargetAtTime(0, t + 0.25, 0.08);
+}

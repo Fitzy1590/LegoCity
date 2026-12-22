@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { PLANES } from '../vehicle/Plane.js';
-import { note } from '../fx/Sound.js';
+import { MOMENTS, wind } from '../fx/Voices.js';
 
 const HIGH = 20;            // no ejecting lower than this above the ground
 const AUTO = 55;            // the parachute opens by itself here
@@ -47,7 +47,7 @@ export function createEject(scene, { car, walker, world, allowed, bail, park }) 
     phase = 'chute';
     chute.visible = true;
     chute.scale.setScalar(0.1);
-    note(200, 0, 0.35, 'sawtooth', 0.08, 700);
+    MOMENTS.whoomph(0.45);
   }
   function eject() {
     if (phase || !flying()) return;
@@ -61,7 +61,7 @@ export function createEject(scene, { car, walker, world, allowed, bail, park }) 
     phase = 'fall';
     t = 0;
     vy = POP;
-    note(180, 0, 0.25, 'square', 0.1, 900);
+    MOMENTS.eject(0.4);
   }
   function end() {
     phase = null;
@@ -93,6 +93,8 @@ export function createEject(scene, { car, walker, world, allowed, bail, park }) 
       chair.visible = t < 2.2;
       chair.position.set(w.x, w.y - (t > 0.9 ? (t - 0.9) * (t - 0.9) * 40 : 0), w.z);
       chair.rotation.set(t > 0.9 ? t * 3 : 0, w.heading, 0);
+      if (phase === 'fall') wind(0.12 + Math.min(0.25, Math.max(0, -vy) / 300), 500 + Math.max(0, -vy) * 8);
+      else wind(0.07, 320 + Math.sin(t * 1.7) * 90);
       if (phase === 'chute') {
         chute.position.set(w.x, w.y, w.z);
         chute.rotation.set(0, w.heading, Math.sin(t * 2) * 0.08);
@@ -100,8 +102,7 @@ export function createEject(scene, { car, walker, world, allowed, bail, park }) 
       }
       if (t > 0.5 && height <= 1.2 && vy < 0) {
         end();
-        note(520, 0, 0.12, 'triangle', 0.14);
-        note(780, 0.14, 0.2, 'triangle', 0.14);
+        MOMENTS.touchdown(0.4);
       }
     }
     button.hidden = !(phase === 'fall' || (!phase && !onFoot && flying()));
