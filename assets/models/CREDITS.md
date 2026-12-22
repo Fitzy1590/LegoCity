@@ -1,7 +1,7 @@
 # Model credits
 
 Built from the LDraw parts library and Official Model Repository (ldraw.org), redistributed under CCAL 2.0 (Creative Commons Attribution). See CAlicense.txt and CAreadme.txt.
-Changes: converted to triangle meshes, studs simplified, hidden underside detail removed.
+Changes: converted to triangle meshes, studs simplified, hidden underside detail removed, meshes simplified.
 
 - detective.bin.gz: LDraw OMR set 10246-1, model by Willy Tschager [Holly-Wood]
 - bank.bin.gz: LDraw OMR set 10251-1, model by Merlijn Wissink [Legolijntje]
