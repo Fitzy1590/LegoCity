@@ -57,7 +57,9 @@ const TiltShift = {
 // Returns { renderer, scene, camera, update(dt), resize() }.
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  let ratio = Math.min(window.devicePixelRatio, 2.5);
+  // Phones have far more pixels than they can fill at speed, so start modest and adapt.
+  const MAX_RATIO = Math.min(window.devicePixelRatio, 1.5), MIN_RATIO = 0.85;
+  let ratio = MAX_RATIO;
   renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -91,7 +93,7 @@ export function createScene(canvas) {
   const sun = new THREE.Vector3(-45, 70, 25);
   key.position.copy(sun);
   key.castShadow = true;
-  const shadowSize = renderer.capabilities.maxTextureSize >= 8192 ? 4096 : 2048;
+  const shadowSize = matchMedia('(pointer: coarse)').matches ? 1024 : 2048;
   key.shadow.mapSize.set(shadowSize, shadowSize);
   key.shadow.camera.left = -80;
   key.shadow.camera.right = 80;
@@ -111,7 +113,7 @@ export function createScene(canvas) {
 
   const composer = new EffectComposer(renderer);
   // The canvas's antialias does not reach the post-processing buffers, so they need their own.
-  composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
+  composer.renderTarget1.samples = composer.renderTarget2.samples = 2;
   const view = new RenderPass(scene, camera);
   composer.addPass(view);
   const tilt = new ShaderPass(TiltShift);
@@ -155,15 +157,17 @@ export function createScene(canvas) {
     lamp.emissiveIntensity = night ? 0.9 : 1;
   }
 
-  // A weaker phone trades sharpness for speed: step the resolution down while frames are slow.
+  // A weaker phone trades sharpness for speed: step the resolution down while frames are slow,
+  // and back up once there is plenty of headroom.
   let frames = 0, since = performance.now();
   function adapt() {
-    if (++frames < 90) return;
+    if (++frames < 45) return;
     const fps = (frames * 1000) / (performance.now() - since);
     frames = 0;
     since = performance.now();
-    if (fps < 28 && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.5);
+    const next = fps < 45 ? Math.max(MIN_RATIO, ratio - 0.2) : fps > 57 ? Math.min(MAX_RATIO, ratio + 0.1) : ratio;
+    if (next !== ratio) {
+      ratio = next;
       renderer.setPixelRatio(ratio);
       resize();
     }
