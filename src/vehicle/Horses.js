@@ -140,7 +140,7 @@ export function createHorses(scene, walker) {
   }
 
   function mount() {
-    if (!model || mode === 'ridden' || gap() > NEAR || walker.state.type !== 'walker') return false;
+    if (!model || mode === 'ridden' || gap() > NEAR || walker.state.type !== 'walker' || walker.state.airborne) return false;
     mode = 'ridden';
     Object.assign(walker.state, { x: at.x, z: at.z, seat: SEAT * (HORSES[horse].scale || 1) - HIP, halt: false, airborne: true, vy: 0 });
     MOMENTS.neigh?.();
@@ -201,7 +201,7 @@ export function createHorses(scene, walker) {
   return {
     whistle, mount, dismount, hide, update,
     get riding() { return mode === 'ridden'; },
-    get near() { return (mode === 'waiting' || mode === 'coming') && gap() < NEAR; },
+    get near() { return (mode === 'waiting' || mode === 'coming') && !walker.state.airborne && gap() < NEAR; },
   };
 }
 
