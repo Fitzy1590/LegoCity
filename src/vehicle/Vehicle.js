@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { FLIERS } from './Plane.js';
+import { BOATS, sailBoat } from './Boats.js';
 import { MONSTERS } from './MonsterJam.js';
 import { SPRINGS } from '../world/Party.js';
 
@@ -137,6 +138,7 @@ export function createVehicle(scene, type = 'red') {
     state.sprung = -1;
     group.children.forEach((o) => { if (o.userData.spin) o.rotation[o.userData.spin] += dt * 22; });
     if (FLIERS[state.type] && !state.loop) return updateFlier(dt, input, w);
+    if (BOATS[state.type]) return updateAfloat(dt, input);
     if (state.loop) {
       updateLoop(dt);
       if (state.loop) return state;
@@ -258,6 +260,20 @@ export function createVehicle(scene, type = 'red') {
       group.rotation.order = 'YXZ';
       group.rotation.z = state.lean;
     }
+    return state;
+  }
+
+  function updateAfloat(dt, input) {
+    Object.assign(state, { jump: null, loop: null, sprung: -1, landedAir: 0, airtime: 0 });
+    sailBoat(state, dt, input);
+    if (state.airborne) {   // a hop off the waves
+      state.vy -= GRAVITY * dt;
+      state.y += state.vy * dt;
+      if (state.y <= 0) Object.assign(state, { y: 0, vy: 0, airborne: false });
+    }
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.order = 'YXZ';
+    group.rotation.set(0, state.heading, state.bank);
     return state;
   }
 

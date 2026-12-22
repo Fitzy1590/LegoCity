@@ -49,6 +49,14 @@ export const DESERT = { x: Math.cos(away) * 2700, z: Math.sin(away) * 2700 };
 const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'kingdom', 'dino', 'fair',
   'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown'];
 
+// More cities right out to the edges, one to every TOWNS square, so it is never countryside for long.
+export const TOWNS = 2200;
+export function townNear(x, z) {
+  const i = Math.round(x / TOWNS), j = Math.round(z / TOWNS);
+  if ((!i && !j) || Math.max(Math.abs(i), Math.abs(j)) > 4) return null;   // the start has CITY
+  return { x: i * TOWNS + (hash(i + 7, j) - 0.5) * 360, z: j * TOWNS + (hash(j, i + 13) - 0.5) * 360 };
+}
+
 export function districtAt(x, z) {
   if (Math.abs(z - AIRPORT.z) < 215 && Math.abs(x - AIRPORT.x) < 545) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
@@ -58,6 +66,13 @@ export function districtAt(x, z) {
   if (city < 800) return 'midtown';
   if (city < 1400) return 'suburb';
   if (Math.hypot(x - DESERT.x, z - DESERT.z) < 2100) return 'desert';
+  const town = townNear(x, z);
+  if (town) {
+    const d = Math.hypot(x - town.x, z - town.z);
+    if (d < 300) return 'downtown';
+    if (d < 560) return 'midtown';
+    if (d < 900) return 'suburb';
+  }
   return WILDS[Math.floor(hash(Math.floor(x / 600) + 41, Math.floor(z / 600) - 17) * WILDS.length)];
 }
 
