@@ -113,7 +113,7 @@ function beep() { horn(car.state.type); bark(); }
 let afloat = false;   // a land vehicle floating: the trick button is DIVE
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && afloat && !walking && !BOATS[car.state.type] && !(car.state.type in ARMED) && !(car.state.type in GUNS)) text = 'DIVE';
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
@@ -123,7 +123,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -215,10 +215,10 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
-  if (walking) heroes.dress(driver);
+  if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
 });
-heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) { heroes.dress(driver); label(); } });
 document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
 addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
@@ -819,6 +819,7 @@ function loop(now) {
 
   target.set(s.x, s.y, s.z);
   aim(s, raw);
+  world.smash.update(dt, s.x, s.z, world.colliders);
   views.lens();
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
@@ -862,7 +863,9 @@ function stroll(dt, raw, now) {
   skyPlanes.update(dt, s);
   traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
   views.lens();
-  views.walk(raw, s, world.colliders);
+  heroes.step(dt, world, effects);
+  world.smash.update(dt, s.x, s.z, world.colliders);
+  views.walk(raw, s, world.colliders, walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);

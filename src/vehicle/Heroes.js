@@ -4,6 +4,7 @@ import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { fig } from './Accessories.js';
+import { GIANTS, createGiants } from './Giants.js';
 
 export const SWORDS = { cyan: 0x00f2fe, green: 0x3bff6a, blue: 0x3a6bff, purple: 0xb45cff, red: 0xff2d2d, orange: 0xff9a1f, pink: 0xff5cc8 };
 
@@ -60,7 +61,7 @@ const SWING_TIME = 0.35, REACH = 7;
 
 export function createHeroes(scene, walker) {
   const saved = JSON.parse(localStorage.getItem('legocity.hero') || '{}');
-  let who = saved.who === 'driver' || HEROES[saved.who] ? saved.who : 'nova';
+  let who = saved.who === 'driver' || HEROES[saved.who] || GIANTS[saved.who] ? saved.who : 'nova';
   let colour = SWORDS[saved.colour] ? saved.colour : 'cyan';
   const held = makeSword(false), view = makeSword(true);
   held.position.set(-1.6, 2.1, 0.4);
@@ -68,6 +69,7 @@ export function createHeroes(scene, walker) {
   view.visible = false;
   scene.add(view);
   let swinging = 0;
+  const giants = createGiants(walker), act = document.getElementById('swing');
 
   const sheet = document.getElementById('heroes');
   const mark = () => sheet.querySelectorAll('[data-hero], [data-sword]')
@@ -79,7 +81,8 @@ export function createHeroes(scene, walker) {
     b.textContent = text;
     return b;
   };
-  document.getElementById('hero-list').append(...Object.entries(HEROES).map(([id, h]) => button('hero', id, h.name)), button('hero', 'driver', 'MY DRIVER'));
+  document.getElementById('hero-list').append(...Object.entries(HEROES).map(([id, h]) => button('hero', id, h.name)), button('hero', 'driver', 'MY DRIVER'),
+    ...Object.entries(GIANTS).map(([id, g]) => button('hero', id, g.name)));
   document.getElementById('sword-list').append(...Object.entries(SWORDS).map(([name, hex]) => {
     const b = button('sword', name, '');
     b.setAttribute('aria-label', `${name} sword`);
@@ -96,11 +99,15 @@ export function createHeroes(scene, walker) {
 
   // Dress the walker: the chosen hero with a sword, or the garage driver without one.
   function dress(driver) {
-    const hero = HEROES[who];
-    walker.dress(hero ? who : driver, hero?.draw);
+    const hero = HEROES[who], giant = GIANTS[who];
+    giants.clear();
+    walker.dress(hero || giant ? who : driver, hero?.draw, giant);
     if (hero) walker.group.add(held);
     else walker.group.remove(held);
-    document.body.classList.toggle('sword', !!hero);
+    // The second round button swings a sword, or does a giant's special move.
+    document.body.classList.toggle('sword', !!(hero || giant));
+    act.textContent = giant ? giant.special : 'SWING';
+    if (giant) giants.roar(giant);
   }
 
   sheet.addEventListener('click', (e) => {
@@ -112,6 +119,7 @@ export function createHeroes(scene, walker) {
 
   // Knocks over bricks and small things just ahead: never walls or tall buildings.
   function swing(world) {
+    if (GIANTS[who]) return giants.special(GIANTS[who], world);
     if (!HEROES[who] || swinging > 0) return;
     swinging = SWING_TIME;
     MOMENTS.swoosh(0.3);
@@ -143,5 +151,11 @@ export function createHeroes(scene, walker) {
     view.scale.setScalar(0.45);
   }
 
-  return { dress, swing, update, hide: () => { view.visible = false; } };
+  return {
+    dress, swing, update,
+    get giant() { return GIANTS[who]; },
+    step: giants.update,
+    roar: () => GIANTS[who] && giants.roar(GIANTS[who]),
+    hide: () => { view.visible = false; giants.clear(); },
+  };
 }
