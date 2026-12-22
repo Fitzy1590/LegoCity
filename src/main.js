@@ -24,6 +24,7 @@ import { createSky } from './world/Sky.js';
 import { createRailway } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
+import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
@@ -276,7 +277,9 @@ function loop(now) {
     effects.explode(...blast);
     replay.offer();
     burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
-    s.speed *= 0.8;
+    // Monster trucks ride up and over; everything else is slowed by the knock.
+    if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
+    else s.speed *= 0.8;
   });
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
