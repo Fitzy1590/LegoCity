@@ -9,6 +9,8 @@ const SHELL = [
   './src/world/modes/CoastGuardMode.js',
   './assets/missions/volcano.jpg',
   './src/world/modes/VolcanoMode.js',
+  './src/world/modes/FishingMode.js',
+  './assets/missions/fishing.jpg',
   './assets/missions/demolish.jpg',
   './src/world/modes/DemolitionMode.js',
   './src/world/modes/PizzaMode.js',
