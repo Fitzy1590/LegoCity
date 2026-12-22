@@ -1,3 +1,4 @@
+import { boom } from './Engine.js';
 import * as THREE from 'three';
 
 // Explosion, smoke, spark, dust and boost-flame effects: pooled sprites with painted textures.
@@ -106,6 +107,7 @@ export function createEffects(scene) {
 
   // power: impact speed. Fire bricks, smoke and a ring burst from the point of impact.
   function explode(x, y, z, power) {
+    boom(power);
     const k = Math.min(1, 0.45 + power / 60);
     for (let i = 0; i < 34 * k; i++) {
       const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 20;

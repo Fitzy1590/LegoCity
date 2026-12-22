@@ -1,8 +1,17 @@
 // Synthesised horns and vehicle sounds with Web Audio. No audio files, so it works offline.
 
-let ctx = null, noiseBuffer = null;
+let ctx = null, noiseBuffer = null, master = null;
 
-function audio() {
+// Everything goes through one limiter, so engines, music and blasts never clip together.
+export function out() {
+  if (!master) {
+    master = audio().createDynamicsCompressor();
+    master.connect(ctx.destination);
+  }
+  return master;
+}
+
+export function audio() {
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') ctx.resume();
   return ctx;
@@ -20,7 +29,7 @@ export function note(pitches, at, dur, type = 'square', volume = 0.07, to = 0) {
     gain.gain.linearRampToValueAtTime(volume, t + 0.015);
     gain.gain.setValueAtTime(volume, t + dur * 0.8);
     gain.gain.linearRampToValueAtTime(0, t + dur);
-    osc.connect(gain).connect(a.destination);
+    osc.connect(gain).connect(out());
     osc.start(t);
     osc.stop(t + dur);
   }
@@ -43,7 +52,7 @@ function hiss(at, dur, frequency, volume = 0.15, kind = 'bandpass') {
   gain.gain.linearRampToValueAtTime(volume, t + 0.05);
   gain.gain.setValueAtTime(volume, t + dur * 0.7);
   gain.gain.linearRampToValueAtTime(0, t + dur);
-  src.connect(filter).connect(gain).connect(a.destination);
+  src.connect(filter).connect(gain).connect(out());
   src.start(t);
   src.stop(t + dur);
 }

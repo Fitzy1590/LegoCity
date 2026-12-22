@@ -40,6 +40,7 @@ export function createVehicle(scene, type = 'red') {
     jump: null,           // the big ramp being flown from, else null
     fired: new Set(),     // blasts already set off on this flight
     ringTimer: 0,
+    padSpeed: 0, padTimer: 0,   // speed pad under way
     prevX: 0,
   };
   setType(type);
@@ -153,6 +154,8 @@ export function createVehicle(scene, type = 'red') {
     else if (state.speed > 0) state.speed = Math.max(0, state.speed - FRICTION * dt);
     else state.speed = Math.min(0, state.speed + FRICTION * dt);
     state.ringTimer = Math.max(0, state.ringTimer - dt);
+    state.padTimer = Math.max(0, state.padTimer - dt);
+    if (state.padTimer && !input.back) state.speed = Math.max(state.speed, state.padSpeed);
 
     const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     state.heading += turn * TURN_RATE * (state.speed / MAX_SPEED) * dt;  // negative speed reverses steering

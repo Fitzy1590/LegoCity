@@ -11,16 +11,21 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-import { horn } from './fx/Sound.js';
+import { horn, FX } from './fx/Sound.js';
+import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createPads } from './world/Pads.js';
+import { createTrain } from './world/Train.js';
+import { createWeather } from './world/Weather.js';
+import { createBoat } from './vehicle/Boat.js';
+import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
-import { steerHelp } from './vehicle/Helper.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createMissions } from './world/Missions.js';
 
@@ -74,10 +79,11 @@ const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
 const paint = saved.paint || {};
-let helper = saved.helper !== false;   // on until switched off
 let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
+const boat = createBoat(scene);
+const wash = createCarWash(scene);
 riders.set(driver, sticker);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
@@ -92,10 +98,7 @@ function choose() {
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
   label();
-  const h = garageUI.querySelector('[data-helper]');
-  h.classList.toggle('picked', helper);
-  h.textContent = `STEERING HELPER ${helper ? 'ON' : 'OFF'}`;
-  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, helper, driver, sticker, build }));
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, build }));
 }
 function setGarage(open) {
   replay.cancel();
@@ -111,8 +114,6 @@ garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
   if (swatch) paint[picked] = swatch.dataset.paint;
-  const toggled = e.target.closest('[data-helper]');
-  if (toggled) helper = !helper;
   const who = e.target.closest('[data-driver]'), decal = e.target.closest('[data-sticker]');
   const part = e.target.closest('[data-part]'), tab = e.target.closest('[data-tab]');
   if (who) driver = who.dataset.driver;
@@ -122,7 +123,7 @@ garageUI.addEventListener('click', (e) => {
     mark('data-tab', tab.dataset.tab);
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
   }
-  if (pick || swatch || toggled || who || decal || part) choose();
+  if (pick || swatch || who || decal || part) choose();
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
@@ -166,8 +167,11 @@ function say(text) {
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
-world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
-world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
+const pads = createPads(scene, world);
+const train = createTrain(scene, world.colliders);
+const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
+world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
+world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
 const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 
@@ -181,28 +185,37 @@ function loop(now) {
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
+    engine(car.state);
     garage.update(raw, canvas.clientWidth / canvas.clientHeight);
     update();
     requestAnimationFrame(loop);
     return;
   }
   if (replay.play(raw)) {
+    engine(null);
     riders.follow(car.group);
     follow(car.group.position);
     update();
     requestAnimationFrame(loop);
     return;
   }
-  if (helper) steerHelp(car.state, dt, input.state);
   const s = car.update(dt, input.state, world);
   let blast;
+  engine(s, input.state);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
+  boat.update(dt, car, world);
+  const washing = wash.update(dt, s);
+  if (washing === 'in') FX.water(3);
+  if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);
   pickups.update(dt, car);
+  pads.update(dt, car);
+  train.update(dt, s);
+  weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
 
@@ -240,7 +253,7 @@ function loop(now) {
   });
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
-  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
+  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }
   lastX = s.x;
   if (s.jump) slowMo.stop();   // big flights are already floaty
   else if (s.landedAir > MEGA_AIR && s.landedAir < 2) slowMo.start(BULLET_MS);

@@ -4,6 +4,8 @@ import { createStudTexture } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
+import { RAIL } from './Train.js';
+import { buildPlace, placeAt } from './Town.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
 // its size costs nothing per frame. Layout.js decides what goes where, differently every load.
@@ -125,6 +127,8 @@ function cactus(kit, x, z) {
 // One 60-unit block of the given district, centred at (x, z).
 function block(kit, type, x, z, put) {
   const r = hash(x, z);
+  const place = placeAt(x, z);
+  if (place) return buildPlace(place, kit, x, z, put);
   if (type === 'sea') {
     if (r > 0.8) put(x, z, 26, 10, 10, () => {
       kit.box('red', x, 0, z, 26, 3, 10);
@@ -538,6 +542,8 @@ export function createCity(scene, colliders) {
       if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) return;
       const type = districtAt(x, z);
       if (type === 'airport') return;
+      // The ring of blocks the railway runs through stays open grass.
+      const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
       if (GROUND[type]) {
         const size = type === 'sea' || type === 'desert' ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
@@ -550,6 +556,7 @@ export function createCity(scene, colliders) {
         if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
       }
+      if (railway) return;
       if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
         if (inJumpLane(px, pz, w, d)) return;
@@ -655,7 +662,26 @@ export function createCity(scene, colliders) {
     return { x: 0, z: 0, heading: 0 };
   }
 
+  // The nearest 'fire', 'police', 'hospital', 'school', 'petrol' or 'shops' block to (x, z):
+  // { x, z } of its middle and `door`, a road point beside it. Null if none within 40 blocks.
+  function findPlace(kind, x = 0, z = 0) {
+    for (let r = 0; r < 40; r++) {
+      let best = null, near = Infinity;
+      for (let i = -r; i <= r; i++) {
+        for (let k = -r; k <= r; k++) {
+          if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
+          const bx = centre(x) + i * 60, bz = centre(z) + k * 60, d = Math.hypot(bx - x, bz - z);
+          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
+          near = d;
+          best = { x: bx, z: bz };
+        }
+      }
+      if (best) return { ...best, door: roadPoint(best.x, best.z + 30) };
+    }
+    return null;
+  }
+
   const runway = { x: AIRPORT.x - 500, z: AIRPORT.z, heading: Math.PI / 2, length: 1000, width: 70 };
-  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, isWater, waterSpot, roadPoint };
+  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, isWater, waterSpot, roadPoint, findPlace };
   return api;
 }

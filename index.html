@@ -59,12 +59,13 @@
     #replay { position: fixed; top: 130px; left: 12px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
     #replay[hidden] { display: none; }
     body.in-garage #replay { display: none; }
-    #garage .helper { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); white-space: nowrap; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
-    #garage .helper.picked { background: #287F46; }
     #side { position: fixed; right: 12px; top: 84px; display: flex; flex-direction: column; gap: 12px; }
     #side button { width: 52px; height: 52px; }
     #snap { font-size: 11px; }
     #music.off { opacity: .55; text-decoration: line-through; }
+    #rain.off { opacity: .55; }
+    #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
+    #rain-tint[hidden] { display: none; }
     #book { color: #b98900; } #book.new { background: #F2CD37; color: #1B1D22; }
     .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.94); color: #fff; }
     .sheet[hidden] { display: none; }
@@ -76,11 +77,13 @@
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
     body.in-garage #side, body.in-garage #mission { display: none; }
     #side #play { font-size: 24px; background: #287F46; color: #fff; }
-    #mission { position: fixed; top: 176px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 800 18px/1 system-ui, sans-serif; }
+    #mission { position: fixed; top: 176px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 800 18px/1 system-ui, sans-serif; }
     #mission[hidden] { display: none; }
     #mission button { width: 44px; height: 44px; font-size: 20px; }
     #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
-    button.tile { height: 88px; border-radius: 18px; background: #0055BF; font-size: 44px; }
+    button.tile { height: 88px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; }
+    button.tile img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+    #mission-text { display: flex; align-items: center; gap: 6px; } #mission-text img { height: 40px; border-radius: 8px; }
     #garage .tabs, #garage .parts { display: flex; gap: 8px; }
     button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
@@ -89,6 +92,7 @@
 </head>
 <body>
   <canvas id="scene" aria-label="LEGO City scene"></canvas>
+  <div id="rain-tint" hidden></div>
   <button class="btn" id="replay" aria-label="Slow motion replay" hidden>&#9654; REPLAY</button>
   <div id="hud-top">
     <button class="btn small" id="menu" aria-label="Garage" title="Garage">&#9776;</button>
@@ -98,6 +102,7 @@
   <div id="side">
     <button class="btn small" id="play" aria-label="Play a mission">&#9654;</button>
     <button class="btn small" id="music" aria-label="Music">&#9835;</button>
+    <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
     <button class="btn small" id="snap" aria-label="Take a photo">PHOTO</button>
     <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
   </div>
@@ -121,7 +126,6 @@
   <div id="gold" aria-label="Gold collected"><i></i><span id="coins">0</span></div>
   <div id="garage" hidden>
     <h1>MY GARAGE</h1>
-    <button class="helper" data-helper aria-label="Steering helper">STEERING HELPER</button>
     <div class="paints">
       <button class="swatch" data-paint="red" aria-label="Paint red" style="background:#c91a09"></button>
       <button class="swatch" data-paint="orange" aria-label="Paint orange" style="background:#fe8a18"></button>

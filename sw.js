@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v40';
+const CACHE = 'legocity-v61';
 const SHELL = [
   './src/gfx/LDraw.js',
   './src/world/District.js',
@@ -8,17 +8,22 @@ const SHELL = [
   './src/world/Party.js',
   './src/world/Traffic.js',
   './src/world/Missions.js',
-  './src/vehicle/Accessories.js', './src/vehicle/Custom.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race'].map((n) => `./assets/missions/${n}.jpg`),
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/vehicle/Custom.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
-  './src/fx/SlowMo.js', './src/fx/Replay.js', './src/vehicle/Helper.js',
+  './src/fx/SlowMo.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
-  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Extras.js',
+  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',
   './src/world/Jumps.js',
   './src/world/Pickups.js',
   './src/world/Trex.js',
   './src/world/Layout.js',
+  './src/world/Town.js',
+  './src/world/Pads.js',
+  './src/world/Train.js',
+  './src/world/Weather.js',
   './src/fx/Effects.js',
   'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',

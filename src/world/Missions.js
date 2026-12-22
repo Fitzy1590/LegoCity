@@ -9,16 +9,16 @@ import { note } from '../fx/Sound.js';
 // [x, z] road centres), so this works on any map.
 
 const BOARDS = 20;
-// [menu name, spoken instruction, picture]
+// [menu name, spoken instruction]; each has a picture in assets/missions/
 const LIST = {
-  fire: ['FIRE', 'Fire! Follow the arrows.', '🚒'],
-  police: ['POLICE', 'Catch the robber!', '🚓'],
-  delivery: ['PARCELS', 'Deliver the parcels.', '📦'],
-  taxi: ['TAXI', 'Someone needs a ride.', '🚕'],
-  pigs: ['PIGS', 'The pigs got out! Find them.', '🐷'],
-  build: ['BUILD', 'Take the bricks to the building site.', '🏠'],
-  boards: ['BOARDS', 'Smash the purple boards!', '🟪'],
-  race: ['RACE', 'Ready for a race?', '🏁'],
+  fire: ['FIRE', 'Fire! Follow the arrows.'],
+  police: ['POLICE', 'Catch the robber!'],
+  delivery: ['PARCELS', 'Deliver the parcels.'],
+  taxi: ['TAXI', 'Someone needs a ride.'],
+  pigs: ['PIGS', 'The pigs got out! Find them.'],
+  build: ['BUILD', 'Take the bricks to the building site.'],
+  boards: ['BOARDS', 'Smash the purple boards!'],
+  race: ['RACE', 'Ready for a race?'],
 };
 
 // Points every 20 units along every road.
@@ -118,8 +118,9 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
   // A picture of the mission, with a dot for each step. No words.
   const banner = document.getElementById('mission');
   const label = document.getElementById('mission-text');
-  let icon = '';
-  const show = (done = 0, of = 0) => { label.textContent = icon + ' ' + '●'.repeat(done) + '○'.repeat(of - done); banner.hidden = false; };
+  let icon = '';   // the running mission's id
+  const picture = (id, name) => Object.assign(new Image(), { src: `assets/missions/${id}.jpg`, alt: name });
+  const show = (done = 0, of = 0) => { label.replaceChildren(picture(icon, LIST[icon][0]), '●'.repeat(done) + '○'.repeat(of - done)); banner.hidden = false; };
 
   const ding = () => [659, 880].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
 
@@ -334,7 +335,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
     },
     boards(s) {
       show();
-      label.textContent = `${icon} ${smashed.size}`;
+      label.append(String(smashed.size));
       return () => {
         const left = boards.filter((b) => b.g.visible);
         const d = (b) => Math.hypot(b.g.position.x - s.x, b.g.position.z - s.z);
@@ -407,7 +408,7 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
       burst.shatter(Array.from({ length: 16 }, (_, n) => ({ x: p.x + (n % 4) * 2 - 3, y: 3 + Math.floor(n / 4), z: p.z, w: 1.6, h: 1, d: 1, color: n % 3 ? purple : 0xf2cd37 })),
         Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
       ding();
-      if (run && icon === LIST.boards[2]) label.textContent = `${icon} ${smashed.size}`;
+      if (run && icon === 'boards') label.lastChild.textContent = String(smashed.size);
       if (smashed.size >= 5) award('boards');
       if (smashed.size === BOARDS) {   // all found: put them back for another go
         smashed.clear();
@@ -419,8 +420,8 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
 
   function start(id, s) {
     stop();
-    const [, words, picture] = LIST[id];
-    icon = picture;
+    const [, words] = LIST[id];
+    icon = id;
     show();
     speak(words);
     run = START[id](s);
@@ -430,10 +431,10 @@ export function createMissions(scene, { world, burst, speak, award, jumpTo }) {
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
-  document.getElementById('play-list').replaceChildren(...Object.entries(LIST).map(([id, [name, , picture]]) => {
+  document.getElementById('play-list').replaceChildren(...Object.entries(LIST).map(([id, [name]]) => {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.textContent = picture;
+    b.append(picture(id, ''));
     b.setAttribute('aria-label', name);
     b.addEventListener('click', () => { sheet.hidden = true; if (player) start(id, player); });
     return b;

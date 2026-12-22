@@ -1,6 +1,7 @@
 // Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
 import * as THREE from 'three';
 import { brickColor } from '../gfx/Kit.js';
+import { crumble } from '../fx/Engine.js';
 
 const PIECES = 30;
 const PAD = 2.5;    // awnings and trim stick out past the collider
@@ -85,6 +86,7 @@ export function createSmash(scene, burst) {
     const step = Math.max(1, found.length / PIECES);
     const pieces = [];
     for (let i = 0; i < found.length; i += step) pieces.push(found[Math.floor(i)]);
+    crumble();
     burst.shatter(pieces, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
   }
   // Parts of the city built later (far districts) are filed as they appear.
