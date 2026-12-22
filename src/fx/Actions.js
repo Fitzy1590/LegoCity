@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FX } from './Sound.js';
+import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
 import { MACHINE_ACTIONS, MACHINE_RIGS } from './MachineActions.js';
 import { createAbilities } from './Abilities.js';
@@ -193,7 +193,7 @@ export function createActions(scene, traffic) {
       car.group.add(root);
       run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * 0.5 + 2 };
     }
-    FX[def.sound](def.time);
+    (TRICKS[type] || FX[def.sound])(def.time);
     if (def.bomb) abilities.drop(car.state);
     if (def.cloak) abilities.cloak(car);
     if (def.squash) traffic.squash(car.state.x, car.state.z);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createFoam } from './Foam.js';
 import { zap, missile, hit } from './Engine.js';
+import { SHOTS } from './Sound.js';
 
 export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
 const GUN = { speed: 260, every: 0.16 }, MISSILE = { speed: 150, every: 0.7, radius: 16 };
@@ -135,13 +136,13 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
         const bolt = launch(bolts, car, GUN.speed, muzzle);
         if (bolt) { bolt.halo.material.color.setHex(colour); fired = true; }
       }
-      if (fired) zap();
+      if (fired) (SHOTS[s.type] || zap)();
     }
     if (colour && state.missile && launcher <= 0) {
       launcher = MISSILE.every;
       side = -side;
       const rocket = launch(rockets, car, MISSILE.speed, [side * 4, 3, 6]);
-      if (rocket) { rocket.missile = true; missile(); }
+      if (rocket) { rocket.missile = true; missile(s.type === 'tie' ? 1.3 : s.type === 'falcon' ? 0.75 : 1); }
     }
     for (const list of [bolts, rockets]) {
       for (const shot of list) {

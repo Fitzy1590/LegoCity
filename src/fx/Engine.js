@@ -12,6 +12,8 @@ export const ENGINES = {
   sailboat: ['float', 0.35, 0.6, 0.6], speedboat: ['v8', 1.5, 2.8], jetski: ['moto', 1.15, 2.4], yacht: ['growl', 0.8, 1.4],
   tug: ['chug', 1.1, 1.6, 1.2], fishing: ['chug', 0.85, 1.3], fireboat: ['diesel', 1.05, 1.8, 1.2], pirate: ['float', 0.5, 0.8],
   cargoship: ['deep', 0.45, 0.7, 1.3], cruise: ['deep', 0.65, 0.95, 1.2],
+  tank: ['deep', 0.62, 1.05, 1.4], jeep: ['sedan', 1.2, 2.3], rockettruck: ['diesel', 0.6, 1.2, 1.3], armoured: ['growl', 0.62, 1.15, 1.3],
+  amphib: ['chug', 0.95, 1.6, 1.2], fighter: ['turbo', 1.6, 2.9], gunship: ['rotor', 0.75, 0.95, 1.3], battleship: ['deep', 0.35, 0.55, 1.5],
   crane: ['diesel', 0.55, 1, 1.3], steamroller: ['chug', 0.35, 0.55, 1.4], combine: ['diesel', 0.9, 1.4, 1.3], sweeper: ['buzz', 0.55, 1],
   groomer: ['growl', 0.55, 1.1, 1.2], forklift: ['hover', 0.5, 1], miningtruck: ['deep', 0.45, 0.8, 1.4], transporter: ['diesel', 0.5, 1.05, 1.2], rescue: ['rotor', 1.15, 1.45, 1.2],
   duckcar: ['buzz', 0.7, 1.2], bananacar: ['van', 1.6, 2.6], hotdogcar: ['sedan', 0.9, 1.7], rocketcar: ['rocket', 0.9, 2], sharkcar: ['growl', 0.9, 1.9],
@@ -173,14 +175,14 @@ export function zap() {
   }), 0.22, 0.92 + Math.random() * 0.16);
 }
 // Missile: ignition thump, then a rising rush while it flies. At most 3 at once.
-export function missile() {
+export function missile(speed = 1) {
   if (!ready || flying >= 3) return;
   flying++;
   let low = 0;
   play(shot('missile', 1.3, (t) => {
     low += (Math.random() * 2 - 1 - low) * (0.05 + 0.35 * Math.min(1, t * 1.4));
     return Math.tanh(low * 2.2 * Math.min(1, t * 30) * Math.exp(-t * 2) + Math.sin(2 * Math.PI * (70 * t + 90 * t * t)) * Math.exp(-t * 6) * 0.7);
-  }), 0.35, 0.9 + Math.random() * 0.2).onended = () => flying--;
+  }), 0.35, speed * (0.9 + Math.random() * 0.2)).onended = () => flying--;
 }
 // A shot landing: bang plus breaking bricks. A building coming down should use boom() instead.
 export function hit() {
