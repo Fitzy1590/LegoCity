@@ -47,6 +47,7 @@ import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
+import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
 
@@ -89,25 +90,32 @@ function bark() {
   const calls = { puppy: [380, 320], kitten: [900, 700], bunny: [1300, 1500], dino: [220, 160] }[kind];
   calls?.forEach((f, i) => note(f, 0.25 + i * 0.16, 0.12, 'sawtooth', 0.09, f * 0.7));
 }
+// A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
+const claimed = {};
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const mine = walking ? {} : claimed;
+  const text = mine.action?.text || (walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   actionButton.textContent = text;
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second));
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
   const second = !walking && ACTIONS[car.state.type]?.second;
-  document.querySelector('[data-action="missile"]').textContent = second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE';
+  document.querySelector('[data-action="missile"]').textContent = mine.missile?.text || (second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE');
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
   if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
-input.on('missile', (down) => { if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); } });
+input.on('missile', (down) => {
+  if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
+  if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
+});
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
   else if (walking) walker.jump();
+  else if (claimed.action) claimed.action.press();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
 const weapons = createWeapons(scene, {
@@ -135,6 +143,7 @@ viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
 function setWalking(on) {
   if (on) dogfight.stop();
+  if (on) flight.stop();
   if (on === walking) return;
   if (on) kart.stop();
   replay.cancel();
@@ -241,7 +250,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) { dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
+  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -330,6 +339,7 @@ window.addEventListener('zoo-complete', () => showEnd({
 }));
 function jumpTo(at, name) {
   if (typeof leaveMoon === 'function') leaveMoon();
+  flight.stop();
   dogfight.stop();
   kart.stop();
   setWalking(false);
@@ -371,7 +381,10 @@ function ride(type) {
     if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
   };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false) });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
+  claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
+  release: () => { delete claimed.action; delete claimed.missile; label(); },
+});
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 // Moon rocket (world/modes/MoonMode.js): it takes over the screen until it is done or left.
 const moon = createMoon({ scene, world, effects, follow, showScene, addGold: (n) => pickups.addGold(n) });
@@ -420,6 +433,10 @@ moon.again = enterMoon;
 moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
 missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
+// Passenger plane trip (world/Flight.js): the home airport to the far one.
+const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
+missions.addMode('FLY', 'assets/missions/flight.jpg', flight.choose);
+document.getElementById('play-list').addEventListener('click', () => flight.stop(), true);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -586,6 +603,7 @@ function loop(now) {
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
+  flight.update(dt, s, input.state);
   targets.update(dt, s);
   toys.update(dt, s);
   pals.update(dt, s);
@@ -659,12 +677,14 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8) {
-    // Flying: follow from behind and a little above, looking well ahead over the city.
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+    // Flying (and the whole flight trip, as airliners fill a phone screen up close): follow from
+    // behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    desired.set(s.x - fx * 62, s.y + 34, s.z - fz * 62);
+    const out = flight.on ? 1.6 : 1;
+    desired.set(s.x - fx * 62 * out, s.y + 34 * out, s.z - fz * 62 * out);
     lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
