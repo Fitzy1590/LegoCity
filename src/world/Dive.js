@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createColorMaterial } from '../gfx/LegoMaterials.js';
-import { note } from '../fx/Sound.js';
+import { MOMENTS } from '../fx/Voices.js';
 
 const R = 110, DEPTH = 9;
 
@@ -76,11 +76,11 @@ export function createDive({ addGold }) {
     heading = 0;
     camera.position.set(0, DEPTH + 24, -42);
     chests.forEach((c) => { c.visible = true; });
-    note(500, 0, 0.5, 'sine', 0.12, 200);
+    MOMENTS.dive(0.35);
   }
   function stop() {
     api.on = false;
-    note(200, 0, 0.5, 'sine', 0.12, 600);
+    MOMENTS.surface(0.3);
   }
 
   function update(dt, input, aspect) {
@@ -102,8 +102,7 @@ export function createDive({ addGold }) {
       if (c.visible && Math.hypot(c.position.x - x, c.position.z - z) < 8) {
         c.visible = false;
         addGold(5);
-        note(880, 0, 0.12);
-        note(1320, 0.1, 0.25);
+        MOMENTS.treasure(0.3);
       }
     }
     puff -= dt;
