@@ -48,6 +48,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
+import { createPad } from './controls/Gamepad.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
@@ -787,6 +788,7 @@ function loop(now) {
   extras.frame();
   requestAnimationFrame(loop);
 }
+createPad();
 setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
