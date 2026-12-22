@@ -39,6 +39,7 @@ import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
+import { createHeroes } from './vehicle/Heroes.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
@@ -104,11 +105,14 @@ const weapons = createWeapons(scene, {
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
+const heroes = createHeroes(scene, walker);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
 const menuView = document.getElementById('to-view');
 function toggleView() {
+  replay.cancel();
+  if (!garageUI.hidden) setGarage(false);   // from the garage, go straight to the new view
   const first = views.toggle();
   viewButton.classList.toggle('lit', first);
   menuView.classList.toggle('lit', first);
@@ -122,17 +126,34 @@ function setWalking(on) {
   slowMo.stop();
   const s = car.state, w = walker.state;
   walking = on;
+  views.snap();   // the camera cuts straight to the new view, no glide
   if (on) {
-    // Step out beside the vehicle. It waits on the ground; a pilot floats down.
-    const x = s.x + Math.cos(s.heading) * 8, z = s.z - Math.sin(s.heading) * 8;
-    walker.dress(driver);
-    walker.start(x, s.y, z, s.heading);
-    car.place(s.x, s.z, s.heading);
-    s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    // In the air, on water, at sea or driving the train: get off at the nearest road. A boat stays afloat.
+    const sea = inOcean(s.x, s.z);
+    if (sea || s.loop || !car.group.visible || world.isWater?.(s.x, s.z) || s.y - world.groundAt(s.x, s.z) > 3) {
+      const from = sea ? ashore || { x: 0, z: 60 } : s;
+      const out = world.roadPoint(from.x, from.z) || { x: 0, z: 60, heading: 0 };
+      if (BOATS[s.type]) walker.ashore = out;
+      else car.place(out.x, out.z, out.heading);
+      car.group.visible = true;
+    }
+    const at = BOATS[s.type] && walker.ashore ? walker.ashore : s;
+    s.y = car.group.position.y = at === s ? world.groundAt(s.x, s.z) : s.y;
+    // Step out into clear space by the vehicle. It waits on the ground; a pilot floats down.
+    const { x, z } = walker.clearSpot(at, world);
+    walker.ashore = null;
+    heroes.dress(driver);
+    walker.start(x, world.groundAt(x, z), z, at.heading);
+    if (at === s) {
+      car.place(s.x, s.z, s.heading);
+      s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    }
+    world.city.warp(x, z);
   } else {
     walker.group.visible = false;
+    heroes.hide();
     // Too far to walk back: the vehicle comes to you.
-    if (Math.hypot(s.x - w.x, s.z - w.z) > 25) car.place(w.x, w.z, w.heading);
+    if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
   }
   walkButton.classList.toggle('lit', on);
@@ -140,6 +161,18 @@ function setWalking(on) {
   label();
 }
 walkButton.addEventListener('click', () => setWalking(false));
+// Heroes: chosen from the menu; the swing button is only there on foot.
+const heroSheet = document.getElementById('heroes');
+document.getElementById('to-heroes').addEventListener('click', () => { heroSheet.hidden = false; });
+document.getElementById('hero-go').addEventListener('click', () => {
+  heroSheet.hidden = true;
+  if (!garageUI.hidden) setGarage(false);
+  if (walking) heroes.dress(driver);
+  else setWalking(true);
+});
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
+addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
   setWalking(true);
@@ -323,7 +356,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
+  if (!settings.hidden || !heroSheet.hidden || endOpen()) {   // menu or end screen: the game waits
     engine(null);
     update();
     requestAnimationFrame(loop);
@@ -486,7 +519,7 @@ function loop(now) {
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
   else {
-    camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
+    camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4))));   // the plane is fast: stay with it
     camera.lookAt(lookAt);
   }
   effects.update(dt, camera);
@@ -526,6 +559,7 @@ function stroll(dt, raw, now) {
   views.lens();
   views.walk(raw, s, world.colliders);
   walker.group.visible = !views.first;
+  heroes.update(raw, camera, views.first);
   effects.update(dt, camera);
   follow(walker.group.position);
 }
