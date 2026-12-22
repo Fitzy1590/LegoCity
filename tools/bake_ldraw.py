@@ -18,6 +18,8 @@ MODELS = {
     'flatbed': ('60017', '60017 - flatbed.ldr', []),
     'snowplough': ('60083', '60083 - truck.ldr', []), 'logger': ('60059', '60059 - truck.ldr', []),
 }
+# Sets that come with a figure or prop beside the vehicle: keep only parts at or past this x.
+MIN_X = {'police': -140}
 # Underside studs and tubes are never seen from outside; studs are replaced by a light 8-sided one.
 HIDDEN = re.compile(r'^(stud3|stud4|stud6|stud16|stud20|stud[^/]*logo)')
 STUD = re.compile(r'^(stud|stud2|stud10|stud15)\.dat$')
@@ -144,6 +146,10 @@ def main():
             key = title.strip().lower().replace('\\', '/')
             local[key] = body
             order.append(key)
+        if name in MIN_X:
+            for key, body in local.items():
+                local[key] = '\n'.join(l for l in body.splitlines()
+                                       if not (l.startswith('1 ') and float(l.split()[2]) < MIN_X[name]))
         cache.clear()
         groups = resolve(sub or order[0], local, skip)
         pts = [p for tris in groups.values() for t in tris for p in t]

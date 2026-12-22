@@ -93,7 +93,6 @@ function loop(now) {
   stunts.update(now / 1000);
 
   if (s.crashed > CRASH_SPEED) {
-    burst.spawn(s.x, s.y + 6, s.z, s.crashed);
     showComic('crash');
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
     if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;

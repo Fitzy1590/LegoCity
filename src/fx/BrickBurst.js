@@ -7,7 +7,7 @@ import { PALETTE } from '../gfx/LegoMaterials.js';
 const COUNT = 600;
 const PER_BURST = 50;     // mandate: 50+ tumbling bricks per high-speed impact
 const GRAVITY = 70;
-const FLOOR = 1.5;
+const FLOOR = 0.7;
 const COLOR_KEYS = ['red', 'yellow', 'blue', 'green'];
 
 export function createBrickBurst(scene) {
@@ -32,7 +32,7 @@ export function createBrickBurst(scene) {
   const parts = [];
   const tmp = new THREE.Color();
   for (let i = 0; i < COUNT; i++) {
-    parts.push({ alive: false, life: 0, s: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Vector3(), rv: new THREE.Vector3() });
+    parts.push({ alive: false, life: 0, s: 1, size: new THREE.Vector3(1, 1, 1), p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Vector3(), rv: new THREE.Vector3() });
     mesh.setColorAt(i, tmp.setHex(PALETTE[COLOR_KEYS[i % COLOR_KEYS.length]]));
     dummy.scale.setScalar(0);
     dummy.updateMatrix();
@@ -50,6 +50,7 @@ export function createBrickBurst(scene) {
       next = (next + 1) % COUNT;
       p.alive = true;
       p.s = 1;
+      p.size.set(1, 1, 1);
       mesh.setColorAt(parts.indexOf(p), tmp.setHex(PALETTE[COLOR_KEYS[k % COLOR_KEYS.length]]));
       p.life = 1.6 + Math.random() * 0.6;
       p.p.set(x + (Math.random() - 0.5) * 6, y + Math.random() * 6, z + (Math.random() - 0.5) * 6);
@@ -61,17 +62,19 @@ export function createBrickBurst(scene) {
     }
   }
 
-  // Rubble of a smashed object: pieces [{ x, y, z, color }] fly off along the car's motion (vx, vz).
+  // Rubble of a smashed object: pieces [{ x, y, z, w, h, d, color }] fly off along the car's motion (vx, vz).
   function shatter(pieces, vx, vz) {
     for (const piece of pieces) {
       const i = next, p = parts[i];
       next = (next + 1) % COUNT;
       p.alive = true;
-      p.life = 5 + Math.random() * 2;
-      p.s = 0.5 + Math.random() * 0.6;
+      p.life = 1.6 + Math.random() * 0.8;
+      p.s = 1;
+      // Shaped like the part that broke off, capped so rubble never hides the car.
+      p.size.set(Math.min(piece.w, 1.8) / 2.4, Math.min(piece.h, 1.1) / 1.4, Math.min(piece.d, 2.4) / 4.8);
       p.p.set(piece.x, piece.y, piece.z);
-      p.v.set(vx * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * 22, 8 + Math.random() * 22,
-        vz * (0.3 + Math.random() * 0.7) + (Math.random() - 0.5) * 22);
+      p.v.set(vx * (0.2 + Math.random() * 0.4) + (Math.random() - 0.5) * 12, 5 + Math.random() * 12,
+        vz * (0.2 + Math.random() * 0.4) + (Math.random() - 0.5) * 12);
       p.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
       p.rv.set((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
       mesh.setColorAt(i, tmp.set(piece.color));
@@ -108,7 +111,7 @@ export function createBrickBurst(scene) {
       if (p.alive) {
         dummy.position.copy(p.p);
         dummy.rotation.set(p.r.x, p.r.y, p.r.z);
-        dummy.scale.setScalar(p.s * Math.min(1, p.life * 2));   // shrink away at the end
+        dummy.scale.copy(p.size).multiplyScalar(p.s * Math.min(1, p.life * 2));   // shrink away at the end
       } else {
         dummy.position.set(0, -100, 0);
         dummy.rotation.set(0, 0, 0);
