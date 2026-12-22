@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v85';
+const CACHE = 'legocity-v86';
 const SHELL = [
   './assets/thumbs/a380.webp',
   './assets/thumbs/airliner.webp',
@@ -75,7 +75,7 @@ const SHELL = [
     .map((n) => `./assets/sounds/${n}.ogg`),
   './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
-  './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js', './src/fx/EndScreen.js', './src/world/Dogfight.js', './assets/missions/dogfight.jpg',
+  './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js', './src/fx/EndScreen.js', './src/world/Dogfight.js', './src/world/Flight.js', './assets/missions/flight.jpg', './assets/missions/dogfight.jpg',
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',

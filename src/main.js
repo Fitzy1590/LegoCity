@@ -47,6 +47,7 @@ import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
+import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
@@ -134,6 +135,7 @@ viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
 function setWalking(on) {
   if (on) dogfight.stop();
+  if (on) flight.stop();
   if (on === walking) return;
   if (on) kart.stop();
   replay.cancel();
@@ -240,7 +242,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) { dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
+  if (open) { flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -328,6 +330,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  flight.stop();
   dogfight.stop();
   kart.stop();
   setWalking(false);
@@ -365,6 +368,10 @@ function ride(type) {
 }
 const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Passenger plane trip (world/Flight.js): the home airport to the far one.
+const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
+missions.addMode('FLY', 'assets/missions/flight.jpg', flight.choose);
+document.getElementById('play-list').addEventListener('click', () => flight.stop(), true);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -521,6 +528,7 @@ function loop(now) {
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
+  flight.update(dt, s, input.state);
   targets.update(dt, s);
   toys.update(dt, s);
   pals.update(dt, s);
@@ -594,12 +602,14 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8) {
-    // Flying: follow from behind and a little above, looking well ahead over the city.
+  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue') && s.y > 8)) {
+    // Flying (and the whole flight trip, as airliners fill a phone screen up close): follow from
+    // behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
-    desired.set(s.x - fx * 62, s.y + 34, s.z - fz * 62);
+    const out = flight.on ? 1.6 : 1;
+    desired.set(s.x - fx * 62 * out, s.y + 34 * out, s.z - fz * 62 * out);
     lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
