@@ -8,7 +8,7 @@ export function createStudTexture(baseHex, tile = 128) {
   c.width = c.height = tile;
   const g = c.getContext('2d');
   const base = new THREE.Color(baseHex);
-  const css = `rgb(${Math.round(base.r * 255)},${Math.round(base.g * 255)},${Math.round(base.b * 255)})`;
+  const css = `#${base.getHexString()}`;   // getHexString converts back to sRGB
   g.fillStyle = css;
   g.fillRect(0, 0, tile, tile);
 

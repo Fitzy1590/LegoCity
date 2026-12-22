@@ -1,179 +1,286 @@
 import * as THREE from 'three';
-import { createBrickMaterial } from '../gfx/LegoMaterials.js';
 import { createStudTexture } from '../gfx/Textures.js';
-import { createBrickBuilder, PITCH, BRICK_H, PLATE_H } from '../gfx/BrickBuilder.js';
+import { createKit, S } from '../gfx/Kit.js';
+import { buildModel } from '../vehicle/Models.js';
+import { loadModel } from '../gfx/LDraw.js';
 
-// Brick grid world: stud grass base, dark road ring with dashes, brick buildings, a yellow ramp,
-// a loop-de-loop on the z = -60 road, a flaming ring, and a driveable bridge over the pond.
-// Colliders are boxes { minX, maxX, minZ, maxZ, top } on the XZ plane; top is the building height.
-// Unit: 1 stud = 8 world units (PITCH).
+// LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
+// furniture, parked cars, a yellow ramp, a loop-de-loop, and a bridge over the pond.
+// Colliders are boxes { minX, maxX, minZ, maxZ, top } on the XZ plane.
 
-// Ramp: footprint x in [-8, 8], z in [52, 68], rising 8 units toward +z.
-const RAMP = { minX: -8, maxX: 8, minZ: 52, maxZ: 68, height: 8 };
+const RAMP = { minX: -7, maxX: 7, minZ: 28, maxZ: 44, height: 8 };
 const RAMP_SLOPE = RAMP.height / (RAMP.maxZ - RAMP.minZ);
-
-// Bridge over the pond: deck x 114..186 at height 15.6, approach ramps 102..114 and 186..198, z in [-68, -52].
-const BRIDGE = { z: -60, halfW: 8, x0: 102, x1: 114, x2: 186, x3: 198, top: 15.6 };
+const BRIDGE = { z: -60, halfW: 8, x0: 102, x1: 122, x2: 178, x3: 198, top: 9 };
 const BRIDGE_UP = BRIDGE.top / (BRIDGE.x1 - BRIDGE.x0);
-
-// Loop: centre (cx, R) in the XY plane at z = cz. Car enters at the bottom, moving +x.
 const LOOP = { cx: -30, cz: -60, R: 18 };
+const RING = { x: 36, z: -60 };
 
-// Flaming ring: plane at x = 40, centre y 50, radius 40, on the road at z = -60.
-const RING = { x: 40, z: -60 };
+// [x, z, width, depth, storeys, wall colour, trim colour, roof colour, awning colour]
+const BUILDINGS = [
+  [-23, 23, 22, 22, 3, 'tan', 'white', 'dark', 'yellow'],
+  [23, 23, 22, 22, 4, 'sand', 'white', 'blue', 'red'],
+  [-23, -23, 22, 22, 3, 'brick', 'white', 'dark', 'green'],
+  [23, -23, 22, 22, 2, 'white', 'grey', 'brick', 'blue'],
+  [-86, -36, 24, 28, 4, 'brick', 'tan', 'blue', 'yellow'],
+  [-86, 0, 24, 28, 3, 'lime', 'white', 'dark', 'red'],
+  [-86, 36, 24, 28, 5, 'tan', 'brown', 'brick', 'green'],
+  [86, -30, 24, 28, 3, 'white', 'blue', 'dark', 'red'],
+  [86, 6, 24, 28, 5, 'brick', 'white', 'blue', 'yellow'],
+  [86, 40, 24, 28, 3, 'sand', 'white', 'brown', 'orange'],
+  [-42, -88, 30, 22, 4, 'sand', 'white', 'dark', 'red'],
+  [-6, -88, 30, 22, 3, 'tan', 'brown', 'brick', 'blue'],
+  [30, -88, 30, 22, 5, 'white', 'grey', 'blue', 'yellow'],
+  [66, -88, 30, 22, 3, 'brick', 'tan', 'dark', 'green'],
+  [-42, 88, 30, 22, 3, 'white', 'blue', 'brick', 'orange'],
+  [-6, 88, 30, 22, 4, 'brick', 'white', 'dark', 'yellow'],
+  [30, 88, 30, 22, 3, 'tan', 'white', 'blue', 'red'],
+  [66, 88, 30, 22, 4, 'sand', 'white', 'brown', 'green'],
+];
+
+function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
+  const H = 7;
+  kit.box('dark', cx, 0, cz, w + 2, 0.6, d + 2);
+  // Four faces: (normal, centre offset, face width)
+  const faces = [[0, 1, d / 2, w], [0, -1, d / 2, w], [1, 0, w / 2, d], [-1, 0, w / 2, d]];
+  for (let L = 0; L < storeys; L++) {
+    const y = 0.6 + L * H;
+    const body = L === 0 ? trim : wall;
+    kit.box(body, cx, y, cz, w, H - 0.8, d);
+    kit.box(L === 0 ? wall : trim, cx, y + H - 0.8, cz, w + 1.2, 0.8, d + 1.2);
+    faces.forEach(([nx, nz, off, fw]) => {
+      const at = (u, out, yy, color, bw, bh, bd) => kit.box(color,
+        cx + nx * (off + out) + (nz ? u : 0), yy, cz + nz * (off + out) + (nx ? u : 0),
+        nx ? bd : bw, bh, nx ? bw : bd);
+      const n = Math.floor((fw - 2) / 5);
+      for (let i = 0; i < n; i++) {
+        const u = (i - (n - 1) / 2) * 5;
+        const door = L === 0 && i === Math.floor(n / 2);
+        const wy = door ? y : y + 1.4;
+        const wh = door ? 4.8 : 3.4;
+        at(u, 0.15, wy, trim === 'white' && L === 0 ? 'dark' : 'white', 3.4, wh + 0.5, 0.3);
+        at(u, 0.35, wy + 0.25, door ? 'brown' : (L === 0 ? 'lamp' : 'glass'), 2.6, wh, 0.3);
+        if (!door) {
+          at(u, 0.55, wy + 0.25, 'white', 0.2, wh, 0.2);
+          at(u, 0.6, wy - 0.4, trim, 4, 0.5, 1);
+        }
+      }
+      if (L === 0) {
+        for (let u = -fw / 2 + 1; u < fw / 2; u += 2) {
+          at(u, 1.2, y + 5.2, Math.round((u + fw / 2) / 2) % 2 ? 'white' : awning, 2, 0.6, 2.4);
+        }
+      } else {
+        at(-fw / 2 + 0.6, 0.2, y, trim, 1.2, H - 0.8, 1);
+        at(fw / 2 - 0.6, 0.2, y, trim, 1.2, H - 0.8, 1);
+      }
+    });
+  }
+  // Roof: studded deck, parapet and a pitched crown.
+  const top = 0.6 + storeys * H;
+  kit.brick(roof, cx, top, cz, w - 2, 1.2, d - 2);
+  kit.box(trim, cx, top, cz + d / 2, w + 1.2, 2.2, 1);
+  kit.box(trim, cx, top, cz - d / 2, w + 1.2, 2.2, 1);
+  kit.box(trim, cx + w / 2, top, cz, 1, 2.2, d);
+  kit.box(trim, cx - w / 2, top, cz, 1, 2.2, d);
+  if (storeys > 2) {
+    for (let i = 0; i < 3; i++) kit.brick(roof, cx, top + 1.2 + i * 1.6, cz, w - 8 - i * 4, 1.6, d - 8 - i * 4);
+  } else {
+    kit.box('grey', cx - 4, top + 1.2, cz, 5, 2.5, 5);
+    kit.cyl('dark', cx + 5, top + 3, cz - 3, 1.2, 4);
+  }
+}
+
+function tree(kit, x, z) {
+  kit.cyl('brown', x, 3, z, 0.8, 6);
+  [[0, 5, 0, 6], [0, 7, 0, 5], [0.6, 9, -0.4, 3.4], [-0.4, 10.6, 0.3, 2]].forEach(([dx, y, dz, w]) => {
+    kit.brick('green', x + dx, y, z + dz, w, 1.6, w);
+  });
+}
+
+function lamp(kit, x, z) {
+  kit.cyl('white', x, 0.5, z, 1, 1);
+  kit.cyl('white', x, 5, z, 0.35, 9);
+  kit.cyl('lamp', x, 10.2, z, 0.9, 1.4);
+  kit.cyl('white', x, 11.2, z, 1.1, 0.5);
+}
+
+function minifig(kit, x, z, shirt) {
+  [-0.5, 0.5].forEach((s) => kit.box('blue', x + s, 0.3, z, 0.9, 1.8, 0.9));
+  kit.box(shirt, x, 2.1, z, 2.2, 1.9, 1.2);
+  [-1.35, 1.35].forEach((s) => kit.box(shirt, x + s, 2.4, z, 0.5, 1.5, 0.7));
+  kit.cyl('yellow', x, 4.7, z, 0.75, 1.3);
+  kit.stud('brown', x, 5.5, z);
+}
+
+// Brick T-rex standing on its two legs, facing +z, with striped green and brown hide.
+function trex(kit, x, z) {
+  const b = (c, dx, y, dz, w, h, d, rx = 0) => kit.box(c, x + dx, y, z + dz, w, h, d, rx);
+  [-2.6, 2.6].forEach((s) => {
+    b('brown', s, 0, 1, 2.4, 1.2, 4.4);
+    b('tan', s, 1.2, 0, 1.6, 4.5, 1.8);
+    b('green', s, 5, -0.8, 2.4, 5, 3.6, 0.35);
+  });
+  b('green', 0, 9, -1, 6.4, 5, 8);
+  b('tan', 0, 8.4, 0, 4.4, 2, 6);
+  for (let i = 0; i < 4; i++) kit.brick(i % 2 ? 'brown' : 'green', x, 10 - i * 0.6, z - 6.5 - i * 3, 5 - i, 3.4 - i * 0.6, 3.4);
+  b('brown', 0, 12, 3, 4.4, 5, 3.6, 0.5);
+  kit.brick('green', x, 15.5, z + 7, 5, 3.4, 7);
+  b('brown', 0, 18.9, 6, 4, 1, 4);
+  b('brown', 0, 12.8, 7.4, 4.2, 1.2, 6, 0.25);
+  for (let dz = 5; dz <= 10; dz += 1.25) [-1.9, 1.9].forEach((s) => b('white', s, 14.7, dz, 0.5, 1, 0.6));
+  [-2.6, 2.6].forEach((s) => {
+    b('yellow', s, 17.4, 8, 0.3, 0.9, 1.2);
+    b('black', s * 1.04, 17.6, 8.2, 0.3, 0.5, 0.5);
+    b('tan', s * 1.35, 10, 4.2, 1, 1, 3.4, 0.4);
+  });
+}
+
+// Chequered line, two towers, a banner and a gold trophy over the z = 60 road.
+function finishLine(kit, x, z) {
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 8; j++) kit.box((i + j) % 2 ? 'black' : 'white', x - 2 + i * 2, 0.32, z - 7 + j * 2, 2, 0.1, 2);
+  [-9, 9].forEach((dz) => { for (let h = 0; h < 8; h++) kit.brick(h % 2 ? 'white' : 'red', x, h * 2, z + dz, 2, 2, 2); });
+  kit.brick('blue', x, 16, z, 2, 2.4, 20);
+  kit.cyl('yellow', x, 19, z, 0.7, 1.6);
+  kit.cyl('yellow', x, 22, z, 2.2, 4);
+  [-2.8, 2.8].forEach((dz) => kit.box('yellow', x, 21, z + dz, 0.6, 2.6, 0.6));
+}
 
 export function createWorld(scene) {
   const colliders = [];
+  const solid = (x, z, w, d, top) =>
+    colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top });
 
-  const grassTex = createStudTexture(0x3a9a55);
-  grassTex.repeat.set(400 / PITCH, 400 / PITCH);
-  const grass = new THREE.Mesh(
-    new THREE.BoxGeometry(400, 1, 400),
-    new THREE.MeshPhysicalMaterial({ map: grassTex, roughness: 0.7 })
-  );
-  grass.position.y = -0.5;
-  grass.receiveShadow = true;
-  scene.add(grass);
-
-  // Road: a ring of dark slabs around the central block.
-  const addRoad = (x, z, w, d) => {
-    const tex = createStudTexture(0x25282e);
-    tex.repeat.set(w / PITCH, d / PITCH);
-    const road = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.6 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), road);
-    m.position.set(x, 0.1, z);
+  const ground = (color, x, z, w, d, y, h = 1) => {
+    const tex = createStudTexture(color);
+    tex.repeat.set(w / S, d / S);
+    tex.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.45, clearcoat: 0.3 }));
+    m.position.set(x, y - h / 2, z);
     m.receiveShadow = true;
     scene.add(m);
   };
-  addRoad(0, -60, 200, 16);
-  addRoad(0, 60, 200, 16);
-  addRoad(-60, 0, 16, 136);
-  addRoad(60, 0, 16, 136);
+  ground(0xb9bdc0, 0, 0, 260, 260, 0);
+  // Grass verges and the green park by the start.
+  [[-37, 36, 6, 30], [37, -36, 6, 30], [0, -112, 200, 16], [0, 112, 200, 16]]
+    .forEach(([x, z, w, d]) => ground(0x3f9b3f, x, z, w, d, 0.15));
+  // Roads: outer ring plus a central cross.
+  [[0, -60, 204, 16], [0, 60, 136, 16], [-60, 0, 16, 104], [60, 0, 16, 104], [0, 0, 16, 104], [-30, 0, 44, 16], [30, 0, 44, 16]]
+    .forEach(([x, z, w, d]) => ground(0x5b6067, x, z, w, d, 0.3));
 
-  // White centre dashes, skipping junctions, the ramp, the loop and the ring.
-  const dash = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f4, roughness: 0.5 });
-  const dashGeo = new THREE.BoxGeometry(6, 0.25, 1);
-  const dashGeoV = new THREE.BoxGeometry(1, 0.25, 6);
-  const addDash = (x, z, g) => {
-    const m = new THREE.Mesh(g, dash);
-    m.position.set(x, 0.22, z);
-    scene.add(m);
-  };
-  for (let x = -96; x <= 96; x += 12) {
-    if (Math.abs(x - 60) < 10 || Math.abs(x + 60) < 10 || Math.abs(x) < 10) continue;
-    if (Math.abs(x - LOOP.cx) < 20 || Math.abs(x - RING.x) < 6) continue;
-    addDash(x, -60, dashGeo);
-    addDash(x, 60, dashGeo);
-  }
-  for (let z = -62; z <= 62; z += 12) {
-    if (Math.abs(z - 60) < 10 || Math.abs(z + 60) < 10 || Math.abs(z) < 10) continue;
-    addDash(-60, z, dashGeoV);
-    addDash(60, z, dashGeoV);
-  }
-
-  // Ramp: triangle profile extruded 16 units across the road.
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(RAMP.maxZ - RAMP.minZ, 0);
-  shape.lineTo(RAMP.maxZ - RAMP.minZ, RAMP.height);
-  shape.closePath();
-  const rampGeo = new THREE.ExtrudeGeometry(shape, { depth: 16, bevelEnabled: false });
-  rampGeo.rotateY(-Math.PI / 2);          // shape x -> world z, extrude -> world -x
-  rampGeo.translate(RAMP.maxX, 0, RAMP.minZ);
-  const ramp = new THREE.Mesh(rampGeo, createBrickMaterial('yellow'));
-  ramp.castShadow = true;
-  ramp.receiveShadow = true;
-  scene.add(ramp);
-
-  // Bridge approach ramps: profile in (x, y), extruded along z by default.
-  const bridgeZ = BRIDGE.z - BRIDGE.halfW;
-  const upShape = new THREE.Shape();
-  upShape.moveTo(0, 0);
-  upShape.lineTo(BRIDGE.x1 - BRIDGE.x0, 0);
-  upShape.lineTo(BRIDGE.x1 - BRIDGE.x0, BRIDGE.top);
-  upShape.closePath();
-  const upGeo = new THREE.ExtrudeGeometry(upShape, { depth: 2 * BRIDGE.halfW, bevelEnabled: false });
-  upGeo.translate(BRIDGE.x0, 0, bridgeZ);
-  const downShape = new THREE.Shape();
-  downShape.moveTo(0, 0);
-  downShape.lineTo(0, BRIDGE.top);
-  downShape.lineTo(BRIDGE.x3 - BRIDGE.x2, 0);
-  downShape.closePath();
-  const downGeo = new THREE.ExtrudeGeometry(downShape, { depth: 2 * BRIDGE.halfW, bevelEnabled: false });
-  downGeo.translate(BRIDGE.x2, 0, bridgeZ);
-  const yellow = createBrickMaterial('yellow');
-  [upGeo, downGeo].forEach((g) => {
-    const m = new THREE.Mesh(g, yellow);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    scene.add(m);
-  });
-
-  // Loop track: a yellow torus in the XY plane (default orientation), centre (cx, R, cz).
-  const loopTrack = new THREE.Mesh(
-    new THREE.TorusGeometry(LOOP.R, 3.5, 12, 64),
-    createBrickMaterial('yellow')
-  );
-  loopTrack.position.set(LOOP.cx, LOOP.R, LOOP.cz);
-  loopTrack.castShadow = true;
-  scene.add(loopTrack);
-
-  // Buildings: brick kit, instanced. [x, z, widthStuds, depthStuds, layers, colorKey]
-  const kit = createBrickBuilder();
-  const buildings = [
-    [-30, -30, 4, 4, 3, 'red'],
-    [-30, 30, 4, 6, 5, 'yellow'],
-    [30, -30, 6, 4, 2, 'blue'],
-    [90, 0, 4, 6, 6, 'red'],
-    [-90, 0, 4, 4, 2, 'yellow'],
-    [0, -100, 8, 4, 2, 'blue'],
-    [0, 100, 8, 4, 3, 'green'],
-  ];
-  buildings.forEach(([cx, cz, w, d, layers, colorKey]) => {
-    const hx = (w * PITCH) / 2, hz = (d * PITCH) / 2;
-    for (let L = 0; L < layers; L++) {
-      const baseY = L * BRICK_H;
-      kit.brick(colorKey, cx / PITCH, baseY, cz / PITCH, w, d, BRICK_H, { noStuds: L < layers - 1 });
-      // Windows: one per stud column per storey on all four faces.
-      const y = baseY + BRICK_H / 2;
-      for (let i = 0; i < w; i++) {
-        const x = cx + (i - (w - 1) / 2) * PITCH;
-        kit.windowPane(x, y, cz - hz, 5, 6, 'z', -1);
-        kit.windowPane(x, y, cz + hz, 5, 6, 'z', 1);
-      }
-      for (let j = 0; j < d; j++) {
-        const z = cz + (j - (d - 1) / 2) * PITCH;
-        kit.windowPane(cx - hx, y, z, 5, 6, 'x', -1);
-        kit.windowPane(cx + hx, y, z, 5, 6, 'x', 1);
-      }
+  const kit = createKit();
+  const y = 0.3;
+  // Lane dashes.
+  for (let t = -96; t <= 96; t += 10) {
+    if ([-60, 0, 60].some((c) => Math.abs(t - c) < 14)) continue;
+    if (Math.abs(t - LOOP.cx) > 20) kit.box('white', t, y, -60, 5, 0.1, 0.7);
+    kit.box('white', t, y, 60, 5, 0.1, 0.7);
+    if (Math.abs(t) < 52) {
+      kit.box('white', t, y, 0, 5, 0.1, 0.7);
+      kit.box('white', -60, y, t, 0.7, 0.1, 5);
+      kit.box('white', 60, y, t, 0.7, 0.1, 5);
+      if (t < 16) kit.box('white', 0, y, t, 0.7, 0.1, 5);
     }
-    // Cornice: a plate one stud wider than the building, at the roofline.
-    const roofY = layers * BRICK_H;
-    kit.brick(colorKey, cx / PITCH, roofY, cz / PITCH, w + 1, d + 1, PLATE_H);
+  }
+  // Zebra crossings on every approach to each junction.
+  [-60, 0, 60].forEach((jx) => [-60, 0, 60].forEach((jz) => {
+    for (let o = -6; o <= 6; o += 3) {
+      if (Math.abs(jx) < 60 || Math.sign(jx) > 0) kit.box('white', jx - 12, y, jz + o, 5, 0.12, 1.5);
+      if (Math.abs(jx) < 60 || Math.sign(jx) < 0) kit.box('white', jx + 12, y, jz + o, 5, 0.12, 1.5);
+      if (Math.abs(jz) < 60 || Math.sign(jz) > 0) kit.box('white', jx + o, y, jz - 12, 1.5, 0.12, 5);
+      if (Math.abs(jz) < 60 || Math.sign(jz) < 0) kit.box('white', jx + o, y, jz + 12, 1.5, 0.12, 5);
+    }
+  }));
 
-    const h = layers * BRICK_H + PLATE_H;
-    colliders.push({
-      minX: cx - hx, maxX: cx + hx,
-      minZ: cz - hz, maxZ: cz + hz,
-      top: h,
-    });
+  // Three central plots hold real LEGO set buildings; the simple ones stay if loading fails.
+  const sets = ['detective', 'bank', 'station'];
+  BUILDINGS.forEach((b, i) => {
+    const [x, z, w, d, storeys] = b;
+    const name = sets[i];
+    solid(x, z, w, d, name ? 34 : storeys * 7 + 2);
+    if (!name) return building(kit, b);
+    const own = createKit(), g = new THREE.Group();
+    building(own, b);
+    own.build(g);
+    scene.add(g);
+    loadModel(name, w, d, z > 0 ? Math.PI : 0).then((mesh) => {
+      g.clear();
+      mesh.position.set(x, 0.3, z);
+      g.add(mesh);
+    }).catch((e) => console.warn(e));
   });
+
+  [[-42, 42], [-42, 30], [42, -42], [42, -30], [-72, -56], [72, 56], [-72, 20], [72, -12], [-70, -110], [-20, -110],
+    [20, -110], [70, -110], [-70, 110], [20, 110], [70, 110], [110, -30], [110, 30], [-110, 0]]
+    .forEach(([x, z]) => { tree(kit, x, z); solid(x, z, 3, 3, 10); });
+  [[-10, -10], [10, -10], [-10, 10], [10, 10], [-10, 50], [10, -50], [-50, 10], [50, -10], [-70, 70], [70, -70], [50, 50], [-50, -50]]
+    .forEach(([x, z]) => lamp(kit, x, z));
+  [[-11, 16, 'red'], [11, 34, 'green'], [-11, -36, 'orange'], [36, 10, 'blue'], [-34, 10, 'red'], [-70, 14, 'lime'],
+    [70, -46, 'orange'], [14, -11, 'purple'], [-44, 46, 'red'], [44, 46, 'white']]
+    .forEach(([x, z, c]) => minifig(kit, x, z, c));
+
+  // Ramp: studded yellow wedge with blue sides.
+  const steps = 16, len = (RAMP.maxZ - RAMP.minZ) / steps, w = RAMP.maxX - RAMP.minX;
+  const pitch = -Math.atan(RAMP_SLOPE);
+  const run = Math.hypot(RAMP.maxZ - RAMP.minZ, RAMP.height);
+  kit.box('yellow', 0, RAMP.height / 2 - 0.5, (RAMP.minZ + RAMP.maxZ) / 2, w, 0.5, run, pitch);
+  for (let i = 0; i < steps; i++) {
+    const z = RAMP.minZ + (i + 0.5) * len;
+    const h = (z - RAMP.minZ) * RAMP_SLOPE;
+    for (let x = -6; x <= 6; x += S) kit.stud('yellow', x, h + 0.2, z, pitch);
+    [-1, 1].forEach((s) => kit.box('blue', s * (w / 2 - 0.5), 0, z, 1, Math.max(0.2, h - 0.5), len));
+  }
+
+  // Loop track: studded yellow segments around the circle.
+  const segs = 56, seg = (2 * Math.PI * (LOOP.R + 0.8)) / segs;
+  for (let i = 0; i < segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const at = (r) => [LOOP.cx + r * Math.sin(a), LOOP.R - r * Math.cos(a)];
+    const [x, yy] = at(LOOP.R + 0.8);
+    const zz = LOOP.cz + (a / (Math.PI * 2) - 0.5) * 0.5;
+    kit.box('yellow', x, yy - 0.7, zz, seg + 0.4, 1.4, 13, 0, 0, a);
+    const [sx, sy] = at(LOOP.R);
+    [-5, -3, 3, 5].forEach((dz) => kit.stud('yellow', sx, sy, zz + dz, 0, 0, a));
+    const [rx, ry] = at(LOOP.R - 0.6);
+    [-6.6, 6.6].forEach((dz) => kit.box('orange', rx, ry - 0.9, zz + dz, seg + 0.4, 1.8, 0.8, 0, 0, a));
+  }
+
+  // Bridge: two stepped studded approaches and a deck over the water.
+  const bl = BRIDGE.x1 - BRIDGE.x0, tilt = Math.atan(BRIDGE_UP), slant = Math.hypot(bl, BRIDGE.top);
+  kit.box('red', (BRIDGE.x0 + BRIDGE.x1) / 2, BRIDGE.top / 2 - 1, BRIDGE.z, slant, 1, 16, 0, 0, tilt);
+  kit.box('red', (BRIDGE.x2 + BRIDGE.x3) / 2, BRIDGE.top / 2 - 1, BRIDGE.z, slant, 1, 16, 0, 0, -tilt);
+  kit.brick('red', (BRIDGE.x1 + BRIDGE.x2) / 2, BRIDGE.top - 1.2, BRIDGE.z, BRIDGE.x2 - BRIDGE.x1, 1.2, 16);
+  [130, 150, 170].forEach((x) => [-6, 6].forEach((dz) => kit.box('grey', x, 0, BRIDGE.z + dz, 4, BRIDGE.top - 1.2, 3)));
+  [-8.4, 8.4].forEach((dz) => kit.box('yellow', 150, BRIDGE.top, BRIDGE.z + dz, 56, 1.6, 1));
+  trex(kit, 43, -26);
+  solid(43, -26, 8, 12, 20);
+  finishLine(kit, -16, 60);
+  [51, 69].forEach((z) => solid(-16, z, 2, 2, 16));
   kit.build(scene);
 
-  // Ground height under a point: ramp, bridge (deck and approaches) or 0.
+  // Parked cars: solid, so driving into one bursts bricks.
+  [['garbage', undefined, -30, -4.5, 90], ['fire', undefined, 30, 4.5, -90], ['mixer', undefined, -60, 30, 0],
+    ['police', undefined, 60, -30, 180], ['monster', 'red', 22, 60, 90], ['flatbed', undefined, -28, 60, 90], ['dozer', undefined, 4.5, -36, 0]]
+    .forEach(([type, color, x, z, deg]) => {
+      const g = new THREE.Group();
+      buildModel(g, type, color);
+      g.position.set(x, 0.3, z);
+      g.rotation.y = (deg * Math.PI) / 180;
+      scene.add(g);
+      const side = Math.abs(deg) === 90;
+      solid(x, z, side ? 15 : 9, side ? 9 : 15, 7);
+    });
+
   function groundAt(x, z) {
-    if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) {
-      return (z - RAMP.minZ) * RAMP_SLOPE;
-    }
+    if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return (z - RAMP.minZ) * RAMP_SLOPE;
     if (Math.abs(z - BRIDGE.z) <= BRIDGE.halfW) {
-      if (x >= BRIDGE.x0 && x < BRIDGE.x1) return ((x - BRIDGE.x0) / (BRIDGE.x1 - BRIDGE.x0)) * BRIDGE.top;
+      if (x >= BRIDGE.x0 && x < BRIDGE.x1) return (x - BRIDGE.x0) * BRIDGE_UP;
       if (x >= BRIDGE.x1 && x <= BRIDGE.x2) return BRIDGE.top;
-      if (x > BRIDGE.x2 && x <= BRIDGE.x3) return ((BRIDGE.x3 - x) / (BRIDGE.x3 - BRIDGE.x2)) * BRIDGE.top;
+      if (x > BRIDGE.x2 && x <= BRIDGE.x3) return (BRIDGE.x3 - x) * BRIDGE_UP;
     }
     return 0;
   }
 
-  // Slope of the surface under a point (0 on flat ground).
   function slopeAt(x, z) {
     if (x >= RAMP.minX && x <= RAMP.maxX && z >= RAMP.minZ && z <= RAMP.maxZ) return RAMP_SLOPE;
     if (Math.abs(z - BRIDGE.z) <= BRIDGE.halfW) {
@@ -183,5 +290,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, slopeAt, loop: LOOP, ring: RING };
+  return { colliders, groundAt, slopeAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 } };
 }

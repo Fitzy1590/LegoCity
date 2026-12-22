@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 
 // Brick-burst particles: one InstancedMesh of small bricks, simple gravity and floor bounce.
@@ -10,7 +11,14 @@ const FLOOR = 1.5;
 const COLOR_KEYS = ['red', 'yellow', 'blue', 'green'];
 
 export function createBrickBurst(scene) {
-  const geo = new THREE.BoxGeometry(3, 3, 3);
+  // 2 x 4 brick with studs, merged into one geometry so the pool stays a single draw call.
+  const studs = [];
+  for (const x of [-0.6, 0.6]) {
+    for (const z of [-1.8, -0.6, 0.6, 1.8]) {
+      studs.push(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 8).translate(x, 0.85, z));
+    }
+  }
+  const geo = mergeGeometries([new THREE.BoxGeometry(2.4, 1.4, 4.8), ...studs]);
   // White base colour: per-instance colour supplies the LEGO palette.
   const mat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, metalness: 0.0, roughness: 0.15, clearcoat: 0.3, clearcoatRoughness: 0.1,

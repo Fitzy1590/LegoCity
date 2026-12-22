@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+// Core LEGO colours plus the extra brick colours seen in the mock screenshots.
 export const PALETTE = {
   red: 0xc91a09,
   yellow: 0xf2cd37,
@@ -7,55 +8,32 @@ export const PALETTE = {
   green: 0x287f46,
   road: 0x1b1d22,
   white: 0xf4f4f4,
+  black: 0x16171a,
+  dark: 0x4a4f57,
+  grey: 0xa0a5a9,
+  tan: 0xe4cd9e,
+  brown: 0x6b3f26,
+  orange: 0xfe8a18,
+  lime: 0x9bbf2a,
+  sand: 0x7aa0b8,
+  brick: 0xa8502c,
+  glass: 0x7fc4ea,
+  lamp: 0xffe9a0,
+  purple: 0x6b3fa0,
 };
 
 const cache = new Map();
-let studNormalMap = null;
 
-// Height field: round studs on a grid of one cell per stud (cell = 64px).
-// Converted to a tangent-space normal map so the studs read as relief.
-function buildStudNormalMap(size = 256, studsPerSide = 4) {
-  const h = new Float32Array(size * size);
-  const cell = size / studsPerSide;
-  const r = cell * 0.32;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const cx = (x % cell) - cell / 2;
-      const cy = (y % cell) - cell / 2;
-      const d = Math.hypot(cx, cy);
-      h[y * size + x] = d < r ? Math.sqrt(1 - (d / r) ** 2) : 0;
-    }
+// Same plastic for the exact colours of the LDraw models. Flat shading: they carry no normals.
+export function createColorMaterial(rgb, alpha = 1) {
+  const key = `${rgb}/${alpha}`;
+  if (!cache.has(key)) {
+    cache.set(key, new THREE.MeshPhysicalMaterial({
+      color: rgb, roughness: 0.25, clearcoat: 0.3, clearcoatRoughness: 0.1, reflectivity: 0.5,
+      flatShading: true, side: THREE.DoubleSide, transparent: alpha < 1, opacity: alpha,
+    }));
   }
-  const data = new Uint8Array(size * size * 4);
-  const strength = 3.0;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = y * size + x;
-      const l = h[y * size + ((x - 1 + size) % size)];
-      const rr = h[y * size + ((x + 1) % size)];
-      const u = h[((y - 1 + size) % size) * size + x];
-      const d = h[((y + 1) % size) * size + x];
-      let nx = (l - rr) * strength;
-      let ny = (u - d) * strength;
-      const nz = 1;
-      const len = Math.hypot(nx, ny, nz);
-      nx /= len; ny /= len;
-      const nzN = nz / len;
-      data[i * 4] = (nx * 0.5 + 0.5) * 255;
-      data[i * 4 + 1] = (ny * 0.5 + 0.5) * 255;
-      data[i * 4 + 2] = (nzN * 0.5 + 0.5) * 255;
-      data[i * 4 + 3] = 255;
-    }
-  }
-  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function getStudNormalMap() {
-  if (!studNormalMap) studNormalMap = buildStudNormalMap();
-  return studNormalMap;
+  return cache.get(key);
 }
 
 // Returns a cached glossy ABS plastic material for a palette key.
@@ -66,13 +44,12 @@ export function createBrickMaterial(colorKey = 'red') {
   const mat = new THREE.MeshPhysicalMaterial({
     color,
     metalness: 0.0,
-    roughness: 0.15,
+    roughness: colorKey === 'black' ? 0.6 : 0.15,
     clearcoat: 0.3,
     clearcoatRoughness: 0.1,
     reflectivity: 0.5,
-    normalMap: getStudNormalMap(),
-    normalScale: new THREE.Vector2(0.6, 0.6),
   });
+  if (colorKey === 'lamp') mat.emissive.setHex(0x8a6a20);
   cache.set(colorKey, mat);
   return mat;
 }

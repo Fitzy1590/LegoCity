@@ -1,0 +1,75 @@
+import * as THREE from 'three';
+import { createBrickMaterial } from './LegoMaterials.js';
+
+// Brick kit in world units with real stud geometry. Everything is batched into InstancedMeshes,
+// one per (shape, colour). One stud = S units.
+export const S = 2;
+
+const geos = new Map();
+const geo = (key, make) => geos.get(key) || geos.set(key, make()).get(key);
+const unitBox = () => geo('box', () => new THREE.BoxGeometry(1, 1, 1));
+const unitCyl = () => geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 14));
+const unitStud = () => geo('stud', () => new THREE.CylinderGeometry(0.62, 0.62, 0.4, 10));
+
+export function createKit() {
+  const batches = new Map();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const p = new THREE.Vector3(), s = new THREE.Vector3();
+
+  function add(shape, geometry, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    const key = shape + color;
+    if (!batches.has(key)) batches.set(key, { geometry, color, list: [] });
+    q.setFromEuler(e.set(rx, ry, rz));
+    batches.get(key).list.push(m.compose(p.set(x, y, z), q, s.set(sx, sy, sz)).clone());
+  }
+
+  // Box with its base at y.
+  function box(color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
+    add('b', unitBox(), color, x, y + h / 2, z, w, h, d, rx, ry, rz);
+  }
+  function stud(color, x, y, z, rx = 0, ry = 0, rz = 0) {
+    add('s', unitStud(), color, x, y, z, 1, 1, 1, rx, ry, rz);
+  }
+  // Grid of studs covering a w x d top face at height y.
+  function studs(color, x, y, z, w, d) {
+    const nx = Math.max(1, Math.floor(w / S)), nz = Math.max(1, Math.floor(d / S));
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        stud(color, x + (i - (nx - 1) / 2) * S, y + 0.2, z + (j - (nz - 1) / 2) * S);
+  }
+  // Studded brick: box plus studs on top.
+  function brick(color, x, y, z, w, h, d) {
+    box(color, x, y, z, w, h, d);
+    studs(color, x, y + h, z, w, d);
+  }
+  // Cylinder centred at (x, y, z), axis 'x', 'y' or 'z'.
+  function cyl(color, x, y, z, r, len, axis = 'y') {
+    add('c', unitCyl(), color, x, y, z, r, len, r,
+      axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0);
+  }
+  // Wheel with treads, grey rim and hub. Axis along x.
+  function wheel(x, y, z, r, width) {
+    cyl('black', x, y, z, r, width, 'x');
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      add('b', unitBox(), 'black', x, y + Math.cos(a) * r, z + Math.sin(a) * r,
+        width * 0.95, r * 0.2, r * 0.3, a);
+    }
+    cyl('grey', x, y, z, r * 0.55, width + 0.3, 'x');
+    cyl('dark', x, y, z, r * 0.25, width + 0.6, 'x');
+  }
+
+  function build(parent) {
+    batches.forEach((b) => {
+      const mesh = new THREE.InstancedMesh(b.geometry, createBrickMaterial(b.color), b.list.length);
+      b.list.forEach((mx, i) => mesh.setMatrixAt(i, mx));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      parent.add(mesh);
+    });
+    batches.clear();
+  }
+
+  return { box, brick, stud, studs, cyl, wheel, build };
+}

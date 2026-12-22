@@ -1,6 +1,10 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v8';
+const CACHE = 'legocity-v11';
 const SHELL = [
+  './src/gfx/LDraw.js',
+  './assets/models/index.json',
+  ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
+    'dozer', 'mixer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
   './',
   './index.html',
   './manifest.json',
@@ -12,7 +16,8 @@ const SHELL = [
   './src/world/World.js',
   './src/vehicle/Vehicle.js',
   './src/gfx/Textures.js',
-  './src/gfx/BrickBuilder.js',
+  './src/gfx/Kit.js', './src/vehicle/Models.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
   './src/world/StuntSet.js',
   './src/fx/BrickBurst.js',
   './src/fx/ComicText.js',

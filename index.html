@@ -26,14 +26,21 @@
     button.small { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.85); color: #1B1D22; font-size: 26px; pointer-events: auto; }
     [data-action="left"], [data-action="right"] { background: #0055BF; }
     [data-action="right"] { background: #C91A09; }
+    /* Mock layout: round arrows in the bottom corners, actions centred between them. */
+    #controls { justify-content: center; }
+    button.btn[data-action="left"], button.btn[data-action="right"] { position: fixed; bottom: 16px; width: 104px; height: 104px; border: 5px solid rgba(255,255,255,.75); }
+    button.btn[data-action="left"] { left: 16px; }
+    button.btn[data-action="right"] { right: 16px; }
+    @media (max-width: 620px) { #controls { bottom: 132px; } }
     [data-action="go"]    { background: #287F46; }
     button.btn[data-action="horn"]  { background: #F2CD37; color: #1B1D22; min-width: 88px; min-height: 88px; }
     button.btn[data-action="boost"] { background: #F59E0B; color: #1B1D22; min-width: 88px; min-height: 88px; }
-    #garage { position: fixed; inset: 0; background: rgba(191,227,255,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; z-index: 10; }
+    /* Bottom sheet, so the car on the turntable stays visible above it. */
+    #garage { position: fixed; inset: auto 0 0 0; padding: 16px; background: rgba(191,227,255,.94); display: flex; flex-direction: column; align-items: center; gap: 16px; z-index: 10; }
     #garage[hidden] { display: none; }
-    #garage h1 { margin: 0; font: 900 48px/1 system-ui, sans-serif; color: #1B1D22; }
-    #garage .cars { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
-    button.car { min-width: 140px; min-height: 140px; border-radius: 28px; background: #0055BF; font-size: 22px; }
+    #garage h1 { margin: 0; font: 900 28px/1 system-ui, sans-serif; color: #1B1D22; }
+    #garage .cars { display: flex; gap: 16px; overflow-x: auto; max-width: 100%; padding: 4px 4px 12px; }
+    button.car { flex: 0 0 auto; min-width: 112px; min-height: 96px; border-radius: 24px; background: #0055BF; font-size: 22px; }
     button.drive { min-width: 200px; min-height: 96px; border-radius: 28px; background: #287F46; font-size: 32px; }
   </style>
 </head>
@@ -41,7 +48,7 @@
   <canvas id="scene" aria-label="LEGO City scene"></canvas>
   <div id="hud-top">
     <button class="btn small" id="menu" aria-label="Garage" title="Garage">&#9776;</button>
-    <button class="btn small" aria-label="Settings" title="Settings">&#9881;</button>
+    <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
   </div>
   <div id="garage" hidden>
     <h1>Garage</h1>
@@ -49,6 +56,13 @@
       <button class="btn car" data-car="red" aria-label="Red car">RED</button>
       <button class="btn car" data-car="monster" aria-label="Monster truck">MONSTER</button>
       <button class="btn car" data-car="police" aria-label="Police car">POLICE</button>
+      <button class="btn car" data-car="fire" aria-label="Fire engine">FIRE</button>
+      <button class="btn car" data-car="digger" aria-label="Digger">DIGGER</button>
+      <button class="btn car" data-car="garbage" aria-label="Garbage truck">TRUCK</button>
+      <button class="btn car" data-car="dozer" aria-label="Bulldozer">DOZER</button>
+      <button class="btn car" data-car="mixer" aria-label="Cement mixer">MIXER</button>
+      <button class="btn car" data-car="snowplough" aria-label="Snow plough">PLOUGH</button>
+      <button class="btn car" data-car="logger" aria-label="Log truck">LOGS</button>
     </div>
     <button class="btn drive" data-drive aria-label="Drive">DRIVE</button>
   </div>

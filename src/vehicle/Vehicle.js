@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createBrickBuilder, PLATE_H } from '../gfx/BrickBuilder.js';
+import { buildModel } from './Models.js';
 
 // Kinematic brick car: speed and heading on the ground, gravity for jumps.
 // Collides with building boxes (only below their top) and reports crash and landing events.
@@ -17,73 +17,12 @@ const RING_BOOST_TIME = 1.5;
 const LOOP_MIN_SPEED = 25;   // speed needed to enter the loop
 const LOOP_DROP_SPEED = 6;   // below this speed in the loop the car falls off
 
-// Red brick car built from the brick kit. Faces +z (heading 0). Footprint about 2 x 4 studs.
-function buildRedCar(group) {
-  const kit = createBrickBuilder();
-  // Chassis: 2 x 3 studs (x 16, z 24 units), top at y 12.8.
-  kit.brick('red', 0, 3.2, 0, 2, 3);
-  // Hood slope: high edge against the cabin (-z), low edge at the front (+z).
-  kit.slope('red', 0, 12.8, 0.5, 2, 1, 6.4);
-  // Bumper: dark plate at the front.
-  kit.brick('road', 0, 3.2, 2, 2, 1, PLATE_H, { noStuds: true });
-  // Cabin: yellow 2 x 2, base 12.8, top 22.4, with a roof plate.
-  kit.brick('yellow', 0, 12.8, -1, 2, 2);
-  kit.brick('yellow', 0, 22.4, -1, 2, 2, PLATE_H);
-  // Glass: both cabin sides and the windscreen (faces at x +-8 and z 0).
-  kit.windowPane(8, 17.6, -8, 12, 6, 'x', 1);
-  kit.windowPane(-8, 17.6, -8, 12, 6, 'x', -1);
-  kit.windowPane(0, 17.6, 0, 12, 6, 'z', 1);
-  // Mudguards: red plates over each wheel.
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-    kit.brick('red', (sx * 9) / 8, 8, (sz * 7) / 8, 1, 2, PLATE_H);
-  });
-  // Exhaust tubes out of the back.
-  kit.tube(-5, 5, -16, 1.5, 8);
-  kit.tube(5, 5, -16, 1.5, 8);
-  // Wheels: front and back axles.
-  kit.wheel(-9, 4, -7);
-  kit.wheel(9, 4, -7);
-  kit.wheel(-9, 4, 7);
-  kit.wheel(9, 4, 7);
-  kit.build(group);
-}
-
-// Blue monster truck: big wheels, tall cabin. Same footprint and physics as the red car.
-function buildMonster(group) {
-  const kit = createBrickBuilder();
-  kit.brick('blue', 0, 3.2, 0, 2, 4);
-  kit.brick('yellow', 0, 12.8, -0.5, 2, 2);
-  kit.brick('yellow', 0, 22.4, -0.5, 2, 2, PLATE_H);
-  kit.windowPane(8, 17.6, -4, 12, 6, 'x', 1);
-  kit.windowPane(-8, 17.6, -4, 12, 6, 'x', -1);
-  kit.windowPane(0, 17.6, 4, 12, 6, 'z', 1);
-  [[-11, -9], [11, -9], [-11, 9], [11, 9]].forEach(([x, z]) => kit.wheel(x, 8, z, 8, 5));
-  kit.build(group);
-}
-
-// White and black police car with a roof light bar.
-function buildPolice(group) {
-  const kit = createBrickBuilder();
-  kit.brick('road', 0, 3.2, 0, 2, 4);
-  kit.brick('white', 0, 12.8, -0.5, 2, 2);
-  kit.brick('white', 0, 22.4, -0.5, 2, 2, PLATE_H);
-  kit.brick('blue', -0.5, 25.6, -0.5, 1, 1, PLATE_H);
-  kit.brick('red', 0.5, 25.6, -0.5, 1, 1, PLATE_H);
-  kit.windowPane(8, 17.6, -4, 12, 6, 'x', 1);
-  kit.windowPane(-8, 17.6, -4, 12, 6, 'x', -1);
-  kit.windowPane(0, 17.6, 4, 12, 6, 'z', 1);
-  [[-9, -9], [9, -9], [-9, 9], [9, 9]].forEach(([x, z]) => kit.wheel(x, 4, z));
-  kit.build(group);
-}
-
-const BUILDERS = { red: buildRedCar, monster: buildMonster, police: buildPolice };
-
 export function createVehicle(scene, type = 'red') {
   const group = new THREE.Group();
   scene.add(group);
   function setType(t) {
     group.clear();
-    BUILDERS[t](group);
+    buildModel(group, t);
   }
   setType(type);
 
@@ -193,7 +132,7 @@ export function createVehicle(scene, type = 'red') {
     else state.speed = Math.min(0, state.speed + FRICTION * dt);
     state.ringTimer = Math.max(0, state.ringTimer - dt);
 
-    const turn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
     state.heading += turn * TURN_RATE * (state.speed / MAX_SPEED) * dt;  // negative speed reverses steering
 
     // Loop entry: driving in at speed from the left, at ground level, heading along +x.
