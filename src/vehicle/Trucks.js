@@ -126,4 +126,21 @@ function ambulance(kit, color = 'white') {
   [-2.4, 2.4].forEach((x) => kit.box('blue', x, 9.7, 5.6, 2, 1, 1.4));
 }
 
-export const TRUCKS = { woolies, tipper, mixer, tanker, tow, icecream, ambulance };
+// Farm tractor: little wheels in front, huge ones behind, an open seat under a yellow roof.
+function tractor(kit, color = 'green') {
+  kit.box('dark', 0, 2.2, 0.5, 4, 1.6, 13);
+  kit.box(color, 0, 3.8, 4, 4.4, 3, 7);
+  kit.box('dark', 0, 4, 7.7, 3.6, 2.4, 0.4);
+  [-1.4, 1.4].forEach((x) => kit.box('lamp', x, 5.6, 7.7, 0.9, 0.8, 0.4));
+  kit.cyl('dark', 1.4, 8.2, 2.4, 0.6, 4.4);
+  kit.box(color, 0, 3.8, -3.6, 6, 1.4, 5.4);
+  [-2.7, 2.7].forEach((x) => [-6, -1].forEach((z) => kit.box('dark', x, 8.6, z, 0.4, 7.4, 0.4)));
+  kit.brick('yellow', 0, 12.4, -3.5, 7, 0.8, 6.4);
+  [-4.6, 4.6].forEach((x) => {
+    kit.wheel(x, 4.2, -4, 4.2, 2.6);
+    kit.wheel(x * 0.8, 2.2, 5.6, 2.2, 1.6);
+    kit.box(color, x, 8.8, -4, 2.8, 0.7, 6);
+  });
+}
+
+export const TRUCKS = { woolies, tipper, mixer, tanker, tow, icecream, ambulance, tractor };
