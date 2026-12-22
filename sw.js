@@ -1,6 +1,36 @@
 // Offline cache: app shell plus the pinned Three.js build.
 const CACHE = 'legocity-v118';
 const SHELL = [
+  './src/ui/Pictures.js',
+  './assets/missions/boards.jpg',
+  './assets/missions/build.jpg',
+  './assets/missions/delivery.jpg',
+  './assets/missions/fire.jpg',
+  './assets/missions/garbage.jpg',
+  './assets/missions/kart.jpg',
+  './assets/missions/moon.jpg',
+  './assets/missions/pigs.jpg',
+  './assets/missions/police.jpg',
+  './assets/missions/race.jpg',
+  './assets/missions/taxi.jpg',
+  './assets/missions/zoo.jpg',
+  './assets/thumbs/aatank.webp',
+  './assets/thumbs/amphib.webp',
+  './assets/thumbs/armoured.webp',
+  './assets/thumbs/battleship.webp',
+  './assets/thumbs/bomber.webp',
+  './assets/thumbs/fighter.webp',
+  './assets/thumbs/gunship.webp',
+  './assets/thumbs/heavytank.webp',
+  './assets/thumbs/jeep.webp',
+  './assets/thumbs/lighttank.webp',
+  './assets/thumbs/rockettank.webp',
+  './assets/thumbs/rockettruck.webp',
+  './assets/thumbs/stealthjet.webp',
+  './assets/thumbs/submarine.webp',
+  './assets/thumbs/swingwing.webp',
+  './assets/thumbs/tank.webp',
+  './assets/thumbs/twinjet.webp',
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
   './src/vehicle/Skies.js',
   './src/vehicle/Everyday.js',
@@ -180,6 +210,14 @@ self.addEventListener('activate', (e) => {
 // Network first, cache as offline fallback: edits show on reload, offline still works.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Button pictures: saved copy first, so no button waits on the network. A new version refetches them.
+  if (/\/assets\/(thumbs|missions)\//.test(e.request.url)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
+      if (res.ok) c.put(e.request, res.clone());
+      return res;
+    }))));
+    return;
+  }
   e.respondWith(
     fetch(e.request).then((res) => {
       if (res.ok) {

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { AIRPORT, AIRPORT2 } from './Layout.js';
 import { note } from '../fx/Sound.js';
+import { picture } from '../ui/Pictures.js';
 import { showEnd } from '../fx/EndScreen.js';
 
 const PLANES = [['airliner', 'Big plane'], ['b737', '737'], ['b747', '747'], ['a380', 'A380']];
@@ -69,7 +70,7 @@ export function createFlight(scene, { world, missions, jumpTo, ride, speak }) {
     card.hidden = false;
     time.style.display = 'none';
     document.getElementById('mission-gauge').hidden = true;
-    document.getElementById('mission-pic').src = `assets/thumbs/${plane}.webp`;
+    picture(document.getElementById('mission-pic'), `assets/thumbs/${plane}.webp`);
     goal.textContent = 'FLY THROUGH THE RINGS';
     mark();
     speak('Press go. Fly through the rings.');
@@ -134,7 +135,7 @@ export function createFlight(scene, { world, missions, jumpTo, ride, speak }) {
   for (const [id, name] of PLANES) {
     const b = document.createElement('button');
     b.dataset.fly = id;
-    b.append(Object.assign(new Image(), { src: `assets/thumbs/${id}.webp`, alt: '' }), name);
+    b.append(picture(Object.assign(new Image(), { alt: '' }), `assets/thumbs/${id}.webp`), name);
     b.addEventListener('click', () => { sheet.hidden = true; start(id); });
     sheet.append(b);
   }
