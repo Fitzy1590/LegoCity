@@ -1,7 +1,7 @@
 // Slow-motion replay: keeps the last few seconds of the player's vehicle, then plays them back
 // from the side. The button shows for a while after a crash or a big jump.
 const KEEP = 4;        // seconds recorded
-const SPEED = 0.4;     // playback speed
+const SPEED = 0.5;     // playback speed
 const OFFER = 8000;    // ms the button stays up
 
 export function createReplay(button, car, camera, effects) {
