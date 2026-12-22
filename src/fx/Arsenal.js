@@ -1,7 +1,7 @@
 // A different toy weapon for every armed vehicle and boat (the starfighters' lasers are in
 // Weapons.js). Hold ACTION to fire. Shots lean towards a baddie ahead, and people never get hurt.
 import * as THREE from 'three';
-import { note } from './Sound.js';
+import { note, SHOTS } from './Sound.js';
 
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
@@ -87,7 +87,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       if (spec.alternate && i !== turn) continue;
       const shot = shots.find((q) => !q.mesh.visible);
       if (!shot) return;
-      from.set(mx, my, mz).applyQuaternion(car.group.quaternion).add(car.group.position);
+      from.set(mx, my, mz).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
       const side = spec.broadside ? Math.sign(mx) : 0;
       if (spec.drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);   // let go, and it falls
       else if (foe) to.set(foe.x + (Math.random() - 0.5) * 5, foe.y + 5, foe.z + (Math.random() - 0.5) * 5);
@@ -110,7 +110,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       shot.mesh.visible = true;
       Object.assign(shot, { age: 0, spec, foe, trail: 0 });
     }
-    spec.sound();
+    (SHOTS[s.type] || spec.sound)();
   }
 
   function burstAt(p, spec, color) {

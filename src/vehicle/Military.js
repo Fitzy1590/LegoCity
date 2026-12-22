@@ -1,6 +1,7 @@
 // The military garage: our own toy designs in khaki and grey, no insignia. All face +z.
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
+import { gear } from './Jets.js';
 
 const wheels = (kit, zs, x = 4.8, r = 2.6) => [-x, x].forEach((px) => zs.forEach((z) => kit.wheel(px, r, z, r, 2.2)));
 function spinner(group, x, y, z, span) {
@@ -53,7 +54,7 @@ function amphib(kit, c = 'tan') {
   kit.cyl('pink', 0, 8.6, 6.4, 1.6, 3, 'z');          // the bubble blower
   kit.cyl('grey', 0, 5, -10.4, 2.2, 1, 'z');
 }
-function fighter(kit, c = 'grey') {
+function fighter(kit, c = 'grey', group) {
   kit.box(c, 0, 3.4, 0, 4, 3, 20);
   kit.box(c, 0, 3.9, 11.5, 2.6, 2, 4);
   kit.box('black', 0, 4.4, 14, 1.2, 1, 1.4);
@@ -66,7 +67,7 @@ function fighter(kit, c = 'grey') {
   });
   kit.cyl('dark', 0, 4.9, -10.6, 1.5, 1.6, 'z');
   kit.cyl('orange', 0, 4.9, -11.6, 1.1, 0.4, 'z');
-  [[-2.6, -3], [2.6, -3], [0, 8]].forEach(([x, z]) => { kit.box('dark', x, 1.4, z, 0.5, 2, 0.5); kit.wheel(x, 1.3, z, 1.3, 1); });
+  legs(group, [[-2.6, -3], [2.6, -3], [0, 8]]);
 }
 function gunship(kit, c = 'olive', group) {
   kit.box(c, 0, 3, 1, 5.4, 4.6, 11);
@@ -85,8 +86,8 @@ function gunship(kit, c = 'olive', group) {
   spinner(group, 0, 10.9, 1, 14);
 }
 
-// Shared by the jets: three thin legs and wheels.
-const legs = (kit, points, y = 1.3) => points.forEach(([x, z]) => { kit.box('dark', x, y + 0.1, z, 0.5, 2.2, 0.5); kit.wheel(x, y, z, 1.3, 1); });
+// Shared by the jets: three legs and wheels that fold away in flight.
+const legs = (group, points, r = 1.3) => gear(group, points.map(([x, z]) => [x, z, 3.6]), r);
 // Body, nose, cockpit: what the pointed jets have in common.
 function fuselage(kit, c, w) {
   kit.box(c, 0, 3.4, 0, w, 2.8, 20);
@@ -97,7 +98,7 @@ function fuselage(kit, c, w) {
 const burner = (kit, x, z) => { kit.cyl('dark', x, 4.8, z, 1.4, 1.6, 'z'); kit.cyl('orange', x, 4.8, z - 1, 1, 0.4, 'z'); };
 
 // Big and broad, with two engines and two tail fins.
-function twinjet(kit, c = 'sage') {
+function twinjet(kit, c = 'sage', group) {
   fuselage(kit, c, 6.4);
   [-1, 1].forEach((s) => {
     for (let i = 0; i < 5; i++) kit.box(c, s * (4.2 + i * 2.2), 4.4, -0.5 - i * 1.3, 2.4, 0.6, 9 - i * 1.3);
@@ -106,10 +107,10 @@ function twinjet(kit, c = 'sage') {
     kit.cyl('white', s * 8, 3.4, -1, 0.7, 8, 'z');
     burner(kit, s * 1.8, -10.6);
   });
-  legs(kit, [[-3, -3], [3, -3], [0, 9]]);
+  legs(group, [[-3, -3], [3, -3], [0, 9]]);
 }
 // Long straight wings that sweep, on big round pivots.
-function swingwing(kit, c = 'grey') {
+function swingwing(kit, c = 'grey', group) {
   fuselage(kit, c, 4.6);
   [-1, 1].forEach((s) => {
     kit.box(c, s * 3.6, 3.6, -1, 3.4, 2.2, 13);            // wing gloves
@@ -119,10 +120,10 @@ function swingwing(kit, c = 'grey') {
     kit.box(c, s * 5.4, 4, -9.6, 5.4, 0.5, 3.4);
     burner(kit, s * 1.3, -10.6);
   });
-  legs(kit, [[-3, -2], [3, -2], [0, 9]]);
+  legs(group, [[-3, -2], [3, -2], [0, 9]]);
 }
 // All flat slabs and sharp corners, so nothing shines back.
-function stealthjet(kit, c = 'dark') {
+function stealthjet(kit, c = 'dark', group) {
   [[13, 2.4], [9, 4.6], [5, 6.4], [1, 7.6], [-3, 8.6], [-7, 7]].forEach(([z, w]) => kit.box(c, 0, 3.6, z, w, 2, 4));
   kit.box('black', 0, 5.6, 5, 2.4, 1.3, 6);
   [-1, 1].forEach((s) => {
@@ -130,10 +131,10 @@ function stealthjet(kit, c = 'dark') {
     kit.box(c, s * 3.6, 5.6, -8, 0.5, 4, 4, 0, 0, -s * 0.5);   // slanted tails
     kit.box('black', s * 1.8, 3.9, -9.4, 2.2, 1.2, 1);
   });
-  legs(kit, [[-3, -3], [3, -3], [0, 9]], 1.3);
+  legs(group, [[-3, -3], [3, -3], [0, 9]]);
 }
 // A flying wing: no body or tail at all, just a wide arrowhead with a zig-zag back.
-function bomber(kit, c = 'black') {
+function bomber(kit, c = 'black', group) {
   for (let i = -8; i <= 8; i++) {
     const x = i * 2.4, out = Math.abs(i);
     const front = 10 - out * 1.7;
@@ -143,7 +144,7 @@ function bomber(kit, c = 'black') {
   kit.box('dark', 0, 6.2, 3, 4.4, 1.2, 6);
   kit.box('glass', 0, 6.6, 6.2, 3.6, 0.8, 0.6);
   [-4.6, 4.6].forEach((x) => kit.box('dark', x, 5.4, -3, 2.6, 0.9, 4));
-  legs(kit, [[-6, -2], [6, -2], [0, 6]], 1.7);
+  legs(group, [[-6, -2], [6, -2], [0, 6]], 1.7);
 }
 
 export const MILITARY = { jeep, rockettruck, armoured, amphib, fighter, twinjet, swingwing, stealthjet, bomber, gunship };

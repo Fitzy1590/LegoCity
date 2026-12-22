@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
-import { note } from '../fx/Sound.js';
 
 // The zoo: twelve animals in pens beside a path. On foot, walk up to one and a hand and its food
 // appear: pat it (F) or feed it (E). Six of them make up the tour, each with a happiness heart; when
@@ -13,7 +12,7 @@ const eyes = (kit, x, y, z, s = 0.6) => [-x, x].forEach((u) => kit.box('black', 
 // name, draw (facing +z), mouth [y, z], food colour, call [from Hz, to Hz], and how it shows joy:
 // move(g, t) with t counting seconds since it started.
 const ANIMALS = [
-  { name: 'giraffe', mouth: [27, 9], food: 'leaves', call: [220, 330], start: 25, pivot: [0, 13, 3],
+  { name: 'giraffe', mouth: [27, 9], food: 'leaves', start: 25, pivot: [0, 13, 3],
     move: (g, t, p) => { p.rotation.x = Math.sin(Math.min(1, t / 2.2) * Math.PI) * 1.35; },   // the long neck comes down
     part: (kit) => {
       for (let i = 0; i < 6; i++) kit.box(i % 2 ? 'orange' : 'yellow', 0, i * 2.2, i * 0.4, 2.2, 2.3, 2.2);
@@ -26,7 +25,7 @@ const ANIMALS = [
       kit.brick('yellow', 0, 8, 0, 6, 5, 9);
       [[3.1, 10, -2], [-3.1, 11, 1], [3.1, 9, 2]].forEach(([u, y, v]) => kit.box('brown', u, y, v, 0.3, 2, 2));
     } },
-  { name: 'elephant', mouth: [3, 14], food: 'apple', start: 30, spray: true, call: [180, 620], move: (g, t) => { g.position.y = Math.abs(Math.sin(t * 5)) * 1.4; g.rotation.x = -Math.abs(Math.sin(t * 2.5)) * 0.2; },
+  { name: 'elephant', mouth: [3, 14], food: 'apple', start: 30, spray: true, move: (g, t) => { g.position.y = Math.abs(Math.sin(t * 5)) * 1.4; g.rotation.x = -Math.abs(Math.sin(t * 2.5)) * 0.2; },
     draw: (kit) => {
       legs(kit, 'grey', 3, 3.5, 6, 3);
       kit.brick('grey', 0, 6, 0, 10, 8, 12);
@@ -36,7 +35,7 @@ const ANIMALS = [
       [-2, 2].forEach((u) => kit.box('white', u, 7.4, 11.6, 0.8, 0.8, 4));
       eyes(kit, 2, 12.6, 10.6, 0.8);
     } },
-  { name: 'lion', mouth: [6, 7.5], food: 'meat', call: [240, 70], start: 20, pivot: [0, 6, -4],
+  { name: 'lion', mouth: [6, 7.5], food: 'meat', start: 20, pivot: [0, 6, -4],
     // A happy roar and a wagging tail.
     move: (g, t, p) => { const k = 1 + Math.abs(Math.sin(t * 3)) * 0.18; g.scale.set(k, k, k); p.rotation.y = Math.sin(t * 12) * 0.8; },
     part: (kit) => { kit.box('tan', 0, 0, -1.4, 0.8, 0.8, 3.4); kit.box('brown', 0, -0.4, -3.4, 1.6, 1.6, 1.4); },
@@ -48,7 +47,7 @@ const ANIMALS = [
       kit.box('brown', 0, 6.4, 6.8, 1.4, 1, 0.5);
       eyes(kit, 1.2, 8, 6.7);
     } },
-  { name: 'zebra', mouth: [8, 8], food: 'leaves', call: [700, 420], move: (g, t) => { g.rotation.x = -Math.abs(Math.sin(t * 4)) * 0.35; g.position.y = Math.abs(Math.sin(t * 4)) * 1.6; },
+  { name: 'zebra', mouth: [8, 8], food: 'leaves', move: (g, t) => { g.rotation.x = -Math.abs(Math.sin(t * 4)) * 0.35; g.position.y = Math.abs(Math.sin(t * 4)) * 1.6; },
     draw: (kit) => {
       legs(kit, 'white', 1.5, 3, 4.6, 1.1);
       for (let i = 0; i < 6; i++) kit.box(i % 2 ? 'black' : 'white', 0, 4.6, -3.6 + i * 1.44, 4.4, 3.8, 1.46);
@@ -58,7 +57,7 @@ const ANIMALS = [
       kit.box('black', 0, 11.4, 4.6, 0.6, 2, 2.4);
       eyes(kit, 0.9, 11.2, 7.9);
     } },
-  { name: 'monkey', mouth: [7.4, 3], food: 'banana', call: [600, 1100], start: 10,
+  { name: 'monkey', mouth: [7.4, 3], food: 'banana', start: 10,
     move: (g, t) => { g.position.z -= Math.min(1, t * 3) * 3; g.position.y = Math.abs(Math.sin(t * 6)) * 12; },   // up and down the rope
     draw: (kit) => {
       [-1.2, 1.2].forEach((u) => kit.box('brown', u, 0, 0, 1.2, 2.6, 1.4));
@@ -70,7 +69,7 @@ const ANIMALS = [
       eyes(kit, 0.7, 8.4, 2.4);
       for (let i = 0; i < 4; i++) kit.box('brown', 0, 2.8 + i * 1.3, -2.2 - (i % 3) * 0.6, 0.7, 1.4, 0.7);
     } },
-  { name: 'panda', mouth: [7.6, 3.6], food: 'bamboo', call: [340, 280], start: 15,
+  { name: 'panda', mouth: [7.6, 3.6], food: 'bamboo', start: 15,
     // A roll right over and back, about its middle.
     move: (g, t) => { const a = Math.sin(Math.min(1, t / 2.2) * Math.PI) * Math.PI * 2; g.rotation.z = a; g.position.x += Math.sin(a) * 6; g.position.y = (1 - Math.cos(a)) * 6; },
     draw: (kit) => {
@@ -82,7 +81,7 @@ const ANIMALS = [
       [-1.4, 1.4].forEach((u) => kit.box('black', u, 8.6, 2.8, 1.5, 1.6, 0.2));
       kit.box('black', 0, 7.6, 3, 1.2, 0.8, 0.5);
     } },
-  { name: 'penguin', mouth: [6.6, 3.2], food: 'fish', call: [900, 620], start: 40,
+  { name: 'penguin', mouth: [6.6, 3.2], food: 'fish', start: 40,
     // Waddle to the pool, dive under, and come back.
     move: (g, t) => { const k = Math.sin(Math.min(1, t / 2.2) * Math.PI); g.position.x -= k * 13; g.position.y = k > 0.75 ? -(k - 0.75) * 28 : Math.abs(Math.sin(t * 11)) * 0.8; g.rotation.z = Math.sin(t * 11) * 0.28; },
     draw: (kit) => {
@@ -94,7 +93,7 @@ const ANIMALS = [
       eyes(kit, 0.8, 8.4, 1.7);
       [-2.6, 2.6].forEach((u) => kit.box('black', u, 2.4, 0, 0.6, 3.8, 1.8));
     } },
-  { name: 'hippo', mouth: [4.6, 9], food: 'apple', call: [110, 90], move: (g, t) => { const k = Math.abs(Math.sin(t * 3.5)); g.scale.set(1 + k * 0.12, 1 - k * 0.12, 1 + k * 0.08); },
+  { name: 'hippo', mouth: [4.6, 9], food: 'apple', move: (g, t) => { const k = Math.abs(Math.sin(t * 3.5)); g.scale.set(1 + k * 0.12, 1 - k * 0.12, 1 + k * 0.08); },
     draw: (kit) => {
       legs(kit, 'purple', 2.8, 3.2, 2.6, 2.4);
       kit.brick('purple', 0, 2.6, -0.5, 8.6, 5.6, 10);
@@ -103,7 +102,7 @@ const ANIMALS = [
       [-2.2, 2.2].forEach((u) => { kit.box('purple', u, 8.2, 4.6, 1.2, 1.4, 1); kit.box('black', u * 0.7, 6.4, 8.1, 0.7, 0.7, 0.3); });
       eyes(kit, 2, 7.2, 8.05, 0.7);
     } },
-  { name: 'crocodile', mouth: [2.6, 10], food: 'meat', call: [130, 260], move: (g, t) => { g.rotation.y += Math.sin(t * 9) * 0.3; },
+  { name: 'crocodile', mouth: [2.6, 10], food: 'meat', move: (g, t) => { g.rotation.y += Math.sin(t * 9) * 0.3; },
     draw: (kit) => {
       legs(kit, 'green', 2.6, 3, 1.2, 1.4);
       kit.brick('green', 0, 1.2, 0, 4.6, 2.4, 9);
@@ -113,7 +112,7 @@ const ANIMALS = [
       [-1.2, 1.2].forEach((u) => { kit.box('lime', u, 3.6, 4.6, 1.2, 1.2, 1.2); kit.box('black', u, 4, 5.2, 0.5, 0.5, 0.2); });
       for (let i = 0; i < 4; i++) kit.box('green', 0, 1.6, -5.6 - i * 2, 3.4 - i * 0.7, 1.8 - i * 0.3, 2.2);
     } },
-  { name: 'flamingo', mouth: [9, 4.6], food: 'fish', call: [520, 780], move: (g, t) => { g.rotation.y += t * 7; },
+  { name: 'flamingo', mouth: [9, 4.6], food: 'fish', move: (g, t) => { g.rotation.y += t * 7; },
     draw: (kit) => {
       [-0.6, 0.6].forEach((u) => kit.box('orange', u, 0, 0, 0.4, 5, 0.4));
       kit.brick('pink', 0, 5, -0.4, 3.2, 2.6, 4.6);
@@ -122,7 +121,7 @@ const ANIMALS = [
       kit.box('black', 0, 11.4, 4, 0.8, 0.8, 1.4);
       eyes(kit, 0.6, 12.4, 3.4, 0.4);
     } },
-  { name: 'kangaroo', mouth: [10, 3.6], food: 'leaves', call: [300, 500], move: (g, t) => { g.position.y = Math.abs(Math.sin(t * 6)) * 7; },
+  { name: 'kangaroo', mouth: [10, 3.6], food: 'leaves', move: (g, t) => { g.position.y = Math.abs(Math.sin(t * 6)) * 7; },
     draw: (kit) => {
       [-1.6, 1.6].forEach((u) => kit.box('orange', u, 0, 0.8, 1.4, 1, 4));
       [-1.6, 1.6].forEach((u) => kit.box('orange', u, 1, -0.6, 1.6, 2.6, 2));
@@ -134,7 +133,7 @@ const ANIMALS = [
       eyes(kit, 0.8, 10, 2.4, 0.5);
       for (let i = 0; i < 4; i++) kit.box('orange', 0, 3.4 - i * 0.9, -2.4 - i * 1.6, 1.6 - i * 0.2, 1.4, 1.8);
     } },
-  { name: 'tortoise', mouth: [2.6, 6.8], food: 'leaves', call: [160, 200], move: (g, t) => { g.rotation.y += t * 2.2; g.position.y = Math.abs(Math.sin(t * 3)); },
+  { name: 'tortoise', mouth: [2.6, 6.8], food: 'leaves', move: (g, t) => { g.rotation.y += t * 2.2; g.position.y = Math.abs(Math.sin(t * 3)); },
     draw: (kit) => {
       legs(kit, 'lime', 2.8, 2.6, 1.6, 1.6);
       kit.brick('brown', 0, 1.6, 0, 7, 2, 7.6);
@@ -286,7 +285,6 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
   const spot = new THREE.Vector3();
   function call(a, why) {
     window.dispatchEvent(new CustomEvent('animal', { detail: { kind: a.name, what: why } }));
-    note(a.call[0], 0, 0.5, 'triangle', 0.09, a.call[1]);
   }
   function visit(kind) {
     const a = near;
