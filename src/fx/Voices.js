@@ -134,7 +134,7 @@ const bang = (hz, tail) => (t) => [[0, { len: Math.max(t, tail), f: line(hz, hz 
 const fireworks = (hz, gap) => (t) => every(t, gap, (at, i) => [[at, { len: 0.45, f: line(hz, hz * 2.6, 0.45), noise: 0.2, low: 0.8 }], [at + 0.45, { len: 0.4, noise: 3, low: 0.6 - (i % 3) * 0.15, rise: 0.004, fall: 0.35 }]]);
 const RECIPES = {
   red: rush(220, 900, 0.5), purple: rush(330, 1300, 0.7), custom: rush(160, 760, 0.35), batmobile: rush(90, 420, 0.12), rocketcar: rush(70, 1100, 0.2), motorbike: growl(90, 260, 46),
-  plane: rush(400, 700, 0.8), prop: motor(130, 48), jet: rush(700, 2100, 0.6), airliner: rush(260, 520, 0.25), seaplane: motor(105, 39), b737: melody([659, 784, 988, 0, 988, 1175], 0.18), b747: rush(180, 440, 0.15),
+  plane: rush(400, 700, 0.8), prop: motor(130, 48), glider: rush(300, 520, 0.95), jet: rush(700, 2100, 0.6), airliner: rush(260, 520, 0.25), seaplane: motor(105, 39), b737: melody([659, 784, 988, 0, 988, 1175], 0.18), b747: rush(180, 440, 0.15),
   a380: melody([523, 659, 784, 1047, 784, 1047, 1319, 0], 0.14, 0.5), orion: beeps(1760, 0.9, 0.12),
   police: siren(620, 1350, 1.1), sheriff: siren(480, 1500, 0.55), ambulance: twotone(760, 570, 0.45), tow: beeps(980, 0.55),
   woolies: beeps(1180, 0.5), flatbed: clunks(210, 0.42), logger: clunks(120, 0.5), tipper: pour(0.12, 23), mixer: motor(62, 7), tractor: pour(0.3, 11), digger: clunks(150, 0.65),
@@ -167,6 +167,18 @@ const RECIPES = {
   // Flag runs up, ring thrown at 0.5 s and splashes down.
   buggy: () => [[0, { len: 0.45, f: line(400, 950, 0.45), saw: 0.3 }], [0.5, { len: 0.8, f: arc(300, 620, 0.8), noise: 0.8, low: 0.3 }], [1.4, { len: 0.7, noise: 3, low: 0.3, fall: 0.5 }]],
   quad: growl(75, 310, 52),
+  // Burner: two roaring blasts of flame.
+  balloon: (t) => [[0, { len: t * 0.45, noise: 4, low: 0.16, am: 24, depth: 0.3, rise: 0.08, fall: 0.3 }], [t * 0.55, { len: t * 0.45, noise: 4, low: 0.2, am: 28, depth: 0.3, rise: 0.08, fall: 0.3 }]],
+  // Banner unrolls with a flutter, then a little rainbow run of notes.
+  airship: (t) => [[0, { len: 1.6, noise: 2, low: 0.4, am: 17, depth: 0.8, fall: 0.5 }], ...[523, 587, 659, 784, 880, 1047, 1175].map((hz, i) => [1.4 + i * 0.22, note(hz, 0.6)]), [t - 1.4, note(1568, 1.3)]],
+  hovercraft: (t) => [...rush(90, 340, 0.6)(t), [0, { len: t, noise: 1.5, low: 0.85, rise: 0.4, fall: 0.8 }]],
+  // Tractor beam hum with lights whirling round.
+  saucer: (t) => [[0, { len: t, f: wobble(() => 240, 7, 0.22), saw: 0.15, rise: 0.4, fall: 0.8 }], ...every(t - 0.4, 0.32, (at, i) => part(at + 0.2, note(900 + (i % 4) * 260, 0.2)))],
+  // Dish whirs open, then a floaty rise.
+  moonbuggy: (t) => [[0, { len: 0.7, f: line(150, 420, 0.7), saw: 0.8, am: 36 }], [0.7, { len: t - 0.7, f: wobble(line(300, 720, t - 0.7), 5, 0.05), rise: 0.3, fall: 0.8 }]],
+  // Pumping arms and two metal stomps.
+  robot: (t) => [...every(t, 0.36, (at, i) => part(at, { len: 0.2, f: line(i % 2 ? 420 : 260, i % 2 ? 260 : 420, 0.2), saw: 0.9, am: 55, fall: 0.05 })),
+    ...[0.7, 2].map((at) => [at, { len: 0.5, f: line(110, 40, 0.3), noise: 3, low: 0.12, rise: 0.004, fall: 0.4, drive: 3.5 }])],
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
 for (const [type, recipe] of Object.entries(RECIPES)) {
