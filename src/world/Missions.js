@@ -118,7 +118,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     if (!target) return;
     const w = innerWidth, h = innerHeight, tall = h >= w;
     const x0 = tall ? 34 : 150, x1 = tall ? w - 100 : w - 270, y0 = tall ? 260 : 130, y1 = tall ? h - 300 : h - 150;
-    seen.set(target.x, 8, target.z).applyMatrix4(camera.matrixWorldInverse);
+    seen.set(target.x, target.y ?? 8, target.z).applyMatrix4(camera.matrixWorldInverse);
     const behind = seen.z > -1;
     seen.applyMatrix4(camera.projectionMatrix);
     let x = ((seen.x + 1) / 2) * w, y = ((1 - seen.y) / 2) * h, angle = Math.PI;
@@ -540,5 +540,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     guide(s, clock);
   }
 
-  return { update, start, open, stop, addMode };   // stop() is back to free roam
+  const aim = (t) => { target = t; };   // a mode outside this file borrows the arrows and pointer
+  return { update, start, open, stop, addMode, aim };   // stop() is back to free roam
 }

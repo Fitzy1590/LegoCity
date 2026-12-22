@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
-import { AIRPORT, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
+import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
 import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
@@ -387,8 +387,9 @@ function farLandmarks(land, under) {
   });
 }
 
-function airport(makeKit, solid, ground) {
-  const X = AIRPORT.x, Z = AIRPORT.z;
+// jumps: the home airport has two stunt ramps with jumbos under them; the far one is left clear.
+function airport(makeKit, solid, ground, at, jumps) {
+  const X = at.x, Z = at.z;
   ground(0x8d9298, X, Z, 1060, 420, 0.3);          // apron
   ground(0x3c4046, X, Z, 1040, 70, 0.4);           // runway
   const paint = makeKit();
@@ -426,7 +427,7 @@ function airport(makeKit, solid, ground) {
     solid(x, Z + 152, 56, 4, 26);
   });
   // Jumbo jets parked across the runway, under the two airport jumps.
-  [0, 7].forEach((i) => {
+  (jumps ? [0, 7] : []).forEach((i) => {
     const j = JUMPS[i], x = j.x + j.dir[0] * (j.len + apex(j));
     const k = makeKit();
     plane(k, x, Z, false, i ? 'blue' : 'red');
@@ -480,7 +481,8 @@ export function createCity(scene, colliders) {
   // One baseplate that travels with the car, in whole studs so its pattern never slides.
   const base = ground(0xb9bdc0, 0, 0, 4400, 4400, -0.12);
   landmarks(makeKit, solid, ground);
-  airport(makeKit, solid, ground);
+  airport(makeKit, solid, ground, AIRPORT, true);
+  airport(makeKit, solid, ground, AIRPORT2);
   // Edge of the world.
   [-EDGE, EDGE].forEach((e) => { solid(0, e, 2 * EDGE, 2, 6).wall = true; solid(e, 0, 2, 2 * EDGE, 6).wall = true; });
   const standing = colliders.slice();   // what never goes away: the start area, landmarks and airport
@@ -703,6 +705,7 @@ export function createCity(scene, colliders) {
   }
 
   const runway = { x: AIRPORT.x - 500, z: AIRPORT.z, heading: Math.PI / 2, length: 1000, width: 70 };
-  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, isWater, waterSpot, roadPoint, findPlace };
+  const runway2 = { ...runway, x: AIRPORT2.x - 500, z: AIRPORT2.z };
+  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, runway2, isWater, waterSpot, roadPoint, findPlace };
   return api;
 }

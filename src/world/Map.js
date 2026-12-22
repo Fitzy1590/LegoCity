@@ -1,4 +1,4 @@
-import { AIRPORT, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
+import { AIRPORT, AIRPORT2, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
 import { SITES } from './Sites.js';
 
 // The whole map, in the menu: every city, the sea, the desert and where you are. Tap to go there.
@@ -39,7 +39,7 @@ export function createMap(canvas, car, travel) {
       }
     }
     mark(CITY.x, CITY.z, 8, '#f59e0b');
-    mark(AIRPORT.x, AIRPORT.z, 7, '#00b8d4');
+    [AIRPORT, AIRPORT2].forEach((a) => mark(a.x, a.z, 7, '#00b8d4'));
     SITES.filter((s) => s.kind === 'zoo').forEach((s) => mark(s.x, s.z, 7, '#10b981'));
     mark(car.state.x, car.state.z, 10, '#e0201a');
   }
