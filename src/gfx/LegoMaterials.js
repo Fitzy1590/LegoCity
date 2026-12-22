@@ -21,6 +21,7 @@ export const PALETTE = {
   lamp: 0xffe9a0,
   purple: 0x8a3fc0,
   pink: 0xe4509a,
+  plain: 0xffffff,   // white base for bricks that carry their own colour
   sage: 0xb3c48c,
   olive: 0x8a9650,
   rust: 0x7d3b23,
