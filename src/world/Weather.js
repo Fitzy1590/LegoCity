@@ -3,19 +3,17 @@ import { note } from '../fx/Sound.js';
 import { districtAt } from './Layout.js';
 
 // Weather that comes and goes by itself (the umbrella button skips to the next): rain, thunderstorms,
-// snow, fog, and sandstorms in the desert. One set of streaks round the car does all of them.
+// and sandstorms in the desert. No fog or falling snow, and the tints stay light so it is easy to see. One set of streaks round the car does all of them.
 // Each change sends a 'weather' event on window ({ kind }), and each lightning strike a 'thunder' event.
 const DROPS = 450, PUDDLES = 24, AREA = 140;
 // fall and drift in units a second; dx, dy the streak drawn; tint covers the screen.
 const LOOKS = {
   sun: {},
-  rain: { colour: 0xcfe4ff, fall: 90, drift: 0, dx: 0.4, dy: 3, tint: 'rgba(30,50,90,.22)', wet: true, count: 300 },
-  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: 'rgba(15,22,55,.40)', wet: true, count: DROPS },
-  snow: { colour: 0xffffff, fall: 10, drift: 5, dx: 0.5, dy: 0.6, tint: 'rgba(210,225,255,.14)', count: DROPS },
-  fog: { tint: 'rgba(220,228,235,.36)', count: 0 },
-  sandstorm: { colour: 0xffd58a, fall: 4, drift: 70, dx: 4, dy: 0.2, tint: 'rgba(210,150,60,.30)', count: DROPS },
+  rain: { colour: 0xcfe4ff, fall: 90, drift: 0, dx: 0.4, dy: 3, tint: 'rgba(30,50,90,.08)', wet: true, count: 300 },
+  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: 'rgba(15,22,55,.14)', wet: true, count: DROPS },
+  sandstorm: { colour: 0xffd58a, fall: 4, drift: 70, dx: 4, dy: 0.2, tint: 'rgba(210,150,60,.10)', count: 180 },
 };
-const CYCLE = ['sun', 'rain', 'storm', 'snow', 'fog'];
+const CYCLE = ['sun', 'rain', 'storm'];
 
 export function createWeather(scene, world, burst, button, tint) {
   const at = new Float32Array(DROPS * 3), lines = new Float32Array(DROPS * 6);
@@ -24,12 +22,6 @@ export function createWeather(scene, world, burst, button, tint) {
   geometry.setAttribute('position', new THREE.BufferAttribute(lines, 3));
   const streaks = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.6 }));
   streaks.frustumCulled = false;
-  // Snow is drawn as dots from the same points: a one-pixel line is too thin to see.
-  const flakes = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xffffff, size: 6, sizeAttenuation: false }));
-  flakes.frustumCulled = false;
-  flakes.visible = false;
-  scene.add(flakes);
-
   const puddles = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x5b86b8, metalness: 0.85, roughness: 0.05, transparent: true, opacity: 0.75 }), PUDDLES);
   puddles.userData.debris = true;
@@ -64,19 +56,16 @@ export function createWeather(scene, world, burst, button, tint) {
   };
   button.addEventListener('click', next);
 
-  // The desert turns every storm into sand; the snow lands turn rain into snow.
+  // The desert turns every storm into sand.
   function here(car) {
-    const land = districtAt(car.x, car.z);
-    if (land === 'desert' && pick !== 'sun') return 'sandstorm';
-    if (land === 'snow' && pick !== 'sun' && pick !== 'fog') return 'snow';
+    if (pick !== 'sun' && districtAt(car.x, car.z) === 'desert') return 'sandstorm';
     return pick;
   }
   function change(to) {
     kind = to;
     const look = LOOKS[kind];
     from = null;
-    streaks.visible = !!look.count && kind !== 'snow';
-    flakes.visible = kind === 'snow';
+    streaks.visible = !!look.count;
     puddles.visible = !!look.wet;
     if (look.count) {
       geometry.setDrawRange(0, look.count * 2);
@@ -103,7 +92,7 @@ export function createWeather(scene, world, burst, button, tint) {
       }
       // Two quick blinks of light over the storm's gloom.
       flash -= dt;
-      tint.style.background = flash > 0.15 || (flash > 0 && flash < 0.07) ? 'rgba(235,242,255,.55)' : look.tint;
+      tint.style.background = flash > 0.15 || (flash > 0 && flash < 0.07) ? 'rgba(235,242,255,.3)' : look.tint;
     }
     for (let i = 0; i < (look.count || 0); i++) {
       const k = i * 3;
@@ -111,7 +100,7 @@ export function createWeather(scene, world, burst, button, tint) {
       if (at[k + 1] < 0) at[k + 1] += 60;
       at[k] += look.drift * dt;
       if (at[k] > AREA / 2) at[k] -= AREA;
-      const x = car.x + at[k] + (kind === 'snow' ? Math.sin(at[k + 1] * 0.3 + i) * 2 : 0), y = at[k + 1], z = car.z + at[k + 2];
+      const x = car.x + at[k], y = at[k + 1], z = car.z + at[k + 2];
       lines.set([x, y, z, x + look.dx, y + look.dy, z], i * 6);
     }
     geometry.attributes.position.needsUpdate = true;

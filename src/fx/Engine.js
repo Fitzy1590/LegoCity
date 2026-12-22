@@ -199,7 +199,7 @@ export function hit() {
 // [filter type, Hz, volume, gusts per second]
 const SKIES = {
   rain: ['highpass', 2500, 0.035, 0.3], storm: ['highpass', 1200, 0.06, 0.4],
-  snow: ['bandpass', 500, 0.03, 0.15], sandstorm: ['bandpass', 700, 0.11, 0.35],
+  sandstorm: ['bandpass', 700, 0.11, 0.35],
 };
 let sky = 'sun', bed = null;
 function weather() {
