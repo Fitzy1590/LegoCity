@@ -27,6 +27,8 @@ export function createDiag(renderer, target, adaptive) {
   });
 
   let last = performance.now(), since = last, frames = 0, worst = 0, stalls = 0;
+  // Time spent in another app is not a stall.
+  document.addEventListener('visibilitychange', () => { last = since = performance.now(); frames = worst = 0; });
   function frame() {
     const now = performance.now(), ms = now - last;
     last = now;
