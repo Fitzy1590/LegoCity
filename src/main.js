@@ -59,6 +59,7 @@ import { createPals } from './fx/Pals.js';
 import { createPad } from './controls/Gamepad.js';
 import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
 import { createDogfight } from './world/Dogfight.js';
+import { createEject } from './world/Eject.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
@@ -723,6 +724,7 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
   const s = car.update(dt * sliders.values.speed / 100, input.state, world);
   let blast;
@@ -861,8 +863,32 @@ setGarage(true);   // the game opens in the garage: pick a vehicle, then GO
 requestAnimationFrame(loop);
 
 // One frame on foot: the city carries on around the walker, and the vehicle waits.
+// Out of a flying plane (world/Eject.js): on foot in mid air, without moving to a road first.
+const eject = createEject(scene, {
+  car, walker, world,
+  allowed: () => !dogfight.on && !flight.on && !kart.active && document.getElementById('mission').hidden,
+  park: (at) => {
+    const road = world.roadPoint(at.x, at.z) || { x: at.x, z: at.z, heading: at.heading };
+    car.place(road.x, road.z, road.heading);
+  },
+  bail: (at) => {
+    replay.cancel();
+    slowMo.stop();
+    walking = true;
+    views.snap();
+    heroes.dress(driver);
+    walker.start(at.x, at.y, at.z, at.heading);
+    walkButton.classList.add('lit');
+    document.body.classList.add('walking');
+    label();
+  },
+});
+
+const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the parachute in
 function stroll(dt, raw, now) {
-  const s = walker.update(dt, input.state, world);
+  eject.update(dt, true);
+  // Floating down under the parachute drifts forward, so left and right steer it.
+  const s = walker.update(dt, eject.on ? { left: input.state.left, right: input.state.right, go: true } : input.state, world);
   engine(null);
   riders.follow(car.group, car.state.type);
   riders.driver.visible = false;
@@ -887,7 +913,7 @@ function stroll(dt, raw, now) {
   views.lens();
   heroes.step(dt, world, effects);
   world.smash.update(dt, s.x, s.z, world.colliders);
-  views.walk(raw, s, world.colliders, walker.size);
+  views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first);
   effects.update(dt, camera);
