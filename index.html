@@ -67,8 +67,15 @@
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "PLAY"; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
-    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; }
+    #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #adjust::after { content: "SLIDERS"; }
     #settings { z-index: 19; }
+    /* Sliders sit low (or to the side) over the paused game, so each change shows. */
+    #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
+    .tuning-panel { width: min(100%, 380px); box-sizing: border-box; padding: 8px 16px; border-radius: 20px; background: rgba(15,23,42,.92); }
+    .tuning-panel label { display: flex; align-items: center; gap: 8px; height: 46px; font: 800 14px/1.1 system-ui, sans-serif; }
+    .tuning-panel input { flex: none; width: 62%; height: 44px; margin: 0 0 0 auto; accent-color: #00F2FE; }
+    .tuning-panel div:last-child { display: flex; gap: 8px; margin-top: 8px; }
+    .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
     #music.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
@@ -101,6 +108,8 @@
       #side { grid-template-columns: repeat(5, 88px); gap: 10px; }
       #side button { width: 88px; height: 84px; }
       #settings { gap: 10px; padding: 10px; }
+      #tuning { align-items: flex-end; justify-content: center; }
+      .tuning-panel { width: 340px; }
       .pad.drivepad { grid-template-columns: repeat(3, auto); grid-template-areas: "missile action go" "horn boost back"; gap: 10px; align-items: center; }
       .drivepad [data-action="missile"] { grid-area: missile; } .drivepad [data-action="action"] { grid-area: action; }
       .drivepad [data-action="horn"] { grid-area: horn; } .drivepad [data-action="boost"] { grid-area: boost; }
@@ -146,8 +155,18 @@
       <button class="btn small" id="music" aria-label="Music">&#9835;</button>
       <button class="btn small" id="snap" aria-label="Take a photo">&#128247;</button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+      <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="tuning" class="sheet" hidden>
+    <div class="tuning-panel">
+      <div id="tuning-rows"></div>
+      <div>
+        <button class="btn wide-btn close" id="tuning-reset">RESET</button>
+        <button class="btn wide-btn" data-close>DONE</button>
+      </div>
+    </div>
   </div>
   <div id="mission" hidden><span id="mission-text"></span><button class="btn small" id="mission-stop" aria-label="Stop mission">&#10005;</button></div>
   <div id="play-sheet" class="sheet" hidden>
