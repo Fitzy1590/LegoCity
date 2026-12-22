@@ -330,15 +330,26 @@ garageUI.addEventListener('click', (e) => {
     if (picked === 'submarine') setDive(true);   // straight down under the sea
   }
 });
-// Drag across the workshop to turn the vehicle.
-let dragX = null;
-canvas.addEventListener('pointerdown', (e) => { dragX = e.clientX; });
-window.addEventListener('pointerup', () => { dragX = null; });
-window.addEventListener('pointermove', (e) => {
-  if (dragX === null || garageUI.hidden) return;
-  garage.turn((e.clientX - dragX) * 0.015);
+// Drag across the workshop to spin the vehicle. Only drags that start on the picture count.
+let spinner = null, dragX = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  if (garageUI.hidden || spinner !== null) return;
+  spinner = e.pointerId;
+  dragX = e.clientX;
+  canvas.setPointerCapture(e.pointerId);
+  garage.grab();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== spinner) return;
+  garage.drag(e.clientX - dragX);
   dragX = e.clientX;
 });
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, (e) => {
+  if (e.pointerId !== spinner) return;
+  spinner = null;
+  garage.release();
+});
+addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controller's right stick
 
 // The menu's map: tap anywhere on it to be put on the nearest road there.
 const map = createMap(document.getElementById('map'), car, (x, z) => {

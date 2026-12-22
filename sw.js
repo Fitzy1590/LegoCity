@@ -1,5 +1,9 @@
 // Offline cache: app shell plus the pinned Three.js build.
+<<<<<<< HEAD
 const CACHE = 'legocity-v115';
+=======
+const CACHE = 'legocity-v117';
+>>>>>>> origin/main
 const SHELL = [
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
   './src/vehicle/Skies.js',
