@@ -20,7 +20,7 @@ export function jumpGround(x, z) {
 const STYLES = [['tan', 'white', 'dark', 'yellow'], ['brick', 'tan', 'blue', 'red'], ['sand', 'white', 'brown', 'green'],
   ['white', 'blue', 'brick', 'orange'], ['lime', 'white', 'dark', 'red'], ['yellow', 'white', 'blue', 'blue']];
 
-export function buildDistrict(scene, { building, tree, lamp, ground, solid }) {
+export function buildDistrict(scene, { building, tree, lamp, minifig, ground, solid }) {
   ground(0xb9bdc0, 0, 0, 2 * EDGE + 8, 2 * EDGE + 8, -0.05);
   for (let v = -240; v <= 240; v += 60) {
     const spans = Math.abs(v) > INNER ? [[-EDGE, EDGE]] : [[-EDGE, -INNER], [INNER, EDGE]];
@@ -78,6 +78,13 @@ export function buildDistrict(scene, { building, tree, lamp, ground, solid }) {
           const storeys = 1 + ((n * 7 + i * 3) % 3);   // low, so the camera sees over them
           building(kit, [cx + dx, cz, 18, 38, storeys, ...STYLES[(n + i * 2) % STYLES.length]]);
           solid(cx + dx, cz, 18, 38, storeys * 7 + 2);
+        });
+        // Street life on the pavements: a tree and two people per block.
+        tree(kit, cx, cz + 23);
+        solid(cx, cz + 23, 3, 3, 10);
+        [[-9, -23, 'red'], [10, 23, 'blue']].forEach(([dx, dz, shirt]) => {
+          minifig(kit, cx + dx, cz + dz, (n % 2) ? shirt : 'green');
+          solid(cx + dx, cz + dz, 2, 2, 6);
         });
       }
     }

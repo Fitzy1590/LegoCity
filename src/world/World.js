@@ -90,6 +90,9 @@ function building(kit, [cx, cz, w, d, storeys, wall, trim, roof, awning]) {
   }
 }
 
+// Roads are smooth grey tile, as in the mock screenshots; everything else is studded baseplate.
+const ROAD = 0x5b6067;
+
 function tree(kit, x, z) {
   kit.cyl('brown', x, 3, z, 0.8, 6);
   [[0, 5, 0, 6], [0, 7, 0, 5], [0.6, 9, -0.4, 3.4], [-0.4, 10.6, 0.3, 2]].forEach(([dx, y, dz, w]) => {
@@ -156,19 +159,19 @@ export function createWorld(scene) {
     tex.repeat.set(w / S, d / S);
     tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.75 }));
+      new THREE.MeshPhysicalMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }));
     m.position.set(x, y - h / 2, z);
     m.receiveShadow = true;
     scene.add(m);
   };
-  buildDistrict(scene, { building, tree, lamp, ground, solid });
+  buildDistrict(scene, { building, tree, lamp, minifig, ground, solid });
   ground(0xb9bdc0, 0, 0, 224, 224, 0);
   // Grass verges and the green park by the start.
   [[-37, 36, 6, 30], [37, -36, 6, 30], [0, -112, 200, 16], [0, 112, 200, 16]]
     .forEach(([x, z, w, d]) => ground(0x3f9b3f, x, z, w, d, 0.15));
   // Roads: outer ring plus a central cross.
   [[0, -60, 204, 16], [0, 60, 136, 16], [-60, 0, 16, 104], [60, 0, 16, 104], [0, 0, 16, 104], [-30, 0, 44, 16], [30, 0, 44, 16]]
-    .forEach(([x, z, w, d]) => ground(0x5b6067, x, z, w, d, 0.3));
+    .forEach(([x, z, w, d]) => ground(ROAD, x, z, w, d, 0.3));
 
   const kit = createKit();
   const y = 0.3;
