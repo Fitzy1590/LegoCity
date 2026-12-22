@@ -8,6 +8,7 @@ import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
+import { picture } from './ui/Pictures.js';
 import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
@@ -238,13 +239,13 @@ const replay = createReplay(document.getElementById('replay'), car, camera, effe
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
-// Vehicle buttons show a small picture (made by tools/thumbs.js); the word stays if it is missing.
+// Vehicle buttons show a small picture (made by tools/thumbs.js). The name stays until it has arrived.
 garageUI.querySelectorAll('[data-car]').forEach((b) => {
-  const img = Object.assign(new Image(), { alt: '', loading: 'lazy', src: `./assets/thumbs/${b.dataset.car}.webp` });
-  img.onerror = () => { img.remove(); b.classList.remove('pic'); };
   if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent);
-  b.classList.add('pic');
-  b.replaceChildren(img);
+  const img = new Image();
+  img.alt = '';
+  img.onload = () => { b.classList.add('pic'); b.replaceChildren(img); };
+  picture(img, `./assets/thumbs/${b.dataset.car}.webp`);
 });
 const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
