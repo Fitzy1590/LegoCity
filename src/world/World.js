@@ -5,6 +5,7 @@ import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
 import { createCity } from './City.js';
+import { trex } from './Trex.js';
 import { createJumps, rampAt } from './Jumps.js';
 
 // LEGO city: grey studded baseplate, roads with crosswalks, modular-style buildings, street
@@ -139,29 +140,6 @@ function minifig(kit, x, z, shirt) {
   kit.stud('brown', x, 5.5, z);
 }
 
-// Brick T-rex standing on its two legs, facing +z, with striped green and brown hide.
-function trex(kit, x, z) {
-  const b = (c, dx, y, dz, w, h, d, rx = 0) => kit.box(c, x + dx, y, z + dz, w, h, d, rx);
-  [-2.6, 2.6].forEach((s) => {
-    b('brown', s, 0, 1, 2.4, 1.2, 4.4);
-    b('tan', s, 1.2, 0, 1.6, 4.5, 1.8);
-    b('green', s, 5, -0.8, 2.4, 5, 3.6, 0.35);
-  });
-  b('green', 0, 9, -1, 6.4, 5, 8);
-  b('tan', 0, 8.4, 0, 4.4, 2, 6);
-  for (let i = 0; i < 4; i++) kit.brick(i % 2 ? 'brown' : 'green', x, 10 - i * 0.6, z - 6.5 - i * 3, 5 - i, 3.4 - i * 0.6, 3.4);
-  b('brown', 0, 12, 3, 4.4, 5, 3.6, 0.5);
-  kit.brick('green', x, 15.5, z + 7, 5, 3.4, 7);
-  b('brown', 0, 18.9, 6, 4, 1, 4);
-  b('brown', 0, 12.8, 7.4, 4.2, 1.2, 6, 0.25);
-  for (let dz = 5; dz <= 10; dz += 1.25) [-1.9, 1.9].forEach((s) => b('white', s, 14.7, dz, 0.5, 1, 0.6));
-  [-2.6, 2.6].forEach((s) => {
-    b('yellow', s, 17.4, 8, 0.3, 0.9, 1.2);
-    b('black', s * 1.04, 17.6, 8.2, 0.3, 0.5, 0.5);
-    b('tan', s * 1.35, 10, 4.2, 1, 1, 3.4, 0.4);
-  });
-}
-
 // Chequered line, two towers, a banner and a gold trophy over the z = 60 road.
 function finishLine(kit, x, z) {
   for (let i = 0; i < 3; i++)
@@ -282,13 +260,13 @@ export function createWorld(scene) {
   kit.brick('red', (BRIDGE.x1 + BRIDGE.x2) / 2, BRIDGE.top - 1.2, BRIDGE.z, BRIDGE.x2 - BRIDGE.x1, 1.2, 16);
   [130, 150, 170].forEach((x) => [-6, 6].forEach((dz) => kit.box('grey', x, 0, BRIDGE.z + dz, 4, BRIDGE.top - 1.2, 3)));
   [-8.4, 8.4].forEach((dz) => kit.box('yellow', 150, BRIDGE.top, BRIDGE.z + dz, 56, 1.6, 1));
-  trex(kit, 43, -26);
-  solid(43, -26, 8, 12, 20);
+  trex(kit, 43, -26, 0.7);
+  solid(43, -26, 8, 22, 19);
   finishLine(kit, -16, 60);
   [51, 69].forEach((z) => solid(-16, z, 2, 2, 16));
   kit.build(scene);
   const jumps = createJumps(scene, colliders);
-  const city = createCity(scene, colliders, trex);
+  const city = createCity(scene, colliders);
 
   // A small car, solid and smashable like the rest.
   const park = (type, color, x, z, deg, scale = 1) => {

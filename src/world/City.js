@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
 import { JUMPS, apex, inJumpLane, local } from './Jumps.js';
+import { trex } from './Trex.js';
 
 // The big outer city: districts built in 120-unit chunks as the car gets near, plus the airport and
 // landmarks. Everything goes straight into the scene so it can all be smashed.
@@ -109,6 +110,28 @@ function tent(kit, x, z, colour) {
   for (let i = 0; i < 5; i++) kit.brick(i % 2 ? 'white' : colour, x, 6 + i * 1.6, z, 18 - i * 3.6, 1.6, 18 - i * 3.6);
   kit.cyl('yellow', x, 16, z, 0.4, 4);
   kit.box('red', x + 1.5, 16.6, z, 3, 1.6, 0.2);
+}
+
+// Pavement clutter for the town districts: crossing stripes, a traffic light, hydrant, bench and walker.
+function streetDetail(kit, x, z) {
+  for (let o = -6; o <= 6; o += 3) {
+    kit.box('white', x - 18, 0.22, z - 30 + o, 5, 0.12, 1.5);
+    kit.box('white', x - 30 + o, 0.22, z - 18, 1.5, 0.12, 5);
+  }
+  const cx = x - 20.5, cz = z - 20.5;
+  kit.cyl('dark', cx, 4, cz, 0.35, 8);
+  kit.box('black', cx, 8, cz, 1.2, 3.4, 1.2);
+  ['red', 'yellow', 'green'].forEach((c, i) => kit.box(c, cx, 10.3 - i, cz - 0.65, 0.7, 0.7, 0.15));
+  kit.cyl('red', x + 20.5, 1, z - 20.5, 0.6, 2);
+  kit.cyl('yellow', x + 20.5, 2.2, z - 20.5, 0.45, 0.5);
+  kit.box('brown', x, 1.2, z - 20.8, 6, 0.4, 1.6);
+  kit.box('brown', x, 1.6, z - 20.1, 6, 1.4, 0.3);
+  [-2.6, 2.6].forEach((d) => kit.box('dark', x + d, 0, z - 20.8, 0.4, 1.2, 1.4));
+  const shirt = pick(['red', 'blue', 'green', 'orange', 'purple'], hash(x, z + 7));
+  kit.box('dark', x + 8, 0.2, z - 21, 1.6, 1.7, 0.9);
+  kit.box(shirt, x + 8, 1.9, z - 21, 2, 1.8, 1.1);
+  kit.cyl('yellow', x + 8, 4.4, z - 21, 0.7, 1.3);
+  kit.stud('brown', x + 8, 5.2, z - 21);
 }
 
 // One 60-unit block of the given district, centred at (x, z).
@@ -230,7 +253,7 @@ function brachio(kit) {
   for (let i = 0; i < 5; i++) kit.box('sand', 0, 10 - i * 1.6, -9 - i * 3.2, 5 - i * 0.8, 3, 3.6);
 }
 
-function landmarks(makeKit, solid, ground, extraTrex) {
+function landmarks(makeKit, solid, ground) {
   const land = (x, z, w, d, top, draw) => {
     const kit = makeKit();
     draw(kit);
@@ -244,7 +267,7 @@ function landmarks(makeKit, solid, ground, extraTrex) {
   };
 
   let [x, z] = under(1);
-  land(x, z, 14, 22, 30, (k) => extraTrex(scaled(k, x, z, 1.5), 0, 0));
+  land(x, z, 14, 46, 30, (k) => trex(k, x, z, 1.15));
   [x, z] = under(2);
   const bx = x, bz = z;
   land(bx, bz, 16, 24, 40, (k) => brachio(scaled(k, bx, bz, 1.2)));
@@ -422,7 +445,7 @@ function roadLoops(colliders) {
   return loops.concat([square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1)]);
 }
 
-export function createCity(scene, colliders, extraTrex) {
+export function createCity(scene, colliders) {
   const solid = (x, z, w, d, top) =>
     colliders[colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top }) - 1];
   const textures = new Map(), plane1 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -453,7 +476,7 @@ export function createCity(scene, colliders, extraTrex) {
   };
 
   ground(0xb9bdc0, 0, 0, 2 * EDGE + 8, 2 * EDGE + 8, -0.12);
-  landmarks(makeKit, solid, ground, extraTrex);
+  landmarks(makeKit, solid, ground);
   airport(makeKit, solid, ground);
 
   // City wall.
@@ -489,6 +512,7 @@ export function createCity(scene, colliders, extraTrex) {
           kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
         }
       }
+      if (['downtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
         if (inJumpLane(px, pz, w, d)) return;
         draw();
