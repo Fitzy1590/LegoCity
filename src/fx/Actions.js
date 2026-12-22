@@ -1,0 +1,153 @@
+import * as THREE from 'three';
+import { FX } from './Sound.js';
+
+// The ACTION button: every vehicle has its own trick, with a sound and an animation.
+// spray: where pieces come from and fly, in the vehicle's own space (+z forward), as fractions
+// of its half length (z) and its height (y). tilt / shake move the body itself.
+
+const WATER = [0x7fd0ff, 0x2f9be8, 0xd8f3ff];
+export const ACTIONS = {
+  red: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.3, -1], v: [0, 3, -22], colors: [0xfff3b0, 0xff7a12, 0xe0300a], shape: 'cube', gravity: 0 } },
+  monster: { label: 'JUMP', sound: 'engine', time: 1.2, hop: 48, spray: { from: [0, 0.1, 0], v: [0, 8, 0], wide: 16, colors: [0xd9cdb8, 0x8a6a4a], shape: 'ball' } },
+  woolies: { label: 'DELIVER', sound: 'beeper', time: 3, spray: { from: [0, 0.7, -1], v: [0, 16, -14], colors: [0xc91a09, 0xf2cd37, 0x9bbf2a, 0xfe8a18, 0xf4f4f4], shape: 'ball', rate: 14, size: 1.7 } },
+  digger: { label: 'DIG', sound: 'gravel', time: 3, tilt: 0.14, spray: { from: [0, 0.2, 1.1], v: [0, 30, -6], colors: [0x6b3f26, 0x8a5a30, 0x4a4f57], shape: 'cube', size: 1.5 } },
+  fire: { label: 'WATER', sound: 'water', time: 4, spray: { from: [0, 1, 0.4], v: [0, 20, 42], colors: WATER, shape: 'ball', rate: 90, wide: 3, size: 1.5 } },
+  police: { label: 'SIREN', sound: 'siren', time: 6, lights: [0xff2030, 0x2060ff] },
+  tipper: { label: 'TIP', sound: 'gravel', time: 3, tilt: -0.22, spray: { from: [0, 0.6, -1], v: [0, 6, -12], colors: [0x6b3f26, 0x4a4f57, 0x8a5a30], shape: 'cube', rate: 40, size: 1.6 } },
+  mixer: { label: 'POUR', sound: 'gravel', time: 3.5, shake: 0.05, spray: { from: [0, 0.6, -1], v: [0, 2, -9], colors: [0x9aa0a6, 0xb9bdc0, 0x7d838a], shape: 'ball', rate: 40, size: 2, wide: 3 } },
+  tanker: { label: 'SPRAY', sound: 'water', time: 4, spray: { from: [0, 0.3, -0.4], v: [30, 8, 0], both: true, colors: WATER, shape: 'ball', rate: 90, size: 1.3 } },
+  tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040], tilt: 0.06 },
+  garbage: { label: 'BINS', sound: 'gravel', time: 2.5, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
+  dozer: { label: 'PUSH', sound: 'engine', time: 3, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
+  icecream: { label: 'SCOOPS', sound: 'jingle', time: 2.5, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
+  ambulance: { label: 'SIREN', sound: 'heehaw', time: 6, lights: [0xff2030, 0xf4f4f4] },
+  logger: { label: 'LOGS', sound: 'gravel', time: 2.5, tilt: -0.1, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
+  flatbed: { label: 'CRATES', sound: 'beeper', time: 2.5, spray: { from: [0, 0.9, -0.6], v: [0, 20, -12], colors: [0xe4cd9e, 0xc98a40], shape: 'cube', rate: 8, size: 3 } },
+  snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
+};
+ACTIONS.purple = ACTIONS.red;
+
+const MAX = 320;
+
+export function createActions(scene) {
+  const geometries = {
+    cube: new THREE.BoxGeometry(1, 1, 1),
+    ball: new THREE.IcosahedronGeometry(0.6, 1),
+    log: new THREE.CylinderGeometry(0.35, 0.35, 2.4, 10).rotateZ(Math.PI / 2),
+  };
+  const dummy = new THREE.Object3D(), color = new THREE.Color();
+  const pools = {};
+  for (const [name, geometry] of Object.entries(geometries)) {
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.3 }), MAX);
+    mesh.userData.debris = true;   // never part of the smashable city
+    mesh.frustumCulled = false;
+    mesh.count = 0;
+    mesh.setColorAt(0, color);
+    scene.add(mesh);
+    pools[name] = { mesh, parts: [] };
+  }
+
+  // Flashing light bar, set on the roof of whichever vehicle is running it.
+  const bar = new THREE.Group();
+  const lamps = [-1.4, 1.4].map((x) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 1.4), new THREE.MeshBasicMaterial());
+    m.position.x = x;
+    bar.add(m);
+    return m;
+  });
+  const glow = new THREE.PointLight(0xffffff, 0, 45, 1.5);
+  bar.visible = false;
+  scene.add(bar, glow);   // the light stays in the scene at zero, so switching on never stutters
+
+  let run = null;   // { type, def, t, height, emit }
+  const box = new THREE.Box3(), size = new THREE.Vector3();
+  const stop = () => { run = null; bar.visible = false; glow.intensity = 0; };
+
+  // Start this vehicle's trick. car: the vehicle from createVehicle.
+  function trigger(car) {
+    const type = car.state.type, def = ACTIONS[type] || ACTIONS.red;
+    if (run && run.type === type) return;   // already going
+    stop();   // drop the last vehicle's lights
+    box.setFromObject(car.group).getSize(size);
+    run = { type, def, t: 0, emit: 0, height: Math.max(6, size.y) };
+    FX[def.sound](def.time);
+    if (def.hop && !car.state.airborne) Object.assign(car.state, { airborne: true, vy: def.hop, airtime: 0, y: car.state.y + 0.5 });
+  }
+
+  function emit(car, spray, height) {
+    const s = car.state, fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    const pool = pools[spray.shape];
+    const sides = spray.both ? [-1, 1] : [spray.v[0] && Math.random() < 0.5 ? -1 : 1];
+    for (const side of sides) {
+      if (pool.parts.length >= MAX) pool.parts.shift();
+      const jitter = () => (Math.random() - 0.5) * (spray.wide || 6);
+      const [ox, oy, oz] = spray.from, z = oz * 8;
+      const vx = spray.v[0] * side + jitter(), vz = spray.v[2] + jitter();
+      pool.parts.push({
+        p: new THREE.Vector3(s.x + fx * z + fz * ox * 4, s.y + oy * height, s.z + fz * z - fx * ox * 4),
+        // Turn the local velocity to the way the vehicle faces, plus the vehicle's own motion.
+        v: new THREE.Vector3(fz * vx + fx * (vz + s.speed), spray.v[1] + jitter() * 0.5, -fx * vx + fz * (vz + s.speed)),
+        life: 1.3, spin: Math.random() * 6, size: (spray.size || 1.2) * (0.7 + Math.random() * 0.6),
+        color: spray.colors[Math.floor(Math.random() * spray.colors.length)],
+        gravity: spray.gravity ?? 55,
+      });
+    }
+  }
+
+  // Every frame, after the vehicle has been placed.
+  function update(dt, car) {
+    if (run && run.type !== car.state.type) stop();
+    if (run) {
+      const { def } = run;
+      run.t += dt;
+      const s = car.state;
+      if (def.boost) { s.ringTimer = 0.2; if (run.t < 0.1) s.speed = Math.max(s.speed, 45); }
+      if (def.spray) {
+        // Short tricks such as the jump throw one burst; the rest keep streaming.
+        run.emit += dt * (def.spray.rate || (def.hop ? 60 : 45));
+        while (run.emit >= 1) { run.emit -= 1; emit(car, def.spray, run.height); }
+      }
+      if (!s.loop) {
+        const ease = Math.min(1, run.t * 3, (def.time - run.t) * 3);
+        car.group.rotation.order = 'YXZ';
+        if (def.tilt) car.group.rotation.x = def.tilt * ease * (def.sound === 'gravel' && def.tilt > 0 ? Math.sin(run.t * 9) : 1);
+        if (def.shake) car.group.rotation.z = Math.sin(run.t * 32) * def.shake * ease;
+      }
+      if (def.lights) {
+        const side = Math.floor(run.t * 6) % 2;
+        bar.visible = true;
+        bar.position.set(s.x, s.y + run.height + 0.8, s.z);
+        bar.rotation.y = s.heading;
+        lamps.forEach((m, i) => m.material.color.setHex(def.lights[(i + side) % 2]).multiplyScalar(i === side ? 1.6 : 0.5));
+        glow.color.setHex(def.lights[side]);
+        glow.position.set(s.x, bar.position.y + 5, s.z);
+        glow.intensity = 90;
+      }
+      if (run.t >= def.time) stop();
+    }
+    for (const { mesh, parts } of Object.values(pools)) {
+      if (!parts.length && !mesh.count) continue;
+      let n = 0;
+      for (let i = 0; i < parts.length; i++) {
+        const q = parts[i];
+        q.life -= dt;
+        if (q.life <= 0) continue;
+        q.v.y -= q.gravity * dt;
+        q.p.addScaledVector(q.v, dt);
+        if (q.p.y < 0.8) { q.p.y = 0.8; q.v.set(q.v.x * 0.8, -q.v.y * 0.3, q.v.z * 0.8); }
+        dummy.position.copy(q.p);
+        dummy.rotation.set(q.spin + q.life * 4, q.spin, 0);
+        dummy.scale.setScalar(q.size * Math.min(1, q.life * 2.5));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(n, dummy.matrix);
+        mesh.setColorAt(n, color.setHex(q.color));
+        parts[n++] = q;
+      }
+      parts.length = mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  return { trigger, update };
+}
