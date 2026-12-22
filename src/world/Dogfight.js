@@ -73,7 +73,7 @@ const MODELS = {
     });
   },
 };
-const build = (name) => {
+export const build = (name) => {
   const kit = createKit(), group = new THREE.Group();
   MODELS[name](kit);
   kit.build(group);
