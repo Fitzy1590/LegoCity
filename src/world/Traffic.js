@@ -69,7 +69,10 @@ export function createTraffic(scene, lanes) {
   // Put a car on a road somewhere in view distance of the player, but not on top of them.
   function respawn(car, player) {
     for (let tries = 0; tries < 60; tries++) {
-      car.road = roads[Math.floor(Math.random() * roads.length)];
+      // Loops near the player, so a huge map still has traffic where it is being looked at.
+      const near = roads.filter((r) => r.legs.some((l) => Math.hypot(l.x - player.x, l.z - player.z) < 220));
+      const from = near.length ? near : roads;
+      car.road = from[Math.floor(Math.random() * from.length)];
       car.d = Math.random() * car.road.length;
       place(car.road, car.d, spot);
       const away = Math.hypot(spot.x - player.x, spot.z - player.z);

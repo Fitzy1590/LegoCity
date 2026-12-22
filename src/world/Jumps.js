@@ -15,6 +15,10 @@ export const JUMPS = [
   { name: 'CASTLE', x: 450, z: -420, dir: [1, 0], vy: 50 },
   { name: 'SHIP', x: -300, z: 120, dir: [-1, 0], vy: 44 },
   { name: 'JUMBO', x: 420, z: 480, dir: [-1, 0], vy: 50 },
+  { name: 'BIG WHEEL', x: 820, z: 0, dir: [1, 0], vy: 50 },
+  { name: 'ROCKET', x: -300, z: 900, dir: [1, 0], vy: 60 },
+  { name: 'SNOWMAN', x: 300, z: 900, dir: [1, 0], vy: 48 },
+  { name: 'VOLCANO', x: -820, z: 0, dir: [-1, 0], vy: 50 },
 ].map((j) => ({ ...j, len: LEN, height: H, gravity: GRAVITY, speed: SPEED, heading: Math.atan2(j.dir[0], j.dir[1]) }));
 
 // Distance along the ramp (u) and across it (v).
