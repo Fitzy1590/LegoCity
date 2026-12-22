@@ -45,6 +45,7 @@ import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
 import { endOpen, showEnd } from './fx/EndScreen.js';
+import { createMoon } from './world/modes/MoonMode.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -186,7 +187,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) setWalking(false);
+  if (open) { setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -274,6 +275,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  if (typeof leaveMoon === 'function') leaveMoon();
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
@@ -309,6 +311,52 @@ function ride(type) {
 }
 const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Moon rocket (world/modes/MoonMode.js): it takes over the screen until it is done or left.
+const moon = createMoon({ scene, world, effects, follow, showScene, addGold: (n) => pickups.addGold(n) });
+function leaveMoon() {
+  if (!moon.phase) return;
+  moon.end();
+  showScene(scene, camera);
+  car.group.visible = true;
+}
+// Where the crash will look biggest: the spot in the start area with the most standing around it.
+function busiest() {
+  const tall = world.colliders.filter((c) => c.top > 6 && Math.abs(c.minX) < 230 && Math.abs(c.minZ) < 230);
+  let best = { x: 0, z: 0 }, most = -1;
+  for (const c of tall) {
+    const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2;
+    const n = tall.reduce((sum, o) => sum + (Math.hypot(o.minX - x, o.minZ - z) < 60 ? Math.min(o.top, 40) : 0), 0);
+    if (n > most) { most = n; best = { x, z }; }
+  }
+  return best;
+}
+// A stretch of road near the start with nothing between the camera and the rocket.
+function launchSpot() {
+  let best = null, fewest = Infinity;
+  for (let i = 0; i < 40 && fewest; i++) {
+    const at = world.roadPoint(((i % 5) - 2) * 45, 40 + Math.floor(i / 5) * 30);
+    const fx = Math.sin(at.heading), fz = Math.cos(at.heading);
+    const inWay = world.colliders.filter((c) => {
+      if (c.top < 3) return false;
+      const dx = (c.minX + c.maxX) / 2 - at.x, dz = (c.minZ + c.maxZ) / 2 - at.z;
+      const along = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+      return along > -34 && along < 22 && side < 9;
+    }).length;
+    if (inWay < fewest) { fewest = inWay; best = at; }
+  }
+  return best;
+}
+function enterMoon() {
+  leaveMoon();
+  setGarage(false);
+  jumpTo(launchSpot(), '');
+  car.group.visible = false;
+  const { x, z, heading } = car.state;
+  moon.start({ x: x + Math.sin(heading) * 14, z: z + Math.cos(heading) * 14, heading }, busiest());
+}
+moon.again = enterMoon;
+moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
+missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
@@ -350,6 +398,15 @@ function loop(now) {
   }
   if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
     engine(null);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (moon.phase) {
+    engine(null);
+    world.city.update(car.state.x, car.state.z);
+    burst.update(dt);
+    moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
     update();
     requestAnimationFrame(loop);
     return;

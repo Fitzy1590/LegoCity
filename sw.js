@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v80';
+const CACHE = 'legocity-v81';
 const SHELL = [
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
@@ -12,8 +12,8 @@ const SHELL = [
   './src/world/Garage.js',
   './src/world/Party.js',
   './src/world/Traffic.js',
-  './src/world/Missions.js', './src/world/modes/FireEngineMode.js',
-  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'zoo'].map((n) => `./assets/missions/${n}.jpg`),
+  './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'zoo', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js',
