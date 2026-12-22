@@ -59,8 +59,6 @@
     #replay { position: fixed; top: 130px; left: 12px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
     #replay[hidden] { display: none; }
     body.in-garage #replay { display: none; }
-    #garage .helper { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); white-space: nowrap; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
-    #garage .helper.picked { background: #287F46; }
     #side { position: fixed; right: 12px; top: 84px; display: flex; flex-direction: column; gap: 12px; }
     #side button { width: 52px; height: 52px; }
     #snap { font-size: 11px; }
@@ -108,7 +106,6 @@
   <div id="gold" aria-label="Gold collected"><i></i><span id="coins">0</span></div>
   <div id="garage" hidden>
     <h1>MY GARAGE</h1>
-    <button class="helper" data-helper aria-label="Steering helper">STEERING HELPER</button>
     <div class="paints">
       <button class="swatch" data-paint="red" aria-label="Paint red" style="background:#c91a09"></button>
       <button class="swatch" data-paint="orange" aria-label="Paint orange" style="background:#fe8a18"></button>
