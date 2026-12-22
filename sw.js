@@ -1,0 +1,55 @@
+// Offline cache: app shell plus the pinned Three.js build.
+const CACHE = 'legocity-v8';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icons/icon.svg',
+  './src/main.js',
+  './src/gfx/SceneSetup.js',
+  './src/gfx/LegoMaterials.js',
+  './src/controls/InputHandler.js',
+  './src/world/World.js',
+  './src/vehicle/Vehicle.js',
+  './src/gfx/Textures.js',
+  './src/gfx/BrickBuilder.js',
+  './src/world/StuntSet.js',
+  './src/fx/BrickBurst.js',
+  './src/fx/ComicText.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/Pass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/MaskPass.js',
+  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+// Network first, cache as offline fallback: edits show on reload, offline still works.
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    fetch(e.request).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request))
+  );
+});

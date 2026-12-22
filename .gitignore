@@ -1,0 +1,9 @@
+.claude/
+.impeccable/
+node_modules/
+dist/
+build/
+.env*
+*.jks
+*.p12
+loop-screenshot.jpg

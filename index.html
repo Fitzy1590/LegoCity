@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#C91A09">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LEGO City">
+  <meta name="description" content="LEGO City: Blocky Crash &amp; Stunt. Free, ad-free, offline 3D LEGO driving.">
+  <title>LEGO City: Blocky Crash &amp; Stunt</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ff; font-family: system-ui, sans-serif; touch-action: none; user-select: none; }
+    #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    /* Toddler HUD: big round targets (88px+), high contrast, no text needed except GO/HORN. */
+    #hud-top { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
+    #controls { position: fixed; left: 0; right: 0; bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px; pointer-events: none; }
+    .pad { display: flex; gap: 16px; align-items: flex-end; pointer-events: auto; }
+    button.btn { border: 0; color: #fff; font: 800 24px/1 system-ui, sans-serif; box-shadow: 0 6px 0 rgba(0,0,0,.35); cursor: pointer; }
+    button.btn:active, button.btn.on { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+    button.arrow { width: 96px; height: 96px; border-radius: 50%; font-size: 40px; }
+    button.action { min-width: 104px; min-height: 104px; border-radius: 28px; }
+    button.small { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.85); color: #1B1D22; font-size: 26px; pointer-events: auto; }
+    [data-action="left"], [data-action="right"] { background: #0055BF; }
+    [data-action="right"] { background: #C91A09; }
+    [data-action="go"]    { background: #287F46; }
+    button.btn[data-action="horn"]  { background: #F2CD37; color: #1B1D22; min-width: 88px; min-height: 88px; }
+    button.btn[data-action="boost"] { background: #F59E0B; color: #1B1D22; min-width: 88px; min-height: 88px; }
+    #garage { position: fixed; inset: 0; background: rgba(191,227,255,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; z-index: 10; }
+    #garage[hidden] { display: none; }
+    #garage h1 { margin: 0; font: 900 48px/1 system-ui, sans-serif; color: #1B1D22; }
+    #garage .cars { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+    button.car { min-width: 140px; min-height: 140px; border-radius: 28px; background: #0055BF; font-size: 22px; }
+    button.drive { min-width: 200px; min-height: 96px; border-radius: 28px; background: #287F46; font-size: 32px; }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="LEGO City scene"></canvas>
+  <div id="hud-top">
+    <button class="btn small" id="menu" aria-label="Garage" title="Garage">&#9776;</button>
+    <button class="btn small" aria-label="Settings" title="Settings">&#9881;</button>
+  </div>
+  <div id="garage" hidden>
+    <h1>Garage</h1>
+    <div class="cars">
+      <button class="btn car" data-car="red" aria-label="Red car">RED</button>
+      <button class="btn car" data-car="monster" aria-label="Monster truck">MONSTER</button>
+      <button class="btn car" data-car="police" aria-label="Police car">POLICE</button>
+    </div>
+    <button class="btn drive" data-drive aria-label="Drive">DRIVE</button>
+  </div>
+  <div id="controls">
+    <div class="pad">
+      <button class="btn arrow" data-action="left" aria-label="Left">&#9664;</button>
+      <button class="btn arrow" data-action="right" aria-label="Right">&#9654;</button>
+    </div>
+    <div class="pad">
+      <button class="btn action" data-action="boost" aria-label="Boost">BOOST</button>
+      <button class="btn action" data-action="horn" aria-label="Horn">HORN</button>
+      <button class="btn action" data-action="go" aria-label="Go">GO</button>
+    </div>
+  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
