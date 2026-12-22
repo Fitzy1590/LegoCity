@@ -62,6 +62,7 @@ export function createVehicle(scene, type = 'red') {
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
       if (d2 >= RADIUS * RADIUS) continue;
+      if (!c.wall && state.y > c.top) continue;   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
         world.smash(c, state);
@@ -221,6 +222,8 @@ export function createVehicle(scene, type = 'red') {
         state.airtime = 0;
         if (state.jump) state.speed = MAX_SPEED;
         state.jump = null;
+        // The bouncy car lands with a couple of smaller bounces.
+        if (state.bounces?.length) { state.vy = state.bounces.shift(); state.airborne = true; state.y += 0.2; }
       }
     } else if (g < state.y - 0.01) {
       state.airborne = true;
@@ -253,6 +256,15 @@ export function createVehicle(scene, type = 'red') {
       group.position.y += Math.abs(Math.sin(state.rock * 2.4)) * (0.5 * moving + 2 * state.spring);
       group.rotation.order = 'YXZ';
       group.rotation.z = Math.sin(state.rock) * 0.04 * moving;
+    }
+    if (state.type === 'bouncy') {
+      state.rock = (state.rock || 0) + dt * (6 + Math.abs(state.speed) * 0.25);
+      const moving = Math.min(1, Math.abs(state.speed) / 15);
+      const lift = state.squash ? -2.6 * state.squash : state.airborne ? 1.4 : Math.sin(state.rock) * (0.25 + 0.75 * moving);
+      for (const o of group.children) {
+        if (o.userData.body) o.position.y = lift;
+        if (o.userData.springs) o.scale.y = 1 + lift / 4.4;
+      }
     }
     if (state.type === 'motorbike') {   // lean into the bends
       const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
@@ -292,7 +304,7 @@ export function createVehicle(scene, type = 'red') {
 
   // Put the car somewhere else, stopped.
   function place(x, z, heading) {
-    Object.assign(state, { x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
+    Object.assign(state, { bounces: [], squash: 0, x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
     group.position.set(x, 0, z);
     group.quaternion.identity();
     group.rotation.y = heading;

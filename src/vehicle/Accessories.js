@@ -89,6 +89,7 @@ const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
   tractor: [-3.4, 4.8, 0.75],
+  bouncy: [-1.4, 9.6, 0.75],
   monster: [7.1, -0.6, 0.75],
   eltoro: [7.5, -0.6, 0.75], gravedigger: [7.5, -0.6, 0.75], dalmatian: [7.5, -0.6, 0.75], megalodon: [7.5, -0.6, 0.75], dragon: [7.5, -0.6, 0.75],
   dino: [7.5, -0.6, 0.75], unicorn: [7.5, -0.6, 0.75], sheriff: [7.5, -0.6, 0.75], firemonster: [7.5, -0.6, 0.75], batmobile: [3.2, -0.6, 0.65], heli: [3.4, 6.4, 0.65],
