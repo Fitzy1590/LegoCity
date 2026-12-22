@@ -164,3 +164,37 @@ let ready = false;
 document.addEventListener('visibilitychange', () => {
   if (ready) audio()[document.hidden ? 'suspend' : 'resume']();
 });
+
+// Star Wars weapons. All made here from scratch, no film clips. Each shot is one buffer.
+const shots = {};
+let flying = 0, lastZap = 0;
+function shot(name, seconds, sample) {
+  shots[name] = shots[name] || render(seconds, sample);
+  return shots[name];
+}
+// Laser gun: a sharp falling "pew" with a ringing second tone.
+export function zap() {
+  if (!ready || audio().currentTime - lastZap < 0.09) return;
+  lastZap = audio().currentTime;
+  const rate = audio().sampleRate;
+  let phase = 0;
+  play(shot('zap', 0.28, (t) => {
+    phase += (2 * Math.PI * (260 + 2100 * Math.exp(-t * 17))) / rate;
+    return (Math.sin(phase) + 0.4 * Math.sin(phase * 1.51)) * Math.exp(-t * 13);
+  }), 0.22, 0.92 + Math.random() * 0.16);
+}
+// Missile: ignition thump, then a rising rush while it flies. At most 3 at once.
+export function missile() {
+  if (!ready || flying >= 3) return;
+  flying++;
+  let low = 0;
+  play(shot('missile', 1.3, (t) => {
+    low += (Math.random() * 2 - 1 - low) * (0.05 + 0.35 * Math.min(1, t * 1.4));
+    return Math.tanh(low * 2.2 * Math.min(1, t * 30) * Math.exp(-t * 2) + Math.sin(2 * Math.PI * (70 * t + 90 * t * t)) * Math.exp(-t * 6) * 0.7);
+  }), 0.35, 0.9 + Math.random() * 0.2).onended = () => flying--;
+}
+// A shot landing: bang plus breaking bricks. A building coming down should use boom() instead.
+export function hit() {
+  crumble();
+  boom(20);
+}
