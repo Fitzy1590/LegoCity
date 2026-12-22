@@ -13,7 +13,12 @@ import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
+import { RUNWAY } from './vehicle/Plane.js';
 import { createPickups } from './world/Pickups.js';
+import { slowMo } from './fx/SlowMo.js';
+import { createReplay } from './fx/Replay.js';
+import { steerHelp } from './vehicle/Helper.js';
+import { createExtras, speak, award } from './fx/Extras.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -51,12 +56,11 @@ function label() { actionButton.textContent = (ACTIONS[car.state.type] || ACTION
 input.on('horn', (down) => { if (down) beep(); });
 input.on('action', (down) => { if (down) actions.trigger(car); });
 
-// Bullet time: 0.2x for 2.5 s after a crash or a mega jump.
-const BULLET_SCALE = 0.2;
+// Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
 const HANG_SCALE = 0.45;
 const MEGA_AIR = 0.8;
-let bulletUntil = 0;
+const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
@@ -65,6 +69,7 @@ const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
 const paint = saved.paint || {};
+let helper = saved.helper !== false;   // on until switched off
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
 function choose() {
@@ -73,9 +78,13 @@ function choose() {
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
   label();
-  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint }));
+  const h = garageUI.querySelector('[data-helper]');
+  h.classList.toggle('picked', helper);
+  h.textContent = `STEERING HELPER ${helper ? 'ON' : 'OFF'}`;
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, helper }));
 }
 function setGarage(open) {
+  replay.cancel();
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -88,11 +97,17 @@ garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
   if (swatch) paint[picked] = swatch.dataset.paint;
-  if (pick || swatch) choose();
+  const toggled = e.target.closest('[data-helper]');
+  if (toggled) helper = !helper;
+  if (pick || swatch || toggled) choose();
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
-  if (e.target.closest('[data-drive]')) setGarage(false);
+  if (e.target.closest('[data-drive]')) {
+    setGarage(false);
+    // The plane starts on the runway, ready to take off.
+    if (picked === 'plane' && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+  }
 });
 // Drag across the workshop to turn the vehicle.
 let dragX = null;
@@ -111,13 +126,20 @@ document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[nextJump];
   nextJump = (nextJump + 1) % JUMPS.length;
   const at = world.jumps.startOf(j);
+  jumpTo(at, j.name);
+});
+function jumpTo(at, name) {
+  replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
-  say(j.name);
-});
+  say(name);
+}
 function say(text) {
+  speak(text.toLowerCase());
+  if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
+  if (/GOLD/.test(text)) award('gold');
   stuntName.textContent = text;
   stuntName.hidden = false;
   clearTimeout(stuntName.timer);
@@ -127,6 +149,7 @@ const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
+const extras = createExtras(canvas, say);
 
 let last = performance.now();
 function loop(now) {
@@ -134,7 +157,7 @@ function loop(now) {
   last = now;
   // Boost ramps hang in slow motion for the whole flight.
   const hang = car.state.airborne && car.state.jump?.boost;
-  const dt = hang ? raw * HANG_SCALE : now < bulletUntil ? raw * BULLET_SCALE : raw;
+  const dt = raw * (hang ? HANG_SCALE : slowMo.scale(now));
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -143,7 +166,15 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
+  if (replay.play(raw)) {
+    follow(car.group.position);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (helper) steerHelp(car.state, dt, input.state);
   const s = car.update(dt, input.state, world);
+  let blast;
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
   burst.update(dt, car.state);
@@ -154,15 +185,19 @@ function loop(now) {
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
-    effects.explode(s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed);
+    blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
+    effects.explode(...blast);
+    replay.offer();
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
-    if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
+    slowMo.start(BULLET_MS, 8000);
   }
   if (s.sprung >= 0) party.bounce(s.sprung);
-  if (!s.airborne) cheered = false;
+  if (!s.airborne || s.type === 'plane') cheered = false;
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
+    speak('Wow! Great jump!');
+    award('jump');
   }
   // Arena: the wheels throw up clumps of dirt.
   const A = world.arena;
@@ -174,7 +209,9 @@ function loop(now) {
   }
   party.update(dt);
   traffic.update(dt, s, (x, y, z, pieces) => {
-    effects.explode(x, y, z, Math.max(30, Math.abs(s.speed)));
+    blast = [x, y, z, Math.max(30, Math.abs(s.speed))];
+    effects.explode(...blast);
+    replay.offer();
     burst.shatter(pieces, Math.sin(s.heading) * s.speed, Math.cos(s.heading) * s.speed);
     s.speed *= 0.8;
   });
@@ -182,15 +219,24 @@ function loop(now) {
   const F = world.finish;
   if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) party.confetti();
   lastX = s.x;
-  if (s.jump) bulletUntil = 0;   // big flights are already floaty
-  else if (s.landedAir > MEGA_AIR && s.landedAir < 2) bulletUntil = now + BULLET_MS;
-  if (s.loopEntered) bulletUntil = now + BULLET_MS;
+  if (s.jump) slowMo.stop();   // big flights are already floaty
+  else if (s.landedAir > MEGA_AIR && s.landedAir < 2) slowMo.start(BULLET_MS);
+  if (s.landedAir > MEGA_AIR && s.type !== 'plane') replay.offer();
+  if (s.loopEntered) slowMo.start(BULLET_MS);
+  replay.record(dt, blast);
 
   target.set(s.x, s.y, s.z);
   if (s.loop) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
+  } else if (s.type === 'plane' && s.airborne) {
+    // Flying: follow from behind and a little above, looking well ahead over the city.
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    desired.set(s.x - fx * 62, s.y + 34, s.z - fz * 62);
+    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
     const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
@@ -215,12 +261,13 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * 4));
+  camera.position.lerp(desired, Math.min(1, raw * (s.type === 'plane' ? 8 : 4)));   // the plane is fast: stay with it
   camera.lookAt(lookAt);
   effects.update(dt, camera);
   follow(target);
 
   update();
+  extras.frame();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

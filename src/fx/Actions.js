@@ -26,6 +26,8 @@ export const ACTIONS = {
   snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
 };
 ACTIONS.purple = ACTIONS.red;
+// A barrel roll with a rainbow smoke trail.
+ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
 const MAX = 320;
 
@@ -111,6 +113,7 @@ export function createActions(scene) {
         const ease = Math.min(1, run.t * 3, (def.time - run.t) * 3);
         car.group.rotation.order = 'YXZ';
         if (def.tilt) car.group.rotation.x = def.tilt * ease * (def.sound === 'gravel' && def.tilt > 0 ? Math.sin(run.t * 9) : 1);
+        if (def.roll) car.group.rotation.z = (s.bank || 0) + (s.airborne ? Math.PI * 2 * Math.min(1, run.t / def.time) : 0);
         if (def.shake) car.group.rotation.z = Math.sin(run.t * 32) * def.shake * ease;
       }
       if (def.lights) {

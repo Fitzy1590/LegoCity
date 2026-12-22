@@ -5,6 +5,7 @@ import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
 import { createCity } from './City.js';
+import { EDGE } from './Layout.js';
 import { trex } from './Trex.js';
 import { createJumps, rampAt } from './Jumps.js';
 
@@ -304,5 +305,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
+  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, edge: EDGE, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
 }

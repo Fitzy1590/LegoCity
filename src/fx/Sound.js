@@ -70,6 +70,7 @@ export const HORNS = {
   ambulance: () => twice([660, 880], 0.18, 'triangle', 0.13),
   logger: () => { note([311, 370, 466], 0, 0.35, 'triangle', 0.1); note([311, 370, 466], 0.45, 0.9, 'triangle', 0.1); },
   flatbed: () => twice(523, 0.09, 'square'),
+  plane: () => { note([233, 294], 0, 0.3, 'triangle', 0.13); note([311, 392], 0.35, 0.6, 'triangle', 0.13); },
   snowplough: () => tune([1568, 1319, 1568, 1319], 0.16, 'sine', 0.16),
 };
 

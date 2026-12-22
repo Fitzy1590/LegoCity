@@ -1,5 +1,6 @@
 // Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
 import * as THREE from 'three';
+import { brickColor } from '../gfx/Kit.js';
 
 const PIECES = 30;
 const PAD = 2.5;    // awnings and trim stick out past the collider
@@ -48,7 +49,7 @@ export function createSmash(scene, burst) {
           if (o.geometry.parameters?.radiusTop !== 0.62) {
             const a = o.instanceMatrix.array, k = i * 16;
             found.push({
-              x, y, z, color: o.material.color.getHex(),
+              x, y, z, color: brickColor(o, i).getHex(),
               w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
               d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
             });
