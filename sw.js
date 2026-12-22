@@ -1,6 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v118';
+const CACHE = 'legocity-v119';
 const SHELL = [
+  './src/world/Eject.js',
   './src/ui/Pictures.js',
   './assets/missions/boards.jpg',
   './assets/missions/build.jpg',
