@@ -1,6 +1,7 @@
 // KART RACE: a single race, or a Grand Prix cup of three short races with points and a trophy, on
 // our own circuits against five random rivals. Land vehicles only. The tracks sit far off the city
 // map, so only the race is drawn while it runs.
+import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
@@ -10,8 +11,11 @@ import { BOATS } from '../vehicle/Boats.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { note } from '../fx/Sound.js';
 import { engine, pop, boom } from '../fx/Engine.js';
+import { sizeOf } from '../vehicle/Scale.js';
 import { showEnd, closeEnd } from '../fx/EndScreen.js';
 
+// Racing sizes: nothing bigger than it was drawn, so six of them fit the road.
+const raceSize = (type) => Math.min(1, sizeOf(type));
 const AT = { x: -14000, z: 0 };
 const HALF = 19;            // half the road width
 const COOLDOWN = 6;
@@ -75,7 +79,7 @@ const CSS = `
   #kart-pick > button, #kart-table > button { min-height: 44px; }
 }
 body.kart #gold, body.kart #mission, body.kart #replay { display: none; }
-body.kart-podium #controls, body.kart-podium #hud-top { display: none; }
+body.kart-podium #controls { display: none; }
 `;
 
 export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, renderer, environment, paintOf, onStart, onChoose, onExit }) {
@@ -213,6 +217,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       const g = new THREE.Group(), kit = createKit();
       MODELS[type](kit, paint, g);
       kit.build(g);
+      g.scale.setScalar(raceSize(type));
       cache.set(key, g);
     }
     return cache.get(key).clone();
@@ -362,6 +367,8 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     document.body.classList.add('kart');
     document.body.classList.remove('boating');
     car.setType(type, paintOf(type));
+    car.state.size = car.group.userData.base = raceSize(type);
+    car.group.scale.setScalar(car.state.size);
     group.visible = true;
     // Two columns, three rows; the player starts at the back.
     const slot = (i) => ({ d: -12 - Math.floor(i / 2) * 18, side: i % 2 ? -8 : 8 });
@@ -691,7 +698,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       podium.add(m);
     });
     confetti = Array.from({ length: 160 }, () => ({ x: centre.x + Math.random() * 70 - 35, y: 20 + Math.random() * 45, z: centre.z + Math.random() * 60 - 30, size: 1, spin: Math.random() * 6, c: RAINBOW[Math.floor(Math.random() * 6)] }));
-    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.16, 0.18, 'triangle', 0.15));
+    MOMENTS.fanfare(0.35);
     pop();
   }
 
@@ -736,13 +743,13 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
       if (left < shown && left > 0) {
         shown = left;
         say(String(left));
-        note(70, 0, 0.5, 'sawtooth', 0.16, 190);   // engines rev
+        MOMENTS.rev(0.4, 1 + (3 - left) * 0.12);   // engines rev
       }
       if (clock >= 3) {
         state = 'race';
         clock = 0;
         say('GO!');
-        note(900, 0, 0.6, 'square', 0.09, 2200);   // launch whistle
+        MOMENTS.go(0.3);   // launch whistle
       }
     } else if (countEl && clock > 0.9) { countEl.remove(); countEl = null; }
     cool = Math.max(0, cool - dt * (place() > 3 ? 1.6 : 1));   // tricks come back sooner at the back

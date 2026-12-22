@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FX } from './Sound.js';
+import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
 import { MACHINE_ACTIONS, MACHINE_RIGS } from './MachineActions.js';
 import { createAbilities } from './Abilities.js';
@@ -24,7 +24,7 @@ export const ACTIONS = {
   tow: { label: 'HOOK', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040] },
   garbage: { label: 'BINS', reach: { at: -18, r: 11 }, sound: 'gravel', time: 4, shake: 0.04, spray: { from: [0, 1, -0.4], v: [0, 30, -8], colors: [0x287f46, 0x0055bf, 0x9bbf2a], shape: 'cube', rate: 22, size: 1.9 } },
   dozer: { label: 'PUSH', reach: { at: 10, r: 10 }, sound: 'engine', time: 4, boost: true, shake: 0.03, spray: { from: [0, 0.1, 1], v: [20, 14, 8], both: true, colors: [0x8a5a30, 0xd9cdb8, 0x6b3f26], shape: 'cube', rate: 50, size: 1.5 } },
-  icecream: { label: 'SCOOPS', sound: 'jingle', time: 4, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
+  icecream: { label: 'SCOOPS', sound: 'scoops', time: 4, spray: { from: [0, 1.1, -0.3], v: [0, 24, 0], wide: 18, colors: [0xe4509a, 0xfff0d0, 0x6b3f26, 0x7fd0ff, 0x9bbf2a], shape: 'ball', rate: 18, size: 2.2 } },
   ambulance: { label: 'SIREN', sound: 'heehaw', time: 6, lights: [0xff2030, 0xf4f4f4] },
   logger: { label: 'LOGS', sound: 'gravel', time: 4, spray: { from: [0, 0.9, -0.6], v: [0, 12, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'log', rate: 9, size: 2.4 } },
   flatbed: { label: 'CRATES', sound: 'beeper', time: 3.8, spray: { from: [0, 0.9, -0.6], v: [0, 20, -12], colors: [0xe4cd9e, 0xc98a40], shape: 'cube', rate: 8, size: 3 } },
@@ -108,6 +108,8 @@ Object.assign(ACTIONS, {
 Object.assign(ACTIONS, MACHINE_ACTIONS);
 Object.assign(RIGS, MACHINE_RIGS);
 
+ACTIONS.tank = { label: 'CANNON', reach: { at: 26, r: 12 }, sound: 'gravel', time: 0.7, tilt: -0.07, spray: puff([0, 0.7, 1.7], [8, 4, 60], [0xfff3b0, 0xfe8a18, 0x9aa0a6], 'ball', 60, 1.6, 0) };
+
 const MAX = 320;
 
 export function createActions(scene, traffic) {
@@ -158,6 +160,7 @@ export function createActions(scene, traffic) {
   const box = new THREE.Box3(), size = new THREE.Vector3();
   const stop = () => {
     run?.rig?.root.removeFromParent();
+    run?.rest?.forEach((o) => { o.visible = true; });
     abilities.uncloak();
     run = null; bar.visible = false; glow.intensity = 0;
   };
@@ -171,8 +174,11 @@ export function createActions(scene, traffic) {
   function measure(group) {
     const turned = group.quaternion.clone();
     group.quaternion.identity();
+    const k = group.scale.x;
+    group.scale.setScalar(1);
     group.updateMatrixWorld(true);
     box.setFromObject(group).getSize(size);
+    group.scale.setScalar(k);
     group.quaternion.copy(turned);
     return { W: size.x, H: Math.max(6, size.y), L: size.z };
   }
@@ -185,13 +191,16 @@ export function createActions(scene, traffic) {
     if (def.launch && car.state.airborne) return;
     stop();   // drop the last vehicle's lights
     const dims = measure(car.group);
-    run = { type, def, t: 0, emit: 0, height: dims.H };
+    const k = car.state.size || 1;
+    run = { type, def, t: 0, emit: 0, height: dims.H * k, k };
     if (RIGS[type]) {
       const root = new THREE.Group();
       car.group.add(root);
-      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * 0.5 + 2 };
+      run.rest = car.group.children.filter((o) => o.userData.rest && type !== 'garbage');
+      run.rest.forEach((o) => { o.visible = false; });
+      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * k * 0.5 + 2 };
     }
-    FX[def.sound](def.time);
+    (TRICKS[type] || FX[def.sound])(def.time);
     if (def.bomb) abilities.drop(car.state);
     if (def.cloak) abilities.cloak(car);
     if (def.squash) traffic.squash(car.state.x, car.state.z);
@@ -206,7 +215,7 @@ export function createActions(scene, traffic) {
     for (const side of sides) {
       if (pool.parts.length >= MAX) pool.parts.shift();
       const jitter = () => (Math.random() - 0.5) * (spray.wide || 6);
-      const [ox, oy, oz] = spray.from, z = oz * 8;
+      const [ox, oy, oz] = spray.from, z = oz * 8 * (car.state.size || 1);
       const vx = spray.v[0] * side + jitter(), vz = spray.v[2] + jitter();
       pool.parts.push({
         p: new THREE.Vector3(s.x + fx * z + fz * ox * 4, s.y + oy * height, s.z + fz * z - fx * ox * 4),
@@ -304,7 +313,8 @@ export function createActions(scene, traffic) {
   // Where the running trick is knocking things away, or null.
   function reach(s) {
     const r = run?.def.reach;
-    return r && { x: s.x + Math.sin(s.heading) * r.at, z: s.z + Math.cos(s.heading) * r.at, r: r.r };
+    const k = run?.k || 1;
+    return r && { x: s.x + Math.sin(s.heading) * r.at * k, z: s.z + Math.cos(s.heading) * r.at * k, r: r.r * Math.sqrt(k) };
   }
 
   // Loose wheels bouncing away from a crash.

@@ -1,7 +1,9 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v95';
+const CACHE = 'legocity-v101';
 const SHELL = [
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
+  './assets/missions/courier.jpg',
+  './src/world/modes/CourierMode.js',
   './assets/missions/coast.jpg',
   './src/world/modes/CoastGuardMode.js',
   './assets/missions/volcano.jpg',
@@ -18,6 +20,7 @@ const SHELL = [
   './assets/thumbs/miningtruck.webp',
   './assets/thumbs/transporter.webp',
   './src/vehicle/Machines.js',
+  './src/vehicle/Scale.js',
   './src/fx/MachineActions.js',
   './assets/thumbs/a380.webp',
   './assets/thumbs/airliner.webp',
@@ -100,13 +103,14 @@ const SHELL = [
   './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
-  './src/fx/SlowMo.js', './src/fx/Replay.js',
+  './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
   './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',
+  './src/controls/Sliders.js',
   './src/world/Jumps.js',
   './src/world/Pickups.js',
   './src/world/Trex.js',
@@ -129,6 +133,7 @@ const SHELL = [
   './src/gfx/SceneSetup.js',
   './src/gfx/LegoMaterials.js',
   './src/controls/InputHandler.js',
+  './src/controls/Gamepad.js',
   './src/controls/Tilt.js',
   './src/vehicle/Fun.js',
   './src/vehicle/Rescue.js',

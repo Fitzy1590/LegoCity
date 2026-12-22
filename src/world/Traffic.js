@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, brickColor } from '../gfx/Kit.js';
+import { sizeOf } from '../vehicle/Scale.js';
 import { MODELS } from '../vehicle/Models.js';
 
 // Cars and trucks that drive the streets and burst into their own bricks when hit.
@@ -8,7 +9,7 @@ import { MODELS } from '../vehicle/Models.js';
 
 const KINDS = [['red', 'yellow'], ['red', 'blue'], ['red', 'white'], ['monster', 'red'], ['tipper', 'orange'],
   ['mixer', 'purple'], ['tanker', 'red'], ['icecream', 'pink'], ['ambulance', 'white'], ['tow', 'lime']];
-const SPEED = 16, KEEP_LEFT = 4, SCALE = 0.7;
+const SPEED = 16, KEEP_LEFT = 4, SCALE = 0.75;
 const HIT = 9;          // centre distance that counts as a collision
 const RESPAWN = 5;      // seconds before a wrecked car is replaced
 const FAR = 230;        // beyond this from the player a car is moved closer
@@ -36,7 +37,8 @@ export function bake(type, color, material) {
   }
   const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
   mesh.castShadow = true;
-  mesh.scale.setScalar(SCALE);
+  mesh.scale.setScalar(SCALE * sizeOf(type));
+  mesh.userData.size = SCALE * sizeOf(type);
   geometries.forEach((g) => g.dispose());
   return { mesh, parts };
 }
@@ -94,7 +96,7 @@ export function createTraffic(scene, lanes) {
     car.mesh.position.set(spot.x, 0.3, spot.z);
     car.mesh.rotation.set(0, spot.heading, 0);
     car.parked = car.float = car.spin = car.flat = 0;
-    car.mesh.scale.setScalar(SCALE);
+    car.mesh.scale.setScalar(car.mesh.userData.size);
   }
 
   const cars = KINDS.map(([type, color]) => {
@@ -179,7 +181,7 @@ export function createTraffic(scene, lanes) {
       if (car.towed) continue;
       if (car.flat > 0) {
         car.flat = Math.max(0, car.flat - dt);
-        car.mesh.scale.y = SCALE * (car.flat > 0.4 ? 0.16 : 1 - car.flat * 2);
+        car.mesh.scale.y = car.mesh.userData.size * (car.flat > 0.4 ? 0.16 : 1 - car.flat * 2);
         continue;
       }
       if (car.float > 0) {

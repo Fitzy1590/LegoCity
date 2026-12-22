@@ -11,6 +11,7 @@ import { startPolice } from './modes/PoliceChaseMode.js';
 import { startPizza } from './modes/PizzaMode.js';
 import { startDemolition } from './modes/DemolitionMode.js';
 import { startVolcano } from './modes/VolcanoMode.js';
+import { startCourier } from './modes/CourierMode.js';
 import { startCoast } from './modes/CoastGuardMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
@@ -32,6 +33,7 @@ const LIST = {
   demolish: ['DEMOLITION', 'Swing the wrecking ball and knock the towers down!', 150, 'SMASH THE TOWERS'],
   volcano: ['VOLCANO', 'The volcano! Follow the arrow to the safe flag.', 75, 'GET TO SAFETY'],
   coast: ['COAST GUARD', 'Fly to the swimmers and lift them up!', 180, 'SAVE THE SWIMMERS'],
+  courier: ['PARCELS', 'How many parcels today?', 150, 'DROP THE PARCELS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -213,7 +215,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     speak(words);
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.16, 'triangle', 0.13));
     award(id);
-    show(of, of);
+    if (id !== 'courier') show(of, of);
     finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1, title);
   }
   function timeUp() {
@@ -239,7 +241,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue' };
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier' };
   let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
@@ -248,7 +250,8 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
-    claim, onStop: (fn) => { cleanup = fn; }, jumpTo: (at) => jumpTo(at, ''),
+    claim, hold: (on) => { holding = on; }, timer: (sec) => { left = limit = sec; tick(0); },
+    tally: (html) => { tally.innerHTML = html; }, onStop: (fn) => { cleanup = fn; }, jumpTo: (at) => jumpTo(at, ''),
     target: (t) => { target = t; },
     goal: (text) => { goal.textContent = text; },
   };
@@ -261,6 +264,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     demolish: (s) => startDemolition(ctx, s),
     volcano: (s) => startVolcano(ctx, s),
     coast: (s) => startCoast(ctx, s),
+    courier: (s) => startCourier(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);
@@ -530,7 +534,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'delivery', 'demolish', 'volcano', 'coast', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.

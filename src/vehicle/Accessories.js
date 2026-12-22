@@ -87,6 +87,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 // is taken out, so they sit in an open cockpit with their legs tucked inside.
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
+  tank: [8.4, -3, 0.65],
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
   bathcar: [5.4, -1, 0.75], lunar: [6, 1, 0.75], rescue: [6.4, 3.4, 0.65],
   crane: [7.2, 6.6, 0.6], steamroller: [8.8, -4.5, 0.6], combine: [9.8, 1.6, 0.6], sweeper: [6.8, 3.6, 0.6], groomer: [7.8, 1.5, 0.6],
@@ -107,6 +108,8 @@ const ROOF = {
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
   bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
+
+const CLOSED = ['airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus'];
 
 export function createAccessories(scene) {
   const root = new THREE.Group();
@@ -194,6 +197,9 @@ export function createAccessories(scene) {
 
   function fit(vehicle, type) {
     if (!vehicle.children.some((m) => m.isMesh)) return false;
+    // Measure the model at its drawn size; follow() then scales everything with the vehicle.
+    const k = vehicle.scale.x, turned = vehicle.quaternion.clone(), at = vehicle.position.clone();
+    vehicle.scale.setScalar(1);
     vehicle.updateWorldMatrix(true, true);
     stick(vehicle);
     let seat = SEATS[type] || BOAT_SEATS[type];
@@ -208,6 +214,12 @@ export function createAccessories(scene) {
     const back = seat[1] - 3.2, under = probe(vehicle, seat[3] || 0, 60, back, 0, -1, 0);
     petAt = under ? under.y : seat[0] + 1;
     pet.position.set(seat[3] || 0, petAt, back);
+    // People stay people-sized, however big the machine; airliners and buses have them inside.
+    driver.scale.setScalar(seat[2] / k);
+    pet.scale.setScalar(1 / k);
+    driver.visible = pet.visible = !CLOSED.includes(type);
+    vehicle.scale.setScalar(k);
+    vehicle.updateWorldMatrix(true, true);
     return true;
   }
 
@@ -217,6 +229,7 @@ export function createAccessories(scene) {
     if (now !== fitted && fit(vehicle, type)) fitted = now;
     root.position.copy(vehicle.position);
     root.quaternion.copy(vehicle.quaternion);
+    root.scale.copy(vehicle.scale);
     root.scale.copy(vehicle.scale);
     pet.position.y = petAt + Math.abs(Math.sin(performance.now() / 260)) * 0.35;   // happy bouncing
   }

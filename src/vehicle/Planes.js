@@ -1,4 +1,5 @@
 import { Group } from 'three';
+import { gear } from './Jets.js';
 import { createKit } from '../gfx/Kit.js';
 
 // More things to fly, small and big, plus the motorbike. Same conventions as the other
@@ -31,7 +32,7 @@ export function propPlane(kit, color = 'yellow', group) {
 }
 
 // Fast jet: pointed nose, swept wings, two tails.
-export function jet(kit, color = 'grey') {
+export function jet(kit, color = 'grey', group) {
   kit.box(color, 0, 3, -1, 4.4, 2.8, 15);
   kit.box(color, 0, 3.4, 7.8, 3, 2, 3);
   kit.box('dark', 0, 3.8, 10, 1.6, 1.2, 2);
@@ -43,14 +44,11 @@ export function jet(kit, color = 'grey') {
     kit.cyl('dark', x * 0.5, 4.2, -9, 1.1, 1.4, 'z');
     kit.cyl('lamp', x * 0.5, 4.2, -9.8, 0.7, 0.3, 'z');
   });
-  [[-2.4, -2], [2.4, -2], [0, 6]].forEach(([x, z]) => {
-    kit.box('dark', x, 1.2, z, 0.5, 2, 0.5);
-    kit.wheel(x, 1.2, z, 1.2, 1);
-  });
+  gear(group, [[-2.4, -2, 3.2], [2.4, -2, 3.2], [0, 6, 3.2]], 1.2);
 }
 
 // Big airliner: long white body, rows of windows, four engines.
-export function airliner(kit, color = 'white') {
+export function airliner(kit, color = 'white', group) {
   kit.box(color, 0, 4, 0, 7, 6.4, 30);
   kit.box(color, 0, 4.6, 16.5, 5.6, 5, 3);
   kit.box('glass', 0, 8.2, 16.6, 4.6, 1.6, 3.2);
@@ -67,10 +65,7 @@ export function airliner(kit, color = 'white') {
   kit.brick(color, 0, 7.6, -16, 18, 0.8, 4.4);
   kit.box('blue', 0, 9.4, -16.4, 1, 9, 5);
   kit.box('red', 0, 15, -16.4, 1.2, 2, 5.2);
-  [[-3, -1], [3, -1], [0, 13]].forEach(([x, z]) => {
-    kit.box('dark', x, 1.6, z, 0.8, 2.6, 0.8);
-    kit.wheel(x, 1.6, z, 1.6, 1.8);
-  });
+  gear(group, [[-3, -1, 4.2], [3, -1, 4.2], [0, 13, 4.2]], 1.6);
 }
 
 // Seaplane: high wing on two floats.
