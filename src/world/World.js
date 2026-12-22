@@ -156,7 +156,7 @@ export function createWorld(scene) {
     tex.repeat.set(w / S, d / S);
     tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.45, clearcoat: 0.3 }));
+      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.75 }));
     m.position.set(x, y - h / 2, z);
     m.receiveShadow = true;
     scene.add(m);

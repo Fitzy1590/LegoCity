@@ -32,7 +32,7 @@ turntable.visible = false;
 scene.add(turntable);
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
-const CHASE_BACK = 50, CHASE_UP = 36, LOOK_AHEAD = 14;
+const CHASE_BACK = 56, CHASE_UP = 64, LOOK_AHEAD = 14;
 const GARAGE_OFFSET = new THREE.Vector3(14, 46, 26);   // close turntable view
 const target = new THREE.Vector3();
 const desired = new THREE.Vector3();
@@ -124,7 +124,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     desired.set(s.x - fx * CHASE_BACK, s.y + CHASE_UP, s.z - fz * CHASE_BACK);
-    lookAt.set(s.x + fx * LOOK_AHEAD, s.y + 4, s.z + fz * LOOK_AHEAD);
+    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
       if (c.top < 15) continue;   // trees, lamps and parked cars stay in view

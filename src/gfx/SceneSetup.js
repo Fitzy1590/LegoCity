@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSkyTexture } from './Textures.js';
 import { createBrickMaterial } from './LegoMaterials.js';
 
@@ -51,30 +52,42 @@ const TiltShift = {
 // Returns { renderer, scene, camera, update(dt), resize() }.
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let ratio = Math.min(window.devicePixelRatio, 2.5);
+  renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   scene.background = createSkyTexture();
-  scene.fog = new THREE.Fog(0xf3dfc4, 170, 420);
+  scene.fog = new THREE.Fog(0xf3dfc4, 220, 480);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.25;
+
+  // Studio reflections, so the plastic shines like the real thing.
+  const room = new RoomEnvironment(renderer);
+  // The stock room is studio-bright and washes the colours out: keep a fraction of its light.
+  room.traverse((o) => {
+    if (o.isLight) o.intensity *= 0.1;
+    else if (o.material) o.material.color.multiplyScalar(0.1);
+  });
+  const env = new THREE.PMREMGenerator(renderer).fromScene(room, 0.04).texture;
+  scene.environment = env;
 
   // Tilt-shift miniature look: narrow FOV, high elevation, 45 degree yaw.
   const camera = new THREE.PerspectiveCamera(36, 1, 1, 600);
   camera.position.set(40, 45, 40);
   camera.lookAt(0, 0, 0);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.5);
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xffe2b8, 2.4);
+  const key = new THREE.DirectionalLight(0xffd9a0, 2.6);
   const sun = new THREE.Vector3(-45, 70, 25);
   key.position.copy(sun);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  const shadowSize = renderer.capabilities.maxTextureSize >= 8192 ? 4096 : 2048;
+  key.shadow.mapSize.set(shadowSize, shadowSize);
   key.shadow.camera.left = -80;
   key.shadow.camera.right = 80;
   key.shadow.camera.top = 80;
@@ -92,6 +105,8 @@ export function createScene(canvas) {
   }
 
   const composer = new EffectComposer(renderer);
+  // The canvas's antialias does not reach the post-processing buffers, so they need their own.
+  composer.renderTarget1.samples = composer.renderTarget2.samples = 4;
   composer.addPass(new RenderPass(scene, camera));
   const tilt = new ShaderPass(TiltShift);
   composer.addPass(tilt);
@@ -101,9 +116,11 @@ export function createScene(canvas) {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
+    composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(w, h);
     tilt.uniforms.resolution.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     camera.aspect = w / h;
+    camera.fov = w < h ? 52 : 36;   // a tall phone screen needs a wider lens to see the street
     camera.updateProjectionMatrix();
   }
 
@@ -115,17 +132,33 @@ export function createScene(canvas) {
     night = !night;
     scene.background = night ? nightSky : daySky;
     scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
-    hemi.intensity = night ? 1.3 : 0.8;
+    scene.environment = night ? null : env;
+    hemi.intensity = night ? 1.3 : 0.5;
     hemi.color.set(night ? 0x8f9cff : 0xffffff);
     hemi.groundColor.set(night ? 0x6a3f8a : 0x444444);
-    key.intensity = night ? 1.3 : 2.4;
-    key.color.set(night ? 0x8fa8ff : 0xffe2b8);
+    key.intensity = night ? 1.3 : 2.6;
+    key.color.set(night ? 0x8fa8ff : 0xffd9a0);
     const lamp = createBrickMaterial('lamp');
     lamp.emissive.set(night ? 0xffd060 : 0x8a6a20);
     lamp.emissiveIntensity = night ? 1.6 : 1;
   }
 
+  // A weaker phone trades sharpness for speed: step the resolution down while frames are slow.
+  let frames = 0, since = performance.now();
+  function adapt() {
+    if (++frames < 90) return;
+    const fps = (frames * 1000) / (performance.now() - since);
+    frames = 0;
+    since = performance.now();
+    if (fps < 28 && ratio > 1) {
+      ratio = Math.max(1, ratio - 0.5);
+      renderer.setPixelRatio(ratio);
+      resize();
+    }
+  }
+
   function update() {
+    adapt();
     composer.render();
   }
 

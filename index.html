@@ -25,12 +25,12 @@
     .pad { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; gap: 12px; align-items: end; justify-items: center; }
     .pad.steer { left: 12px; grid-template-columns: auto auto; }
     .pad.drivepad { right: 12px; grid-template-columns: auto auto; }
-    button.arrow { width: 96px; height: 96px; font-size: 40px; background: #0055BF; }
+    button.arrow { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; background: #0055BF; }
     button.arrow[data-action="right"] { background: #C91A09; }
-    button.action { width: 72px; height: 72px; font-size: 16px; color: #1B1D22; }
+    button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: 16px; color: #1B1D22; }
     [data-action="horn"] { background: #F2CD37; }
     [data-action="boost"] { background: #F59E0B; }
-    button.pedal { width: 96px; height: 96px; font-size: 40px; }
+    button.pedal { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; }
     [data-action="go"] { background: #287F46; }
     [data-action="back"] { background: #4A4F57; }
     @media (max-height: 420px) { button.arrow, button.pedal { width: 80px; height: 80px; } button.action { width: 60px; height: 60px; font-size: 13px; } }
