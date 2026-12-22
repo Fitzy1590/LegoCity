@@ -41,7 +41,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -227,13 +227,13 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const action = document.querySelector('[data-action="action"]');
   const lit = (on) => action.classList.toggle('hint', on);
 
-  // Modes that need a vehicle put the player in it, on the nearest road, and give theirs back after.
+  // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
+  // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage' };
   let giveBack = null;
-  function ride_(type, s) {
-    const at = world.roadPoint(s.x, s.z);
+  function mount(type, s) {
     giveBack = ride(type);
-    jumpTo(at, type);
-    return s;
+    jumpTo(world.roadPoint(s.x, s.z), type || 'road');
   }
   // What the modes in ./modes get to build with.
   const ctx = {
@@ -243,9 +243,9 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   };
 
   const START = {
-    fire: (s) => startFire(ctx, ride_('fire', s)),
-    police: (s) => startPolice(ctx, ride_('police', s)),
-    garbage: (s) => startGarbage(ctx, ride_('garbage', s)),
+    fire: (s) => startFire(ctx, s),
+    police: (s) => startPolice(ctx, s),
+    garbage: (s) => startGarbage(ctx, s),
     delivery(s) {
       let left = 3, drop;
       const next = (from) => {
@@ -509,6 +509,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     tick(0);
     card.hidden = false;
     speak(words);
+    mount(NEEDS[id], s);
     run = START[id](s);
   }
 
@@ -517,20 +518,29 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
-  // The mode chooser. Other game modes join it with addMode().
+  // The mode chooser: the big modes first. Other game modes join them with addMode().
   const list = document.getElementById('play-list');
-  function tile(name, src, pick) {
+  function tile(name, src, pick, before = null) {
     const b = document.createElement('button');
     b.className = 'btn tile';
-    b.append(Object.assign(new Image(), { src, alt: '' }));
+    b.append(Object.assign(new Image(), { src, alt: '' }), name);
     b.setAttribute('aria-label', name);
-    b.addEventListener('click', () => { sheet.hidden = true; if (player) pick(); });
-    list.append(b);
+    b.addEventListener('click', () => {
+      sheet.hidden = true;
+      if (!player) return;
+      leave();   // out of the garage
+      pick();
+    });
+    list.insertBefore(b, before);
+    return b;
   }
   list.replaceChildren();
-  Object.entries(LIST).forEach(([id, [name]]) => tile(name, pictureOf(id), () => start(id, player)));
+  const tiles = {};
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+    tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
+  }
   // A mode of your own: its name, a picture, and what to run when it is picked.
-  const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); });
+  const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); }, tiles.delivery);
   document.getElementById('mission-stop').addEventListener('click', stop);
 
   function update(dt, s) {

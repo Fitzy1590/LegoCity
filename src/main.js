@@ -40,11 +40,14 @@ import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
+import { createHeroes } from './vehicle/Heroes.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
-import { endOpen } from './fx/EndScreen.js';
+import { endOpen, closeEnd, showEnd } from './fx/EndScreen.js';
+import { createDogfight } from './world/Dogfight.js';
+import { createKart } from './world/KartRace.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -87,14 +90,20 @@ function bark() {
 }
 function beep() { horn(car.state.type); bark(); }
 function label() {
-  actionButton.textContent = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  const text = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
+  actionButton.textContent = text;
+  actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
   document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); } });
+input.on('horn', (down) => {
+  if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
+  if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+});
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
-  if (!down) return;
-  if (walking) walker.jump();
+  if (!down || dogfight.on) return;
+  if (kart.active) kart.ability();
+  else if (walking) walker.jump();
   else if (!(car.state.type in ARMED)) { actions.trigger(car); label(); }
 });
 const weapons = createWeapons(scene, {
@@ -105,11 +114,14 @@ const weapons = createWeapons(scene, {
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
+const heroes = createHeroes(scene, walker);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
 const menuView = document.getElementById('to-view');
 function toggleView() {
+  replay.cancel();
+  if (!garageUI.hidden) setGarage(false);   // from the garage, go straight to the new view
   const first = views.toggle();
   viewButton.classList.toggle('lit', first);
   menuView.classList.toggle('lit', first);
@@ -118,22 +130,41 @@ function toggleView() {
 viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
 function setWalking(on) {
+  if (on) dogfight.stop();
   if (on === walking) return;
+  if (on) kart.stop();
   replay.cancel();
   slowMo.stop();
   const s = car.state, w = walker.state;
   walking = on;
+  views.snap();   // the camera cuts straight to the new view, no glide
   if (on) {
-    // Step out beside the vehicle. It waits on the ground; a pilot floats down.
-    const x = s.x + Math.cos(s.heading) * 8, z = s.z - Math.sin(s.heading) * 8;
-    walker.dress(driver);
-    walker.start(x, s.y, z, s.heading);
-    car.place(s.x, s.z, s.heading);
-    s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    // In the air, on water, at sea or driving the train: get off at the nearest road. A boat stays afloat.
+    const sea = inOcean(s.x, s.z);
+    if (sea || s.loop || !car.group.visible || world.isWater?.(s.x, s.z) || s.y - world.groundAt(s.x, s.z) > 3) {
+      const from = sea ? ashore || { x: 0, z: 60 } : s;
+      const out = world.roadPoint(from.x, from.z) || { x: 0, z: 60, heading: 0 };
+      if (BOATS[s.type]) walker.ashore = out;
+      else car.place(out.x, out.z, out.heading);
+      car.group.visible = true;
+    }
+    const at = BOATS[s.type] && walker.ashore ? walker.ashore : s;
+    s.y = car.group.position.y = at === s ? world.groundAt(s.x, s.z) : s.y;
+    // Step out into clear space by the vehicle. It waits on the ground; a pilot floats down.
+    const { x, z } = walker.clearSpot(at, world);
+    walker.ashore = null;
+    heroes.dress(driver);
+    walker.start(x, world.groundAt(x, z), z, at.heading);
+    if (at === s) {
+      car.place(s.x, s.z, s.heading);
+      s.y = car.group.position.y = world.groundAt(s.x, s.z);
+    }
+    world.city.warp(x, z);
   } else {
     walker.group.visible = false;
+    heroes.hide();
     // Too far to walk back: the vehicle comes to you.
-    if (Math.hypot(s.x - w.x, s.z - w.z) > 25) car.place(w.x, w.z, w.heading);
+    if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
   }
   walkButton.classList.toggle('lit', on);
@@ -141,6 +172,18 @@ function setWalking(on) {
   label();
 }
 walkButton.addEventListener('click', () => setWalking(false));
+// Heroes: chosen from the menu; the swing button is only there on foot.
+const heroSheet = document.getElementById('heroes');
+document.getElementById('to-heroes').addEventListener('click', () => { heroSheet.hidden = false; });
+document.getElementById('hero-go').addEventListener('click', () => {
+  heroSheet.hidden = true;
+  if (!garageUI.hidden) setGarage(false);
+  if (walking) heroes.dress(driver);
+  else setWalking(true);
+});
+heroSheet.querySelector('[data-close]').addEventListener('click', () => { if (walking) heroes.dress(driver); });
+document.getElementById('swing').addEventListener('pointerdown', (e) => { e.preventDefault(); heroes.swing(world); });
+addEventListener('keydown', (e) => { if (walking && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
   setWalking(true);
@@ -186,7 +229,7 @@ function choose() {
 }
 function setGarage(open) {
   replay.cancel();
-  if (open) setWalking(false);
+  if (open) { dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -258,7 +301,24 @@ document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[n];
   jumpTo(world.jumps.startOf(j), j.name);
 });
+// Zoo mode: straight to the zoo gate on foot, everyone's happiness back to the start. The vehicle
+// waits outside.
+function enterZoo() {
+  setGarage(false);
+  const gate = places.zoo.entrance;
+  jumpTo({ x: gate.x - 24, z: gate.z, heading: gate.heading }, '');
+  setWalking(true);
+  walker.start(gate.x, 0, gate.z, gate.heading);
+  places.zoo.reset();
+}
+// Everyone happy: the shared end screen. Revisit, another mode, or back to the streets in the vehicle.
+window.addEventListener('zoo-complete', () => showEnd({
+  title: 'WELL DONE!', labels: { again: 'Revisit' }, onAgain: enterZoo,
+  onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
+}));
 function jumpTo(at, name) {
+  dogfight.stop();
+  kart.stop();
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
@@ -279,7 +339,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects, { car, world });
-const places = createPlaces(scene, { car, world, burst, effects });
+const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
@@ -288,15 +348,66 @@ const extras = createExtras(canvas);
 // Game modes borrow a vehicle; calling what this returns gives the player's own back.
 function ride(type) {
   setWalking(false);
-  car.setType(type, paint[type]);
+  const atSea = (t) => BOATS[t] || FLIERS[t];
+  const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
+  car.setType(use, paint[use]);
   label();
-  return () => { car.setType(picked, paint[picked]); label(); };
+  return () => {
+    car.setType(picked, paint[picked]);
+    label();
+    if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
+  };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
+const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false) });
+missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
 document.getElementById('ramp-drop').addEventListener('click', () => pals.dropRamp(car.state));
+// Sky battle (world/Dogfight.js): the car is put away while it runs.
+let keySpace = false;   // Space fires in the battle, so it must not also roll
+for (const type of ['keydown', 'keyup']) window.addEventListener(type, (e) => { if (e.code === 'Space') keySpace = type === 'keydown'; }, true);
+const dogfight = createDogfight(scene, {
+  camera, world, effects, burst, views, follow,
+  onChoose: () => missions.open(),
+  onStart() {
+    setWalking(false);
+    replay.cancel();
+    slowMo.stop();
+    car.group.visible = false;
+    riders.set('none', 'none', 'none');
+    return car.state;
+  },
+  onStop(plane) {
+    car.group.visible = true;
+    riders.set(driver, sticker, pet);
+    // Back to the streets, under where the battle ended.
+    const at = BOATS[car.state.type] ? car.state : world.roadPoint(plane.x, plane.z);   // a boat stays at sea
+    car.place(at.x, at.z, at.heading);
+    camHeading = at.heading;
+    world.city.warp(at.x, at.z);
+    label();
+  },
+});
+missions.addMode('SKY BATTLE', 'assets/missions/dogfight.jpg', dogfight.choose);
+// Picking anything from the mode menu ends a battle that is still running.
+document.getElementById('play-list').addEventListener('click', () => dogfight.stop(), true);
+// Kart race (world/KartRace.js), picked from the mode menu.
+const kart = createKart(scene, {
+  car, effects, camera, actions, views, follow, riders, boosters, input,
+  paintOf: (type) => paint[type],
+  onChoose: () => missions.open(),
+  onStart() {
+    if (!garageUI.hidden) setGarage(false);
+    setWalking(false);
+    replay.cancel();
+    slowMo.stop();
+  },
+  onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
+});
+missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.start());
+// Picking anything from the mode menu ends a race that is still running.
+document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -319,9 +430,9 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 150) {
-      ocean.group.visible = true;   // so going to sea doesn't stall either
+      ocean.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm();
-      ocean.group.visible = false;
+      ocean.group.visible = kart.group.visible = false;
       primeModels(garage.scene);
     }
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
@@ -332,9 +443,28 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (!settings.hidden || endOpen()) {   // menu or end screen: the game waits
+  if (!settings.hidden || !heroSheet.hidden || endOpen() || dogfight.picking) {   // a menu is up: the game waits
     engine(null);
     update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (kart.active) {
+    kart.update(raw);
+    update();
+    extras.frame();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (dogfight.on) {
+    dogfight.update(dt, input.state);
+    // The city carries on underneath.
+    const eye = camera.position;
+    world.city.update(eye.x, eye.z);
+    traffic.update(dt, { x: eye.x, y: 100, z: eye.z, heading: 0, speed: 0 }, () => {});
+    weather.update(dt, { x: eye.x, y: eye.y, z: eye.z, heading: camHeading, speed: 0, type: 'jet' });
+    update();
+    extras.frame();
     requestAnimationFrame(loop);
     return;
   }
@@ -477,7 +607,7 @@ function loop(now) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     const view = BOATS[s.type]?.view || 1;   // further back for big ships
-    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * view * (view > 1 ? 1.2 : 1), s.z - fz * CHASE_BACK * view);
+    desired.set(s.x - fx * CHASE_BACK * view, s.y + CHASE_UP * Math.min(view, 1.35), s.z - fz * CHASE_BACK * view);
     lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
@@ -495,7 +625,7 @@ function loop(now) {
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
   else {
-    camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
+    camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4))));   // the plane is fast: stay with it
     camera.lookAt(lookAt);
   }
   effects.update(dt, camera);
@@ -535,6 +665,7 @@ function stroll(dt, raw, now) {
   views.lens();
   views.walk(raw, s, world.colliders);
   walker.group.visible = !views.first;
+  heroes.update(raw, camera, views.first);
   effects.update(dt, camera);
   follow(walker.group.position);
 }
