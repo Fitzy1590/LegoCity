@@ -59,7 +59,7 @@
     #replay { position: fixed; top: 130px; left: 12px; min-width: 120px; min-height: 56px; border-radius: 28px; background: #D13C8E; font-size: 18px; z-index: 5; }
     #replay[hidden] { display: none; }
     body.in-garage #replay { display: none; }
-    #garage .helper { border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
+    #garage .helper { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); white-space: nowrap; border: 0; border-radius: 22px; min-height: 44px; padding: 0 18px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     #garage .helper.picked { background: #287F46; }
     #side { position: fixed; right: 12px; top: 84px; display: flex; flex-direction: column; gap: 12px; }
     #side button { width: 52px; height: 52px; }
@@ -75,6 +75,10 @@
     #sticker-list { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; }
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
     body.in-garage #side { display: none; }
+    #garage .tabs, #garage .parts { display: flex; gap: 8px; }
+    button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
+    button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
+    #garage .parts[hidden], #garage .cars[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -117,8 +121,24 @@
       <button class="swatch" data-paint="white" aria-label="Paint white" style="background:#f4f4f4"></button>
       <button class="swatch" data-paint="black" aria-label="Paint black" style="background:#16171a"></button>
     </div>
-    <div class="cars">
+    <div class="parts" hidden>
+      <button class="btn part" data-part="body">BODY</button>
+      <button class="btn part" data-part="wheels">WHEELS</button>
+      <button class="btn part" data-part="top">TOP</button>
+    </div>
+    <div class="tabs">
+      <button class="tab picked" data-tab="car">CARS</button>
+      <button class="tab" data-tab="driver">DRIVER</button>
+      <button class="tab" data-tab="sticker">STICKER</button>
+    </div>
+    <div class="cars" data-list="car">
+      <button class="btn car" data-car="custom">BUILD MY OWN</button>
       <button class="btn car" data-car="plane" aria-label="Plane">PLANE</button>
+      <button class="btn car" data-car="prop" aria-label="Small plane">SMALL PLANE</button>
+      <button class="btn car" data-car="jet" aria-label="Jet">JET</button>
+      <button class="btn car" data-car="airliner" aria-label="Big plane">BIG PLANE</button>
+      <button class="btn car" data-car="seaplane" aria-label="Seaplane">SEAPLANE</button>
+      <button class="btn car" data-car="motorbike" aria-label="Motorbike">MOTORBIKE</button>
       <button class="btn car" data-car="batmobile" aria-label="Batmobile">BATMOBILE</button>
       <button class="btn car" data-car="xwing" aria-label="X-Wing">X-WING</button>
       <button class="btn car" data-car="tie" aria-label="Tie">TIE</button>
@@ -141,6 +161,29 @@
       <button class="btn car" data-car="logger" aria-label="Logs">LOGS</button>
       <button class="btn car" data-car="flatbed" aria-label="Flatbed">FLATBED</button>
       <button class="btn car" data-car="snowplough" aria-label="Plough">PLOUGH</button>
+    </div>
+    <div class="cars" data-list="driver" hidden>
+      <button class="btn car" data-driver="none">JUST ME</button>
+      <button class="btn car" data-driver="vader">VADER</button>
+      <button class="btn car" data-driver="luke">LUKE</button>
+      <button class="btn car" data-driver="leia">LEIA</button>
+      <button class="btn car" data-driver="yoda">YODA</button>
+      <button class="btn car" data-driver="chewie">CHEWIE</button>
+      <button class="btn car" data-driver="r2">R2-D2</button>
+      <button class="btn car" data-driver="threepio">C-3PO</button>
+      <button class="btn car" data-driver="trooper">TROOPER</button>
+      <button class="btn car" data-driver="firie">FIRIE</button>
+      <button class="btn car" data-driver="officer">POLICE</button>
+      <button class="btn car" data-driver="builder">BUILDER</button>
+    </div>
+    <div class="cars" data-list="sticker" hidden>
+      <button class="btn car" data-sticker="none">NONE</button>
+      <button class="btn car" data-sticker="star">STAR</button>
+      <button class="btn car" data-sticker="bolt">ZAP</button>
+      <button class="btn car" data-sticker="flame">FIRE</button>
+      <button class="btn car" data-sticker="heart">HEART</button>
+      <button class="btn car" data-sticker="smile">SMILE</button>
+      <button class="btn car" data-sticker="paw">PAW</button>
     </div>
     <div class="blocks">
       <button class="btn block honk" data-honk aria-label="Horn"><svg viewBox="0 0 40 34"><path d="M6 13h6l18-8v24l-18-8H6z M12 21l3 9"/></svg>HORN</button>
