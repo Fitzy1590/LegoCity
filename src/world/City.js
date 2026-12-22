@@ -8,6 +8,7 @@ import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
 import { siteAt } from './Sites.js';
 import { buildPlace, placeAt } from './Town.js';
+import { inOcean } from './Ocean.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -606,7 +607,8 @@ export function createCity(scene, colliders) {
     for (let i = Math.floor((x - reach) / CHUNK); i <= Math.floor((x + reach) / CHUNK); i++) {
       for (let j = Math.floor((z - reach) / CHUNK); j <= Math.floor((z + reach) / CHUNK); j++) {
         const d = Math.hypot(i * CHUNK + 60 - x, j * CHUNK + 60 - z);
-        if (d < reach && !chunks.has(`${i},${j}`)) missing.push([d, i, j]);
+        const atSea = Math.max(Math.abs(i * CHUNK + 60), Math.abs(j * CHUNK + 60)) > EDGE + CHUNK;   // world/Ocean.js
+        if (d < reach && !atSea && !chunks.has(`${i},${j}`)) missing.push([d, i, j]);
       }
     }
     missing.sort((a, b) => a[0] - b[0]).slice(0, limit).forEach(([, i, j]) => buildChunk(i, j));
@@ -628,6 +630,7 @@ export function createCity(scene, colliders) {
   // Where things are, for vehicles and missions. All work anywhere, built or not.
   const centre = (v) => Math.floor(v / 60) * 60 + 30;
   function isWater(x, z) {
+    if (inOcean(x, z)) return true;
     if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
       return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
     }
