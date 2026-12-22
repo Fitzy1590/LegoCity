@@ -41,14 +41,17 @@ export function createSkyTexture(top = '#5fb0f0', bottom = '#fff1d0') {
   const big = (navigator.deviceMemory || 4) >= 8;
   const w = (c.width = big ? 4096 : 2048), h = (c.height = w / 2);
   const g = c.getContext('2d');
+  // Wrapped round the world, so the horizon is the middle row and stays put as the camera tilts.
   const grd = g.createLinearGradient(0, 0, 0, h);
   grd.addColorStop(0, top);
+  grd.addColorStop(0.3, top);
+  grd.addColorStop(0.5, bottom);
   grd.addColorStop(1, bottom);
   g.fillStyle = grd;
   g.fillRect(0, 0, w, h);
   // Clouds: clusters of faint puffs, thinner towards the horizon.
   for (let i = 0; i < 26; i++) {
-    const cx = Math.random() * w, cy = Math.random() * h * 0.6;
+    const cx = Math.random() * w, cy = h * (0.1 + Math.random() * 0.3);
     for (let j = 0; j < 14; j++) {
       const x = cx + (Math.random() - 0.5) * 220, y = cy + (Math.random() - 0.5) * 50, r = 24 + Math.random() * 60;
       const puff = g.createRadialGradient(x, y, 0, x, y, r);
@@ -60,5 +63,6 @@ export function createSkyTexture(top = '#5fb0f0', bottom = '#fff1d0') {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.mapping = THREE.EquirectangularReflectionMapping;
   return tex;
 }

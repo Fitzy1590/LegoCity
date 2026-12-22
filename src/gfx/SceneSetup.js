@@ -70,8 +70,10 @@ export function createScene(canvas) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.background = createSkyTexture();
-  scene.fog = new THREE.Fog(0xf3dfc4, 220, 480);
+  // Haze and sky share one colour at the horizon, so the far city fades into the sky without a line.
+  const HAZE = '#dde6e8', NIGHT_HAZE = '#1a1f45';
+  scene.background = createSkyTexture('#5fb0f0', HAZE);
+  scene.fog = new THREE.Fog(HAZE, 660, 1320);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
 
@@ -86,7 +88,7 @@ export function createScene(canvas) {
   scene.environment = env;
 
   // Tilt-shift miniature look: narrow FOV, high elevation, 45 degree yaw.
-  const camera = new THREE.PerspectiveCamera(36, 1, 1, 600);
+  const camera = new THREE.PerspectiveCamera(36, 1, 3, 1800);
   camera.position.set(40, 45, 40);
   camera.lookAt(0, 0, 0);
 
@@ -153,7 +155,7 @@ export function createScene(canvas) {
 
   // Night city: dark blue sky, moonlight, glowing windows and lamps.
   const daySky = scene.background;
-  const nightSky = createSkyTexture('#05081c', '#2a2f66');
+  const nightSky = createSkyTexture('#05081c', NIGHT_HAZE);
   let night = false;
   // A black environment rather than none: removing it would rebuild every shader and freeze.
   const darkEnv = new THREE.PMREMGenerator(renderer).fromScene(new THREE.Scene()).texture;
@@ -162,7 +164,7 @@ export function createScene(canvas) {
     scene.background = night ? nightSky : daySky;
     bloom.enabled = night;
     scene.userData.night = night;
-    scene.fog.color.set(night ? 0x1a1f45 : 0xf3dfc4);
+    scene.fog.color.set(night ? NIGHT_HAZE : HAZE);
     scene.environment = night ? darkEnv : env;
     hemi.intensity = night ? 0.8 : 1.0;
     hemi.color.set(night ? 0xc3ccf0 : 0xdcebff);
@@ -187,9 +189,21 @@ export function createScene(canvas) {
   function setBlur(on) { final.uniforms.blur.value = on ? 3.3 / height : 0; }
 
   const diag = createDiag(renderer, target, adaptive);
+  // Three times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
+  // that is still slow with everything else turned down.
+  const wanted = new URLSearchParams(location.search).get('far') !== '1';
+  function setView(far) {
+    if (scene.userData.farView === far) return;
+    scene.userData.farView = far;
+    scene.fog.near = far ? 660 : 220;
+    scene.fog.far = far ? 1320 : 480;
+    camera.far = far ? 1800 : 600;
+    camera.updateProjectionMatrix();
+  }
   let frame = 0;
   function update() {
     adaptive.frame(performance.now());
+    setView(wanted && adaptive.farView);
     if (frame++ % adaptive.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(shown, eye);
