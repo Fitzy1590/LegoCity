@@ -16,7 +16,7 @@ const MUZZLES = {
   falcon: [[-2.6, 4.1, 11.8], [2.6, 4.1, 11.8]],
 };
 
-export function createWeapons(scene, { world, effects, traffic, onWreck }) {
+export function createWeapons(scene, { world, effects, traffic, onWreck, baddies }) {
   const boltShape = new THREE.BoxGeometry(0.9, 0.9, 13);
   const glowShape = new THREE.BoxGeometry(2.2, 2.2, 14);
   const rocketShape = new THREE.CylinderGeometry(0.9, 0.9, 5, 10).rotateX(Math.PI / 2);
@@ -57,6 +57,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
     for (const car of traffic.cars) {
       if (car.wait <= 0) consider(car.mesh.position.x, 3, car.mesh.position.z, 0.6);
     }
+    for (const f of baddies?.() ? baddies().foes : []) consider(f.x, f.y + 5, f.z, 0.2);   // world/Enemies.js
     // Nothing there: straight ahead, dipping from height so shots still land in view.
     if (best === Infinity) aim.set(s.x + fx * 160, s.y > 30 ? s.y - 45 : s.y + 4 - (s.pitch || 0) * 160, s.z + fz * 160);
     return aim;
@@ -92,6 +93,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck }) {
   // Did this shot reach something? If so, break it.
   function strike(shot) {
     const p = shot.mesh.position;
+    if (baddies?.()?.hit(p, shot.missile ? 14 : 5, shot.missile ? 2 : 1)) { bang(p, 14); return true; }
     const car = traffic.cars.find((c) => c.wait <= 0 && p.y < 10 && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7);
     let i = world.colliders.length - 1;
     while (i >= 0 && !near(world.colliders[i], p, 1)) i--;

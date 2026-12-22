@@ -10,7 +10,7 @@ export const inOcean = (x, z) => Math.hypot(x - OCEAN.x, z - OCEAN.z) < OCEAN.ra
 // Islands, from the middle of the sea: [x, z, radius, what stands on it]. Boats bump off them.
 export const ISLANDS = [
   [-90, 190, 34, 'palms'], [60, 300, 26, 'lighthouse'], [-320, -60, 46, 'fort'], [260, -210, 30, 'palms'],
-  [40, -430, 40, 'lighthouse'], [-260, 480, 30, 'palms'], [520, 160, 44, 'fort'], [-560, -420, 36, 'palms'],
+  [40, -430, 40, 'lighthouse'], [-130, -250, 38, 'village'], [330, 430, 48, 'volcano'], [-430, 180, 34, 'village'], [620, -330, 46, 'volcano'], [-260, 480, 30, 'palms'], [520, 160, 44, 'fort'], [-560, -420, 36, 'palms'],
 ].map(([x, z, r, kind]) => ({ x: OCEAN.x + x, z: OCEAN.z + z, r, kind }));
 
 const WAVES = 60, SPREAD = 360;
@@ -72,7 +72,19 @@ function island(kit, { x, z, r, kind }) {
     [[5, 0], [-5, 0], [0, 5], [0, -5]].forEach(([dx, dz]) =>
       kit.brick('green', px + 2.4 + dx * 0.8, 15, pz + dz * 0.8, dx ? 7 : 3, 0.8, dz ? 7 : 3));
   };
-  if (kind === 'lighthouse') {
+  if (kind === 'village') {
+    [[-12, 0, 'red'], [6, -10, 'blue'], [8, 12, 'yellow']].forEach(([dx, dz, c]) => {
+      kit.brick(c, x + dx, 3.3, z + dz, 9, 7, 9);
+      kit.brick('dark', x + dx, 11.1, z + dz, 11, 2, 11);
+      kit.box('brown', x + dx, 3.3, z + dz + 4.6, 2.6, 4, 0.4);
+    });
+    kit.box('brown', x, 0, z + r + 6, 6, 3, 18);   // jetty
+  } else if (kind === 'volcano') {
+    for (let i = 0; i < 6; i++) kit.cyl(i % 2 ? 'rust' : 'brown', x, 5 + i * 4, z, r * (0.62 - i * 0.08), 4);
+    kit.cyl('orange', x, 27.5, z, r * 0.16, 1.4);
+    [[0, 34], [3, 39], [-1, 45]].forEach(([dx, h]) => kit.cyl('grey', x + dx, h, z, 3 + h / 15, 3));
+    palm(x + r * 0.75, z);
+  } else if (kind === 'lighthouse') {
     for (let i = 0; i < 6; i++) kit.cyl(i % 2 ? 'red' : 'white', x, 5.5 + i * 5, z, 6 - i * 0.5, 5);
     kit.cyl('lamp', x, 35.5, z, 3, 4);
     kit.cyl('dark', x, 38.5, z, 4, 2);
