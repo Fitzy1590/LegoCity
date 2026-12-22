@@ -13,6 +13,7 @@ import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
+import { RUNWAY } from './vehicle/Plane.js';
 import { createPickups } from './world/Pickups.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
@@ -93,7 +94,11 @@ garageUI.addEventListener('click', (e) => {
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
-  if (e.target.closest('[data-drive]')) setGarage(false);
+  if (e.target.closest('[data-drive]')) {
+    setGarage(false);
+    // The plane starts on the runway, ready to take off.
+    if (picked === 'plane' && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+  }
 });
 // Drag across the workshop to turn the vehicle.
 let dragX = null;
@@ -112,12 +117,15 @@ document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[nextJump];
   nextJump = (nextJump + 1) % JUMPS.length;
   const at = world.jumps.startOf(j);
+  jumpTo(at, j.name);
+});
+function jumpTo(at, name) {
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
-  say(j.name);
-});
+  say(name);
+}
 function say(text) {
   stuntName.textContent = text;
   stuntName.hidden = false;
@@ -155,7 +163,7 @@ function loop(now) {
     if (now > bulletUntil + 8000) bulletUntil = now + BULLET_MS;
   }
   if (s.sprung >= 0) party.bounce(s.sprung);
-  if (!s.airborne) cheered = false;
+  if (!s.airborne || s.type === 'plane') cheered = false;
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
@@ -187,6 +195,13 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
+  } else if (s.type === 'plane' && s.airborne) {
+    // Flying: follow from behind and a little above, looking well ahead over the city.
+    const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
+    camHeading += turn * Math.min(1, raw * 3);
+    const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
+    desired.set(s.x - fx * 62, s.y + 34, s.z - fz * 62);
+    lookAt.set(s.x + fx * 30, s.y - 10, s.z + fz * 30);
   } else if (s.jump && s.airborne) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
     const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
@@ -211,7 +226,7 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * 4));
+  camera.position.lerp(desired, Math.min(1, raw * (s.type === 'plane' ? 8 : 4)));   // the plane is fast: stay with it
   camera.lookAt(lookAt);
   effects.update(dt, camera);
   follow(target);
