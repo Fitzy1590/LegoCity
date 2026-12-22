@@ -44,7 +44,7 @@ import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
 import { createToys } from './world/Toys.js';
 import { createPals } from './fx/Pals.js';
-import { endOpen } from './fx/EndScreen.js';
+import { endOpen, showEnd } from './fx/EndScreen.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -258,6 +258,21 @@ document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[n];
   jumpTo(world.jumps.startOf(j), j.name);
 });
+// Zoo mode: straight to the zoo gate on foot, everyone's happiness back to the start. The vehicle
+// waits outside.
+function enterZoo() {
+  setGarage(false);
+  const gate = places.zoo.entrance;
+  jumpTo({ x: gate.x - 24, z: gate.z, heading: gate.heading }, '');
+  setWalking(true);
+  walker.start(gate.x, 0, gate.z, gate.heading);
+  places.zoo.reset();
+}
+// Everyone happy: the shared end screen. Revisit, another mode, or back to the streets in the vehicle.
+window.addEventListener('zoo-complete', () => showEnd({
+  title: 'WELL DONE!', labels: { again: 'Revisit' }, onAgain: enterZoo,
+  onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
+}));
 function jumpTo(at, name) {
   setWalking(false);
   if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
@@ -279,7 +294,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects, { car, world });
-const places = createPlaces(scene, { car, world, burst, effects });
+const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
@@ -293,6 +308,7 @@ function ride(type) {
   return () => { car.setType(picked, paint[picked]); label(); };
 }
 const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride });
+missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 const targets = createTargets(scene, world, burst);
 const toys = createToys(scene, world, burst);
 const pals = createPals(scene, world, burst);
