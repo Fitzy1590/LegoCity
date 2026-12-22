@@ -83,6 +83,7 @@
     .tuning-panel div:last-child { display: flex; gap: 8px; margin-top: 8px; }
     .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
+    #foes::after { content: "ENEMIES"; }
     #left { position: fixed; left: 12px; top: 124px; display: none; flex-direction: column; gap: 12px; }
     #left button { width: 52px; height: 52px; padding: 0; }
     #left button.lit { background: #00B8C4; }
@@ -106,7 +107,7 @@
     #sword-list { display: grid; grid-template-columns: repeat(7, 44px); gap: 8px; }
     #sword-list button { height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); padding: 0; }
     #heroes .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
-    #music.off { opacity: .55; text-decoration: line-through; }
+    #music.off, #foes.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
     #rain-tint[hidden] { display: none; }
@@ -212,6 +213,7 @@
       <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
       <button class="btn small" id="music" aria-label="Music">&#9835;</button>
       <button class="btn small" id="snap" aria-label="Take a photo"><svg viewBox="0 0 48 34" width="1.3em" height="0.95em" aria-hidden="true"><path fill="#2b2e33" d="M3 8h10l4-6h14l4 6h10v24H3z"/><circle cx="24" cy="19" r="9" fill="#f4f4f4"/><circle cx="24" cy="19" r="5" fill="#0055bf"/><rect x="37" y="11" width="5" height="4" fill="#f2cd37"/></svg></button>
+      <button class="btn small" id="foes" aria-label="Enemies on or off" title="Enemies"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#8a3fc0" d="M4 14 16 5l12 9v10l-4 4H8l-4-4z"/><g fill="#f2cd37"><circle cx="11" cy="18" r="3.5"/><circle cx="21" cy="18" r="3.5"/></g></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>

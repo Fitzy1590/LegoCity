@@ -87,11 +87,11 @@ const BUILD = {
     kit.brick(c, 0, 6.4, -18, 13, 4.6, 9);    // captain's cabin at the back
     windows(kit, 8, -18, 13, 9);
     kit.box('brown', 0, 6, 24, 1, 1, 11, -0.35);   // bowsprit
-    sail(kit, 'black', 9, 13, 18, 17);
-    sail(kit, 'black', -6, 14, 22, 22);
-    kit.box('black', 3.6, 38.4, -5, 7, 5, 0.4);      // the flag, with a white skull
-    kit.box('white', 3.6, 40.2, -4.6, 2.4, 2.4, 0.3);
-    kit.box('white', 3.6, 39, -4.6, 4.6, 0.6, 0.3);
+    sail(kit, 'black', 9, 11, 13, 13);
+    sail(kit, 'black', -6, 11, 15, 16);
+    kit.box('black', 3.6, 29.4, -5, 7, 5, 0.4);      // the flag, with a white skull
+    kit.box('white', 3.6, 31.2, -4.6, 2.4, 2.4, 0.3);
+    kit.box('white', 3.6, 30, -4.6, 4.6, 0.6, 0.3);
     for (let z = -10; z <= 10; z += 6.6) [-7, 7].forEach((x) => kit.cyl('black', x, 3.6, z, 1.1, 3, 'x'));
   },
   cargoship(kit, c = 'blue') {
