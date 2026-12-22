@@ -1,3 +1,4 @@
+import { BOATS } from '../vehicle/Boats.js';
 import { boom } from './Engine.js';
 import * as THREE from 'three';
 
@@ -143,7 +144,7 @@ export function createEffects(scene) {
     lamp.position.set(car.x, car.y + 34, car.z);
     lamp.target.position.set(car.x + Math.sin(car.heading) * 8, car.y, car.z + Math.cos(car.heading) * 8);
     trail += dt;
-    if (trail < 0.04 || Math.abs(car.speed) < 14 || car.airborne) return;
+    if (trail < 0.04 || Math.abs(car.speed) < 14 || car.airborne || BOATS[car.type]) return;
     trail = 0;
     const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     const bx = car.x - fx * 8, bz = car.z - fz * 8;

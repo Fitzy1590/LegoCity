@@ -1,5 +1,6 @@
 // The driver who rides along and the stickers on the vehicle. Both follow whatever is being
 // driven, sized to it, so every vehicle gets them.
+import { BOAT_SEATS } from './Boats.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createBrickMaterial } from '../gfx/LegoMaterials.js';
@@ -72,6 +73,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
   woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
+  tractor: [-3.4, 4.8, 0.75],
   monster: [7.1, -0.6, 0.75],
   eltoro: [7.5, -0.6, 0.75], gravedigger: [7.5, -0.6, 0.75], dalmatian: [7.5, -0.6, 0.75], megalodon: [7.5, -0.6, 0.75], dragon: [7.5, -0.6, 0.75],
   dino: [7.5, -0.6, 0.75], unicorn: [7.5, -0.6, 0.75], sheriff: [7.5, -0.6, 0.75], firemonster: [7.5, -0.6, 0.75], batmobile: [3.2, -0.6, 0.65], heli: [3.4, 6.4, 0.65],
@@ -166,7 +168,7 @@ export function createAccessories(scene) {
     if (!vehicle.children.some((m) => m.isMesh)) return false;
     vehicle.updateWorldMatrix(true, true);
     stick(vehicle);
-    let seat = SEATS[type];
+    let seat = SEATS[type] || BOAT_SEATS[type];
     if (!seat) {
       const [z, size] = ROOF[type] || [-1, 0.75];
       const top = probe(vehicle, 0, 60, z, 0, -1, 0);
