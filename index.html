@@ -96,6 +96,7 @@
     #heroes { z-index: 19; justify-content: flex-start; }
     #heroes[hidden] { display: none; }
     #hero-list { display: grid; grid-template-columns: repeat(3, 108px); gap: 10px; }
+    @media (orientation: landscape) and (max-height: 520px) { #hero-list { grid-template-columns: repeat(5, 120px); gap: 6px; } #hero-list button { min-height: 44px; } #heroes h2 { display: none; } }
     #hero-list button { min-height: 56px; border-radius: 14px; background: #0055BF; font-size: 13px; }
     #sword-list { display: grid; grid-template-columns: repeat(7, 44px); gap: 8px; }
     #sword-list button { height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); padding: 0; }

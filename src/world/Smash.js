@@ -36,7 +36,11 @@ export function createSmash(scene, burst) {
   }
   setTimeout(index, 500);
 
-  function smash(c, car) {
+  // `keep` remembers what was there, so it can be put back later (giants; see update below).
+  const fallen = [], REBUILD = 30, AWAY = 90;
+  function smash(c, car, keep) {
+    const was = keep ? { c, parts: [], age: 0 } : null;
+    if (was) fallen.push(was);
     const found = [];
     const cells = index();
     const spans = new Map();   // mesh -> [first, last] instance changed, to upload only that
@@ -54,6 +58,11 @@ export function createSmash(scene, burst) {
               w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
               d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
             });
+          }
+          if (was) {
+            const matrix = new THREE.Matrix4();
+            o.getMatrixAt(i, matrix);
+            was.parts.push({ part, matrix });
           }
           o.setMatrixAt(i, gone);
           const span = spans.get(o);
@@ -156,6 +165,26 @@ export function createSmash(scene, burst) {
       air.length = 0;
     }
     return { step, rebuild, restore, count: list.length, bytes: [...meshes].reduce((n, o) => n + o.instanceMatrix.array.byteLength, 0) };
+  };
+  // Knocked-down buildings come back after a while, once the player has moved away.
+  smash.update = (dt, x, z, colliders) => {
+    for (let n = fallen.length - 1; n >= 0; n--) {
+      const was = fallen[n], { c } = was;
+      was.age += dt;
+      if (was.age < REBUILD || Math.hypot(x - (c.minX + c.maxX) / 2, z - (c.minZ + c.maxZ) / 2) < AWAY) continue;
+      fallen.splice(n, 1);
+      // A district taken down since then is gone for good, collider and all.
+      const alive = was.parts.filter(({ part }) => part.o.parent);
+      if (!alive.length && !c.obj?.parent) continue;
+      for (const { part, matrix } of alive) {
+        part.gone = false;
+        part.o.setMatrixAt(part.i, matrix);
+        part.o.instanceMatrix.addUpdateRange(part.i * 16, 16);
+        part.o.instanceMatrix.needsUpdate = true;
+      }
+      if (c.obj) c.obj.visible = true;
+      colliders.push(c);
+    }
   };
   // Parts of the city built later (far districts) are filed as they appear.
   smash.add = (meshes) => { if (grid) meshes.forEach(file); };
