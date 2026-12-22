@@ -19,8 +19,27 @@ const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 export function createFarCity(scene, built, grounds, road) {
   const unit = (geo) => geo.translate(0, 0.5, 0);
   const material = new THREE.MeshLambertMaterial();
-  const layer = (geo, room) => {
-    const mesh = new THREE.InstancedMesh(geo, material, room);
+  // Rows of windows painted on the walls of the taller stand-ins, so the skyline is not bare blocks.
+  const walls = new THREE.MeshLambertMaterial();
+  walls.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vWall;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 at = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        float tall = length(instanceMatrix[1].xyz);
+        vWall = vec4(at.x + at.z, at.y, abs(normal.y), tall);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vWall;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if (vWall.z < 0.5 && vWall.w > 10.0) {
+          vec2 cell = vec2(vWall.x / 4.5, vWall.y / 7.0);
+          float pane = step(0.3, fract(cell.x)) * step(0.35, fract(cell.y)) * step(fract(cell.y), 0.78);
+          float near = clamp(1.6 - fwidth(cell.x) * 4.0, 0.0, 1.0);
+          diffuseColor.rgb *= mix(0.9, mix(1.0, 0.55, pane), near);
+        }`);
+  };
+  const layer = (geo, room, skin = material) => {
+    const mesh = new THREE.InstancedMesh(geo, skin, room);
     mesh.frustumCulled = false;
     mesh.userData.debris = true;   // scenery only: never smashed
     mesh.setColorAt(0, new THREE.Color());
@@ -28,7 +47,7 @@ export function createFarCity(scene, built, grounds, road) {
     scene.add(mesh);
     return mesh;
   };
-  const boxes = layer(unit(new THREE.BoxGeometry(1, 1, 1)), 9000);
+  const boxes = layer(unit(new THREE.BoxGeometry(1, 1, 1)), 9000, walls);
   const cones = layer(unit(new THREE.ConeGeometry(0.7, 1, 4, 1, true).rotateY(Math.PI / 4)), 9000);
   const floors = layer(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 6000);
 
@@ -42,7 +61,7 @@ export function createFarCity(scene, built, grounds, road) {
   }
   const box = (...a) => put(boxes, ...a);
   const cone = (...a) => put(cones, ...a);
-  const tree = (x, z) => cone('green', x, 3, z, 8, 8, 8);
+  const tree = (x, z) => cone(hash(x, z) > 0.5 ? 'leaf' : 'green', x, 3, z, 8, 8, 8);
   const home = (x, z, wall, roof) => { box(wall, x, 0, z, 18, 9, 16); cone(roof, x, 9, z, 19, 6, 17); };
 
   function block(type, x, z) {

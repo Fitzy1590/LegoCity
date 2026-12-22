@@ -1,6 +1,6 @@
 import { spare } from './Smash.js';
 import * as THREE from 'three';
-import { createStudTexture } from '../gfx/Textures.js';
+import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { loadModel } from '../gfx/LDraw.js';
@@ -124,7 +124,7 @@ const ROAD = 0x5b6067;
 function tree(kit, x, z) {
   kit.cyl('brown', x, 3, z, 0.8, 6);
   [[0, 5, 0, 6], [0, 7, 0, 5], [0.6, 9, -0.4, 3.4], [-0.4, 10.6, 0.3, 2]].forEach(([dx, y, dz, w]) => {
-    kit.brick('green', x + dx, y, z + dz, w, 1.6, w);
+    kit.brick(y > 9 ? 'fern' : y > 6 ? 'green' : 'leaf', x + dx, y, z + dz, w, 1.6, w);
   });
 }
 
@@ -165,7 +165,8 @@ export function createWorld(scene) {
     tex.repeat.set(w / S, d / S);
     tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }));
+      groundDetail(new THREE.MeshStandardMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }),
+        ...(color === ROAD ? [0.16, 0.3] : [])));
     m.position.set(x, y - h / 2, z);
     m.receiveShadow = true;
     scene.add(m);

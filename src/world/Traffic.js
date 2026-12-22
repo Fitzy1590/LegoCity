@@ -30,6 +30,7 @@ export function bake(type, color, material) {
       const colors = new Float32Array(g.attributes.position.count * 3);
       for (let v = 0; v < colors.length; v += 3) colors.set([c.r, c.g, c.b], v);
       g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      g.deleteAttribute('edged');   // only bricks have it, and merging needs them all alike
       geometries.push(g);
       const e = m.elements;
       if (o.geometry.parameters?.radiusTop !== 0.62) parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex() });

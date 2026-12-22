@@ -25,9 +25,40 @@ export const PALETTE = {
   sage: 0xb3c48c,
   olive: 0x8a9650,
   rust: 0x7d3b23,
+  leaf: 0x1d6b37,
+  fern: 0x3f9c46,
 };
 
 const cache = new Map();
+
+// Moulded edges: each brick box gets a thin light bevel along its top and a shadow seam elsewhere,
+// so neighbouring bricks read as separate pieces. Only geometry with the `edged` attribute (Kit's
+// box) is touched. It fades out with distance, where a thin line would only shimmer.
+function bevel(shader) {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>
+      attribute float edged;
+      varying vec3 vAt;
+      varying vec3 vHalf;`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vAt = vec3(0.0);
+      vHalf = vec3(0.0);
+      #ifdef USE_INSTANCING
+        vHalf = 0.5 * edged * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vAt = 2.0 * position * vHalf;
+      #endif`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      varying vec3 vAt;
+      varying vec3 vHalf;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      if (vHalf.x > 0.0) {
+        vec3 d = vHalf - abs(vAt);   // to each pair of faces; on a face one of these is zero
+        float edge = max(min(d.x, d.y), min(max(d.x, d.y), d.z));   // the middle one: to the nearest edge
+        float line = (1.0 - smoothstep(0.08, 0.28, edge)) * clamp(1.4 - fwidth(edge) * 4.0, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vAt.y > vHalf.y - 0.2 ? diffuseColor.rgb * 1.4 + 0.025 : diffuseColor.rgb * 0.55, line);
+      }`);
+}
 
 // Same plastic for the exact colours of the LDraw models. Flat shading: they carry no normals.
 export function createColorMaterial(rgb, alpha = 1) {
@@ -53,6 +84,7 @@ export function createBrickMaterial(colorKey = 'red') {
     roughness: colorKey === 'black' ? 0.6 : colorKey === 'plain' ? 0.3 : 0.15,
   });
   if (colorKey === 'lamp') mat.emissive.setHex(0x8a6a20);
+  mat.onBeforeCompile = bevel;
   cache.set(colorKey, mat);
   return mat;
 }
