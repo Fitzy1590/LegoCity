@@ -35,6 +35,9 @@ ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0
 // A barrel roll with a rainbow smoke trail.
 ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
+['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
+ACTIONS.motorbike = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.5 };
+
 const MAX = 320;
 
 export function createActions(scene) {

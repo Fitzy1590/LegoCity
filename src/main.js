@@ -13,7 +13,7 @@ import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
-import { RUNWAY, FLIERS } from './vehicle/Plane.js';
+import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { slowMo } from './fx/SlowMo.js';
@@ -108,7 +108,8 @@ garageUI.addEventListener('click', (e) => {
   if (e.target.closest('[data-drive]')) {
     setGarage(false);
     // The plane starts on the runway, ready to take off.
-    if (picked === 'plane' && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
+    else if (PLANES.includes(picked) && !car.state.airborne) jumpTo(world.runway || RUNWAY, 'AIRPORT');
   }
 });
 // Drag across the workshop to turn the vehicle.
@@ -229,7 +230,7 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if ((s.type === 'plane' || s.type === 'heli') && s.y > 8) {
+  } else if ((PLANES.includes(s.type) || s.type === 'heli') && s.y > 8) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -260,7 +261,7 @@ function loop(now) {
     }
     desired.y = Math.min(desired.y, s.y + 110);
   }
-  camera.position.lerp(desired, Math.min(1, raw * (s.type === 'plane' ? 8 : 4)));   // the plane is fast: stay with it
+  camera.position.lerp(desired, Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4)));   // the plane is fast: stay with it
   camera.lookAt(lookAt);
   effects.update(dt, camera);
   follow(target);
