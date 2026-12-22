@@ -11,12 +11,8 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-<<<<<<< HEAD
-import { horn } from './fx/Sound.js';
-import { engine, pop } from './fx/Engine.js';
-=======
 import { horn, FX } from './fx/Sound.js';
->>>>>>> origin/main
+import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
