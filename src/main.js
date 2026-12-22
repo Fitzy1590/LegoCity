@@ -158,9 +158,8 @@ function jumpTo(at, name) {
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
   say(name);
 }
-// Spoken only: no pop-up text over the game.
+// No pop-up words and no cheering: these events only earn stickers. The voice is for missions.
 function say(text) {
-  speak(text.toLowerCase());
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
 }
@@ -168,7 +167,7 @@ const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
-const extras = createExtras(canvas, say);
+const extras = createExtras(canvas);
 
 let last = performance.now();
 function loop(now) {
@@ -217,7 +216,6 @@ function loop(now) {
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
-    speak('Wow! Great jump!');
     award('jump');
   }
   // Arena: the wheels throw up clumps of dirt.

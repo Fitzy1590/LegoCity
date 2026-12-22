@@ -50,7 +50,7 @@ export function award(id) {
   document.getElementById('book').classList.add('new');
 }
 
-export function createExtras(canvas, say) {
+export function createExtras(canvas) {
   const $ = (id) => document.getElementById(id);
   const musicButton = $('music');
   const paint = () => {
@@ -81,7 +81,6 @@ export function createExtras(canvas, say) {
       return el;
     }));
     $('stickers').hidden = false;
-    speak(`You have ${stickers.size} stickers`);
   });
 
   let wanted = false;
@@ -100,7 +99,6 @@ export function createExtras(canvas, say) {
     note(1800, 0, 0.05, 'square', 0.08);
     note(900, 0.07, 0.08, 'square', 0.08);
     award('photo');
-    say('CHEESE!');
   }
 
   paint();
