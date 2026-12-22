@@ -127,7 +127,10 @@ export function createGarage(environment) {
   return {
     scene,
     camera,
-    show(type, color) { buildModel(car, type, color); },
+    show(type, color) {
+      buildModel(car, type, color);
+      car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
+    },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },
     update(dt, aspect) {

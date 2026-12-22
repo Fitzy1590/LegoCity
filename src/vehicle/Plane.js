@@ -4,7 +4,8 @@
 
 const TAXI_SPEED = 40, AIR_SPEED = 62, BOOST_SPEED = 90;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
-const CEILING = 100, CRUISE = 70; // highest it can go, and where GO alone levels out
+const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
+const ceiling = (world) => (world.tallest || TALLEST) + HEADROOM;
 const CLIMB = 22, DIVE = 28;      // units per second
 const EDGE = 1090;                // used when the world does not say how big it is
 export const RUNWAY = { x: -500, z: 480, heading: Math.PI / 2 };   // fallback if the world has none
@@ -31,19 +32,35 @@ export function plane(kit, color = 'white') {
   });
 }
 
+// How each kind of plane handles: small ones are slow and nimble, big ones stately.
+const BASE = { taxi: TAXI_SPEED, air: AIR_SPEED, boost: BOOST_SPEED, takeoff: TAKE_OFF, turn: 1.3, climb: CLIMB };
+const SPECS = {
+  plane: {},
+  prop: { taxi: 34, air: 46, boost: 64, takeoff: 22, turn: 1.7 },
+  jet: { taxi: 55, air: 95, boost: 135, turn: 1.5, climb: 34 },
+  airliner: { air: 55, boost: 76, takeoff: 34, turn: 0.85, climb: 16 },
+  seaplane: { air: 52, boost: 72, takeoff: 26, turn: 1.4 },
+  // The starfighters take off and fly like the planes.
+  xwing: { air: 80, boost: 115, turn: 1.6, climb: 30 },
+  tie: { air: 85, boost: 120, turn: 1.8, climb: 30 },
+  falcon: { air: 70, boost: 105, turn: 1.3, climb: 26 },
+};
+export const PLANES = Object.keys(SPECS);
+
 // One frame of flight. s: the vehicle state. Moves it; the vehicle handles collisions.
 export function fly(s, dt, input, world) {
+  const spec = { ...BASE, ...SPECS[s.type] };
   const flying = s.y > 0.05;
   const boost = input.go && input.boost;
-  const cap = boost ? BOOST_SPEED : flying ? AIR_SPEED : TAXI_SPEED;
-  const floor = flying ? AIR_SPEED * 0.55 : 0;   // never stalls in the air
+  const cap = boost ? spec.boost : flying ? spec.air : spec.taxi;
+  const floor = flying ? spec.air * 0.55 : 0;   // never stalls in the air
   if (input.go) s.speed = Math.min(cap, s.speed + (boost ? 50 : 24) * dt);
   else if (flying) s.speed += (floor - s.speed) * Math.min(1, dt * 0.4);
   else if (input.back) s.speed = Math.max(-14, s.speed - 40 * dt);
   else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 12 * dt);
 
   const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-  s.heading += turn * (flying ? 1.3 : 2 * Math.min(1, Math.abs(s.speed) / 20) * Math.sign(s.speed)) * dt;
+  s.heading += turn * (flying ? spec.turn : 2 * Math.min(1, Math.abs(s.speed) / 20) * Math.sign(s.speed)) * dt;
 
   // Past the edge of the map it turns itself for home.
   const edge = world.edge || EDGE;
@@ -58,11 +75,10 @@ export function fly(s, dt, input, world) {
   const ground = world.groundAt(s.x, s.z);
   let climb = 0;
   if (input.back && flying) climb = -DIVE;
-  else if (input.go && s.speed > TAKE_OFF && s.y < CRUISE) climb = CLIMB;
-  else if (boost && s.speed > TAKE_OFF && s.y < CEILING) climb = CLIMB;
+  else if (input.go && s.speed > spec.takeoff && s.y < ceiling(world)) climb = spec.climb;
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
-  s.y = Math.max(ground, s.y + climb * dt);
-  if (landed) s.speed = Math.min(s.speed, TAXI_SPEED);
+  s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
+  if (landed) s.speed = Math.min(s.speed, spec.taxi);
   s.airborne = s.y > ground + 0.05;
 
   // Smoothed lean and nose angle, for the look of it.
@@ -84,32 +100,12 @@ export function flyHeli(s, dt, input, world) {
   s.x = Math.max(-edge, Math.min(edge, s.x));
   s.z = Math.max(-edge, Math.min(edge, s.z));
   const ground = world.groundAt(s.x, s.z);
-  const climb = input.back ? -22 : input.go && s.y < CRUISE * 0.6 ? 18 : 0;
-  s.y = Math.max(ground, s.y + climb * dt);
+  const climb = input.back ? -22 : input.go && s.y < ceiling(world) ? 18 : 0;
+  s.y = Math.max(ground, Math.min(ceiling(world), s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;
   const ease = Math.min(1, dt * 4);
   s.bank = (s.bank || 0) + ((s.airborne ? -turn * 0.25 : 0) - (s.bank || 0)) * ease;
   s.pitch = (s.pitch || 0) + ((s.airborne ? s.speed / 260 : 0) - (s.pitch || 0)) * ease;
 }
 
-// Starfighters skim the streets: they drive like a car but float, bob and lean.
-const HOVER = 5;
-export function hover(s, dt, input, world) {
-  const boost = input.go && input.boost;
-  if (input.go) s.speed = Math.min(boost ? 75 : 46, s.speed + (boost ? 60 : 32) * dt);
-  else if (input.back) s.speed = Math.max(-18, s.speed - 32 * dt);
-  else s.speed -= Math.sign(s.speed) * Math.min(Math.abs(s.speed), 14 * dt);
-  const turn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-  s.heading += turn * 2 * dt * (s.speed < -1 ? -1 : 1);
-  s.x += Math.sin(s.heading) * s.speed * dt;
-  s.z += Math.cos(s.heading) * s.speed * dt;
-  s.age = (s.age || 0) + dt;
-  const target = world.groundAt(s.x, s.z) + HOVER + Math.sin(s.age * 3) * 0.4;
-  s.y += (target - s.y) * Math.min(1, dt * 5);
-  s.airborne = true;
-  const ease = Math.min(1, dt * 4);
-  s.bank = (s.bank || 0) + (-turn * 0.4 - (s.bank || 0)) * ease;
-  s.pitch = 0;
-}
-
-export const FLIERS = { plane: fly, heli: flyHeli, xwing: hover, tie: hover, falcon: hover };
+export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli };
