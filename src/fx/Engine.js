@@ -6,10 +6,10 @@ import { FLIERS } from '../vehicle/Plane.js';
 
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
-  tank: ['chug', 0.7, 1.05, 1.3], jeep: ['race3', 0.55, 1.4], rockettruck: ['diesel', 0.75, 1.3, 1.3], armoured: ['v8', 0.55, 1.1, 1.2],
+
   lighttank: ['race1', 0.45, 1, 1.2], heavytank: ['deep', 0.35, 0.6, 1.5], rockettank: ['mech', 0.45, 0.75, 1.3], aatank: ['growl', 0.5, 0.9, 1.3],
   twinjet: ['rocket', 1.2, 2.2], swingwing: ['turbo', 1.3, 2.4], stealthjet: ['hover', 0.7, 1.3], bomber: ['turbo', 0.4, 0.65, 1.3],
-  amphib: ['float', 0.55, 1], fighter: ['rocket', 2, 3.2], gunship: ['rotor', 1.25, 1.5, 1.2], battleship: ['deep', 0.45, 0.75, 1.3],
+
   red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
   tractor: ['chug', 0.7, 1.15, 1.3],
   sailboat: ['float', 0.35, 0.6, 0.6], speedboat: ['v8', 1.5, 2.8], jetski: ['moto', 1.15, 2.4], yacht: ['growl', 0.8, 1.4],
