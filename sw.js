@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v137';
+const CACHE = 'legocity-v138';
 const SHELL = [
   './src/net/Multiplayer.js',
   './src/vendor/peerjs.min.js',
