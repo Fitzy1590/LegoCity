@@ -81,6 +81,7 @@ const weapons = createWeapons(scene, {
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
 const MEGA_AIR = 0.8;
+const HANG_SCALE = 0.45;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
 // Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
@@ -193,7 +194,14 @@ let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const dt = raw * slowMo.scale(now);
+  // Boost ramps hang in slow motion up in the air, back to full speed before the wheels touch down.
+  const c = car.state, jump = c.airborne && c.jump?.boost ? c.jump : null;
+  let hang = 1;
+  if (jump) {
+    const toGround = (c.vy + Math.sqrt(Math.max(0, c.vy * c.vy + 2 * jump.gravity * c.y))) / jump.gravity;   // seconds
+    hang = HANG_SCALE + (1 - HANG_SCALE) * Math.min(1, Math.max(0, (0.7 - toGround) / 0.5));
+  }
+  const dt = raw * (jump ? hang : slowMo.scale(now));
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
