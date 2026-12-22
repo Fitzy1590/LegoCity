@@ -59,7 +59,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
-import './fx/Voices.js';
+import { MOMENTS } from './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -533,7 +533,7 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 const trailers = createTrailers(scene, world);
-const mud = createMud(scene, world, burst, { splash: () => FX.water(2) });
+const mud = createMud(scene, world, burst, { splash: () => MOMENTS.splat(0.4) });
 const dive = createDive({ addGold: pickups.addGold });
 createInstall(document.getElementById('side'));
 // Under water the trick button is UP.
@@ -552,7 +552,7 @@ function aim(s, raw) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (flight.on || ((PLANES.includes(s.type) || s.type === 'heli' || s.type === 'rescue' || s.type === 'gunship') && s.y > 8)) {
+  } else if (flight.on || (FLIERS[s.type] && s.y > 8)) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
@@ -733,7 +733,7 @@ function loop(now) {
   const washing = wash.update(dt, s);
   mud.update(dt, car, washing, floating);
   trailers.update(car);
-  if (washing === 'in') FX.water(3);
+  if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
   burst.update(dt, car.state);

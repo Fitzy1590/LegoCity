@@ -42,6 +42,12 @@ ACTIONS.mailvan = { label: 'POST', sound: 'jingle', time: 4 };
 ACTIONS.scooter = { label: 'PIZZA', sound: 'jingle', time: 3.5 };
 ACTIONS.buggy = { label: 'RESCUE', sound: 'beeper', time: 3.5 };
 ACTIONS.quad = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.45, spray: { from: [0, 0.2, -0.8], v: [0, 9, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'ball', rate: 30, size: 1.4 } };
+ACTIONS.balloon = { label: 'FLAME', sound: 'nitro', time: 2.5 };
+ACTIONS.airship = { label: 'BANNER', sound: 'jingle', time: 6 };
+ACTIONS.hovercraft = { label: 'WHOOSH', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.1, -1.1], v: [0, 8, -34], wide: 12, colors: [0xf4f4f4, 0x6fc8ff], shape: 'ball', rate: 40, size: 1.6 } };
+ACTIONS.saucer = { label: 'BEAM', sound: 'beeper', time: 4 };
+ACTIONS.moonbuggy = { label: 'FLOAT', sound: 'jingle', time: 3, float: true };
+ACTIONS.robot = { label: 'STOMP', sound: 'gravel', time: 3, squash: true, shake: 0.06 };
 ACTIONS.bouncy = { label: 'BOING', sound: 'boing', time: 1, launch: 142, spray: { from: [0, 0.1, 0], v: [0, 4, 0], wide: 26, colors: [0xf2cd37, 0x9bbf2a, 0xf4f4f4], shape: 'ball', rate: 30, size: 1.4 } };
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
 ACTIONS.xwing = lasers([0xff2a2a, 0xff8a6a]);
@@ -53,7 +59,7 @@ ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0
 // A barrel roll with a rainbow smoke trail.
 ACTIONS.plane = { label: 'ROLL', sound: 'nitro', time: 1.8, roll: true, spray: { from: [0, 0.5, -1.2], v: [0, 0, -30], colors: [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], shape: 'ball', rate: 40, size: 1.1, gravity: 0 } };
 
-['prop', 'jet', 'airliner', 'seaplane'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
+['prop', 'jet', 'airliner', 'seaplane', 'glider'].forEach((t) => { ACTIONS[t] = ACTIONS.plane; });
 const JET_COLOURS = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
 ACTIONS.b737 = { label: 'GIFTS', sound: 'jingle', time: 5 };
 ACTIONS.b747 = { label: 'RAINBOW', sound: 'nitro', time: 4, spray: { from: [0, 0.3, -0.8], v: [16, 0, -34], wide: 3, both: true, colors: JET_COLOURS, shape: 'ball', rate: 60, size: 2.6, gravity: 0 } };
