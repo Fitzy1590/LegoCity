@@ -3,14 +3,16 @@
 import * as THREE from 'three';
 import { FLIERS } from '../vehicle/Plane.js';
 
-const BACK = 34, UP = 22, MAX_UP = 60;   // walker third person
+const BACK = 28, UP = 18, MAX_UP = 56;   // walker third person
 const EYE = 5.2;            // walker eye height
 const AHEAD = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, Math.PI, 0, 'YXZ'));
 
 export function createViews(camera, setBlur) {
   const box = new THREE.Box3(), seat = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
   const tilt = new THREE.Euler();
-  let fitted = '', first = false;
+  let fitted = '', first = false, cut = false;
+  // How far to glide this frame: all the way just after a switch.
+  const ease = (k) => { const step = cut ? 1 : k; cut = false; return step; };
 
   // A wide lens in first person; the usual one (see SceneSetup.resize) otherwise.
   function lens() {
@@ -65,13 +67,15 @@ export function createViews(camera, setBlur) {
         if (x > c.minX - 1 && x < c.maxX + 1 && z > c.minZ - 1 && z < c.maxZ + 1) up = Math.max(up, (c.top + 3 - s.y - 4) / k);
       }
     }
-    camera.position.lerp(aim.set(s.x - fx * BACK, s.y + 4 + Math.min(up, MAX_UP), s.z - fz * BACK), Math.min(1, dt * 6));
+    camera.position.lerp(aim.set(s.x - fx * BACK, s.y + 4 + Math.min(up, MAX_UP), s.z - fz * BACK), ease(Math.min(1, dt * 6)));
     camera.lookAt(s.x + fx * 6, s.y + 4, s.z + fz * 6);
   }
 
   return {
     get first() { return first; },
-    toggle() { first = !first; return first; },
+    toggle() { first = !first; cut = true; return first; },
+    snap() { cut = true; },
+    ease,
     lens, ride, walk,
   };
 }

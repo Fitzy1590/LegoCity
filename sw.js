@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v82';
+const CACHE = 'legocity-v85';
 const SHELL = [
   './assets/thumbs/a380.webp',
   './assets/thumbs/airliner.webp',
@@ -68,6 +68,7 @@ const SHELL = [
   './assets/thumbs/woolies.webp',
   './assets/thumbs/xwing.webp',
   './assets/thumbs/yacht.webp',
+  './src/vehicle/Heroes.js',
   './src/vehicle/Walker.js', './src/controls/Views.js',
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
@@ -78,10 +79,10 @@ const SHELL = [
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Party.js',
-  './src/world/Traffic.js',
+  './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js',
-  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'zoo'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'zoo', 'kart'].map((n) => `./assets/missions/${n}.jpg`),
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',

@@ -30,7 +30,7 @@
     .pad.drivepad { right: max(12px, env(safe-area-inset-right)); grid-template-columns: auto auto; }
     button.arrow { width: min(96px, 20vw); height: min(96px, 20vw); font-size: 40px; background: #0055BF; }
     button.arrow[data-action="right"] { background: #C91A09; }
-    button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: 16px; color: #1B1D22; }
+    button.action { width: min(72px, 15vw); height: min(72px, 15vw); font-size: min(16px, 3.8vw); color: #1B1D22; }
     [data-action="horn"] { background: #F2CD37; }
     [data-action="boost"] { background: #F59E0B; }
     #controls button.trick { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 14px; background: #00B8C4; }
@@ -53,8 +53,8 @@
     button.car img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.car.pic { font-size: 0; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
-    #garage .tabs { width: 100%; max-width: 520px; gap: 4px; flex-wrap: wrap; }
-    #garage .tabs .tab { flex: 1 0 auto; min-width: 0; padding: 0 2px; font-size: 10px; }
+    #garage div.tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; max-width: 520px; gap: 6px; }
+    #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
     #garage .map { height: 214px; }
     #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
     #garage .map[hidden] { display: none; }
@@ -84,8 +84,21 @@
     body.in-garage #left { display: none; }
     body.walking #mission { top: 254px; }
     body.walking #to-walk { display: none; }
-    #to-view::after { content: "1ST PERSON"; } #to-walk::after { content: "WALK"; }
+    @media (orientation: landscape) and (max-height: 520px) { body.walking #left { left: 116px; } }   /* the zoo buttons sit at the far left */
+    #to-heroes::after { content: "HEROES"; } #to-view::after { content: "1ST PERSON"; } #to-walk::after { content: "WALK"; }
     #side #to-view.lit { background: #00B8C4; }
+    #swing { display: none; }
+    #controls #swing { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 16px; background: #10B981; color: #0F172A; }
+    body.walking.sword #controls #swing { display: block; }
+    body.walking.sword #controls [data-action="missile"] { display: none; }
+    @media (orientation: landscape) and (max-height: 520px) { .drivepad #swing { grid-area: missile; } body #controls #swing { width: 76px; height: 76px; } }
+    #heroes { z-index: 19; justify-content: flex-start; }
+    #heroes[hidden] { display: none; }
+    #hero-list { display: grid; grid-template-columns: repeat(3, 108px); gap: 10px; }
+    #hero-list button { min-height: 56px; border-radius: 14px; background: #0055BF; font-size: 13px; }
+    #sword-list { display: grid; grid-template-columns: repeat(7, 44px); gap: 8px; }
+    #sword-list button { height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); padding: 0; }
+    #heroes .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
     #music.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
@@ -146,6 +159,8 @@
       #garage .paints { grid-template-columns: repeat(10, minmax(0, 44px)); gap: 4px; justify-content: center; width: 100%; }
       button.swatch { height: 44px; }
       #garage .cars { height: 138px; grid-auto-rows: 60px; }
+      #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+      #garage .tabs .tab { font-size: 9px; }
       #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 10px; }
       button.block { width: 80px; height: 60px; font-size: 14px; }
       button.block svg { width: 28px; height: 24px; }
@@ -173,6 +188,7 @@
   <div id="settings" class="sheet" hidden>
     <div id="side">
       <button class="btn small" id="to-garage" aria-label="Garage"><svg viewBox="0 0 48 32" width="1.4em" height="0.95em" aria-hidden="true"><path fill="#c91a09" d="M2 14h8l6-10h16l8 10h6v10H2z"/><path fill="#9fd8ff" d="M18 7h6v7h-10zM27 7h4l6 7H27z"/><g fill="#1b1d22"><circle cx="13" cy="25" r="6"/><circle cx="36" cy="25" r="6"/></g></svg></button>
+      <button class="btn small" id="to-heroes" aria-label="Space heroes">&#9876;</button>
       <button class="btn small" id="to-view" aria-label="First person view" aria-pressed="false">&#128065;</button>
       <button class="btn small" id="to-walk" aria-label="Get out and walk">&#128694;</button>
       <button class="btn small" id="play" aria-label="Play a mission">&#9654;</button>
@@ -186,6 +202,13 @@
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small off" id="tilt" aria-label="Tilt to steer">&#8644;</button>
     </div>
+    <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="heroes" class="sheet" hidden>
+    <h2>SPACE HEROES</h2>
+    <div id="hero-list"></div>
+    <div id="sword-list"></div>
+    <button class="btn wide-btn" id="hero-go">GO WALK</button>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="left">
@@ -376,6 +399,7 @@
     <div class="pad drivepad">
       <button class="btn action trick" data-action="action" aria-label="Vehicle action">NITRO</button>
       <button class="btn action trick" data-action="missile" aria-label="Missile">MISSILE</button>
+      <button class="btn action trick" id="swing" aria-label="Swing sword">SWING</button>
       <button class="btn action" data-action="horn" aria-label="Horn">HORN</button>
       <button class="btn pedal" data-action="go" aria-label="Go forward">&#9650;</button>
       <button class="btn action" data-action="boost" aria-label="Boost">BOOST</button>

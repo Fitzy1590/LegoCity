@@ -5,6 +5,8 @@ import { createKit } from '../gfx/Kit.js';
 import { createFoam } from '../fx/Foam.js';
 import { FLIERS } from './Plane.js';
 import { BOATS } from './Boats.js';
+import { waveAt } from '../world/Ocean.js';
+import { createWake } from '../fx/Wake.js';
 
 export function createBoat(scene) {
   const hull = new THREE.Group();
@@ -23,20 +25,28 @@ export function createBoat(scene) {
   kit.build(hull);
   hull.traverse((o) => { o.userData.debris = true; });
 
-  const foam = createFoam(scene);
+  const foam = createFoam(scene), trail = createWake(scene);
   let time = 0, wake = 0;
 
-  // A real boat only needs to bob, rock and leave a wake.
-  function ride(dt, car, s, length) {
-    time += dt;
-    const big = Math.min(1, 24 / length);
-    car.group.position.y += 0.2 + Math.sin(time * 2.2) * 0.5 * big;
-    car.group.rotation.x += Math.sin(time * 1.7) * 0.03 * big;
+  // A real boat sits down in the water, rides the swell, throws spray and leaves a wake.
+  function ride(dt, car, s, type) {
+    const length = type.radius * 3.6, width = type.radius * 1.1, draft = Math.min(1.8, type.radius * 0.2);
+    const fx = Math.sin(s.heading), fz = Math.cos(s.heading), half = length / 2;
+    const at = (along, across) => waveAt(s.x + fx * along + fz * across, s.z + fz * along - fx * across);
+    const front = at(half, 0), back = at(-half, 0);
+    car.group.position.y += (front + back + at(0, 0) * 2) / 4 - draft;
+    car.group.rotation.x += (back - front) / length * 0.8;
+    car.group.rotation.z += (at(0, width) - at(0, -width)) / (width * 2) * 0.35;
+    const power = Math.min(1, Math.max(0, (Math.abs(s.speed) - 3) / 22));
+    const moving = power > 0 && !s.airborne;
+    trail.update(dt, moving ? { x: s.x - fx * half * 0.85, z: s.z - fz * half * 0.85, heading: s.heading, width, power: 0.35 + power * 0.65 } : null);
     wake += dt;
-    if (wake > 0.04 && Math.abs(s.speed) > 6 && !s.airborne) {
+    if (wake > 0.05 && moving && s.speed > 8) {   // spray off both sides of the bow
       wake = 0;
-      const back = length * 0.5, x = s.x - Math.sin(s.heading) * back, z = s.z - Math.cos(s.heading) * back;
-      for (let i = 0; i < 2; i++) foam.puff(x + Math.random() * 10 - 5, 0.5, z + Math.random() * 10 - 5, 2);
+      [-1, 1].forEach((side) => {
+        const x = s.x + fx * half * 0.8 + fz * side * width * 0.7, z = s.z + fz * half * 0.8 - fx * side * width * 0.7;
+        foam.puff(x + Math.random() * 2 - 1, waveAt(x, z), z + Math.random() * 2 - 1, 0.6 + power * type.radius * 0.11);
+      });
     }
   }
 
@@ -44,10 +54,11 @@ export function createBoat(scene) {
     const s = car.state;
     if (BOATS[s.type]) {
       hull.visible = false;
-      ride(dt, car, s, BOATS[s.type].radius * 3.6);
+      ride(dt, car, s, BOATS[s.type]);
       foam.update(dt);
       return true;
     }
+    trail.update(dt, null);
     const afloat = !FLIERS[s.type] && !s.loop && s.y < 1.5 && world.isWater(s.x, s.z);
     hull.visible = afloat;
     if (afloat) {
