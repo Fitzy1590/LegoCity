@@ -1,7 +1,7 @@
 // Offline cache: app shell plus the pinned Three.js build.
 const CACHE = 'legocity-v67';
 const SHELL = [
-  './src/gfx/Adaptive.js', './src/gfx/Diag.js',
+  './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
   './src/world/District.js',
   './src/world/Smash.js',

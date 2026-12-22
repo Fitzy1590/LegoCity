@@ -7,6 +7,7 @@ import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
 import { buildPlace, placeAt } from './Town.js';
+import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
 // its size costs nothing per frame. Layout.js decides what goes where, differently every load.
@@ -475,7 +476,7 @@ export function createCity(scene, colliders) {
   };
 
   // One baseplate that travels with the car, in whole studs so its pattern never slides.
-  const base = ground(0xb9bdc0, 0, 0, 1600, 1600, -0.12);
+  const base = ground(0xb9bdc0, 0, 0, 4400, 4400, -0.12);
   landmarks(makeKit, solid, ground);
   airport(makeKit, solid, ground);
   // Edge of the world.
@@ -533,6 +534,8 @@ export function createCity(scene, colliders) {
   lanes.version = 1;
 
   const chunks = new Map();
+  let version = 0;
+  const farCity = createFarCity(scene, chunks, GROUND, ROAD);
 
   function buildChunk(i, j) {
     const before = scene.children.length, first = colliders.length;
@@ -572,6 +575,7 @@ export function createCity(scene, colliders) {
     if ((i + j) % 2 === 0) chunk.loop = loopRound(i * CHUNK, j * CHUNK);
     if (chunk.loop) { lanes.push(chunk.loop); lanes.version++; }
     chunks.set(`${i},${j}`, chunk);
+    version++;
     api.onBuild?.(chunk);
   }
 
@@ -586,6 +590,7 @@ export function createCity(scene, colliders) {
     chunk.rail?.jumps.forEach((r) => BOOSTS.delete(r));
     chunk.rail?.crossings.forEach((c) => liveCrossings.delete(c));
     chunks.delete(key);
+    version++;
   }
 
   // Builds the missing chunks within reach, nearest first, at most `limit` of them.
@@ -605,10 +610,12 @@ export function createCity(scene, colliders) {
     base.position.set(Math.round(x / S) * S, -0.12, Math.round(z / S) * S);
     chunks.forEach((c, key) => { if (Math.hypot(c.x - x, c.z - z) > DROP) dropChunk(key, c); });
     fill(x, z, SHOW, 1);
+    farCity(x, z, version);
   }
   // After a jump-to: build what is around the new spot before it is shown.
   function warp(x, z) {
     fill(x, z, 260, Infinity);
+    farCity(x, z, version);
   }
 
   // Where things are, for vehicles and missions. All work anywhere, built or not.

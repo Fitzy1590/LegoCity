@@ -49,7 +49,8 @@ export function createBrickMaterial(colorKey = 'red') {
   const mat = new THREE.MeshStandardMaterial({
     color,
     metalness: 0.0,
-    roughness: colorKey === 'black' ? 0.6 : 0.15,
+    // Not too glossy: a sharp sun reflection washed whole trees out to a pale ghost.
+    roughness: colorKey === 'black' ? 0.6 : colorKey === 'plain' ? 0.3 : 0.15,
   });
   if (colorKey === 'lamp') mat.emissive.setHex(0x8a6a20);
   cache.set(colorKey, mat);
