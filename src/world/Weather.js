@@ -10,7 +10,7 @@ const DROPS = 450, PUDDLES = 24, AREA = 140;
 const LOOKS = {
   sun: {},
   rain: { colour: 0xcfe4ff, fall: 90, drift: 0, dx: 0.4, dy: 3, tint: 'rgba(30,50,90,.08)', wet: true, count: 300 },
-  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: 'rgba(15,22,55,.14)', wet: true, count: DROPS },
+  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: 'transparent', wet: true, count: DROPS },
   sandstorm: { colour: 0xffd58a, fall: 4, drift: 70, dx: 4, dy: 0.2, tint: 'rgba(210,150,60,.10)', count: 180 },
 };
 const CYCLE = ['sun', 'rain', 'storm'];
@@ -49,6 +49,28 @@ export function createWeather(scene, world, burst, button, tint) {
     puddles.instanceMatrix.needsUpdate = true;
   }
 
+  // The storm lives in the sky, so the city stays clear: layered dark clouds along the top of the
+  // screen, and forked lightning down one side with a soft glow. No white flashing.
+  const sky = document.createElement('div');
+  const cloud = (x, y, w, h, colour) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${colour} 55%, transparent 100%)`;
+  sky.style.cssText = 'position:absolute;left:0;right:0;top:0;height:20%;background:'
+    + [cloud(8, 0, 24, 62, '#1e293b'), cloud(36, 4, 22, 50, '#334155'), cloud(62, 0, 28, 70, '#1e293b'), cloud(92, 6, 22, 56, '#334155'),
+      cloud(22, 0, 34, 88, 'rgba(71,85,105,.85)'), cloud(78, 0, 36, 92, 'rgba(71,85,105,.85)'), 'linear-gradient(rgba(15,23,42,.75), transparent 85%)'].join();
+  sky.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;top:25%;width:100%;height:150%;opacity:0;fill:none;stroke-linejoin:round;filter:drop-shadow(0 0 6px #7dd3fc)"><path stroke="#e0f2fe" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
+  sky.hidden = true;
+  tint.append(sky);
+  const bolt = sky.firstChild;
+  function fork() {
+    let x = Math.random() < 0.5 ? 10 + Math.random() * 22 : 68 + Math.random() * 22, y = 0, d = `M${x} 0`;
+    for (let i = 0; i < 6; i++) {
+      x += Math.random() * 12 - 6;
+      y += 12 + Math.random() * 6;
+      d += `L${x} ${y}`;
+      if (i === 2) d += `l${Math.random() < 0.5 ? -9 : 9} 14l3 11M${x} ${y}`;
+    }
+    bolt.firstChild.setAttribute('d', d);
+  }
+
   let pick = 'sun', kind = 'sun', left = 40, strike = 4, flash = 0;
   const next = () => {
     pick = CYCLE[(CYCLE.indexOf(pick) + 1) % CYCLE.length];
@@ -73,6 +95,8 @@ export function createWeather(scene, world, burst, button, tint) {
     }
     tint.hidden = kind === 'sun';
     tint.style.background = look.tint || '';
+    sky.hidden = kind !== 'storm';
+    streaks.material.opacity = kind === 'storm' ? 0.85 : 0.6;
     button.classList.toggle('off', kind === 'sun');
     window.dispatchEvent(new CustomEvent('weather', { detail: { kind } }));
   }
@@ -86,13 +110,15 @@ export function createWeather(scene, world, burst, button, tint) {
     if (kind === 'storm') {
       strike -= dt;
       if (strike <= 0) {
-        strike = 5 + Math.random() * 7;
-        flash = 0.25;
-        window.dispatchEvent(new CustomEvent('thunder'));
+        strike = 5 + Math.random() * 6;
+        flash = 0.8;
+        fork();
+        setTimeout(() => window.dispatchEvent(new CustomEvent('thunder')), 450);
       }
-      // Two quick blinks of light over the storm's gloom.
-      flash -= dt;
-      tint.style.background = flash > 0.15 || (flash > 0 && flash < 0.07) ? 'rgba(235,242,255,.3)' : look.tint;
+      // One bolt that fades away, with a gentle glow over the city.
+      flash = Math.max(0, flash - dt);
+      bolt.style.opacity = Math.min(1, flash * 2.5);
+      tint.style.background = flash ? `rgba(186,215,255,${(flash * 0.17).toFixed(3)})` : 'transparent';
     }
     for (let i = 0; i < (look.count || 0); i++) {
       const k = i * 3;

@@ -8,7 +8,7 @@ import { prop } from './Planes.js';
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
 const ROLL = 3;                   // seconds of rolling before that; big planes take longer
-const TALLEST = 105, HEADROOM = 10; // aircraft top out this far above the tallest building
+const TALLEST = 105, HEADROOM = 35; // aircraft top out this far above the tallest building
 const ceiling = (world, s) => Math.max(world.tallest || TALLEST, (s && world.lift?.(s.x, s.z)) || 0) + HEADROOM;
 const CLIMB = 22, DIVE = 28;      // units per second
 const EDGE = 1090;                // used when the world does not say how big it is
@@ -133,7 +133,7 @@ export function flyHeli(s, dt, input, world) {
   }
   const ground = world.groundAt(s.x, s.z);
   const held = boostHolds(s, boost, ground);
-  const top = s.type === 'rescue' ? Math.min(45, ceiling(world, s)) : ceiling(world, s);   // rescue stays low
+  const top = s.type === 'rescue' ? Math.min(55, ceiling(world, s)) : ceiling(world, s);   // rescue stays low
   const climb = input.back ? -22 : !held && (input.go || boost) && s.y < top ? 18 : 0;
   s.y = Math.max(ground, Math.min(top, s.y + climb * dt));
   s.airborne = s.y > ground + 0.05;
