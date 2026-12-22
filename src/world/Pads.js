@@ -72,6 +72,7 @@ export function createPads(scene, world) {
       if (Math.abs(at.x - chunk.x) > 60 || Math.abs(at.z - chunk.z) > 60) continue;
       pads.push({ x: at.x, z: at.z, kind: Math.floor(r * KINDS.length), heading: at.heading });
     }
+    pads.push(...(chunk.rail?.pads || []));   // those beside the railway
     groups.set(chunk, pads);
     redraw();
   }
