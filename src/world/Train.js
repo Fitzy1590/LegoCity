@@ -116,5 +116,5 @@ export function createTrain(scene, colliders) {
     }
   }
 
-  return { update };
+  return { update, gates };
 }
