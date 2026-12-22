@@ -73,7 +73,14 @@ const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 const canvas = document.getElementById('scene');
 const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
-document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
+const nightButton = document.querySelector('[aria-label="Night"]');
+let night = localStorage.getItem('legocity.night') === 'on';
+if (night) toggleNight();
+nightButton.addEventListener('click', () => {
+  toggleNight();
+  night = !night;
+  localStorage.setItem('legocity.night', night ? 'on' : 'off');
+});
 const input = createInput(document);
 createTilt(document.getElementById('tilt'), input.steer);
 const world = createWorld(scene);
@@ -163,6 +170,7 @@ const weapons = createWeapons(scene, {
 });
 
 // On foot, and first or third person (vehicle/Walker.js, controls/Views.js).
+const keep = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 const heroes = createHeroes(scene, walker, burst);
@@ -178,9 +186,16 @@ function toggleView() {
   viewButton.classList.toggle('lit', first);
   menuView.classList.toggle('lit', first);
   menuView.setAttribute('aria-pressed', first);
+  keep('legocity.view', first ? 'first' : 'third');
 }
 viewButton.addEventListener('click', toggleView);
 menuView.addEventListener('click', toggleView);
+if (localStorage.getItem('legocity.view') === 'first') {   // as it was left; the garage stays open
+  views.toggle();
+  viewButton.classList.add('lit');
+  menuView.classList.add('lit');
+  menuView.setAttribute('aria-pressed', true);
+}
 function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
@@ -416,7 +431,7 @@ function jumpTo(at, name) {
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
   world.city.warp(at.x, at.z);
-  const [back, up] = rig(CHASE_BACK, CHASE_UP);
+  const [back, up] = chaseRig(chaseView());
   camera.position.set(at.x - Math.sin(at.heading) * back, up, at.z - Math.cos(at.heading) * back);
   say(name);
 }
@@ -449,6 +464,23 @@ const railway = createRailway(scene, effects, { car, world });
 const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
+// RESET in the sliders panel also puts every menu switch back the way it started.
+document.getElementById('tuning-reset').addEventListener('click', () => {
+  const press = (id) => document.getElementById(id).click();
+  if (views.first) {
+    views.toggle();
+    viewButton.classList.remove('lit');
+    menuView.classList.remove('lit');
+    menuView.setAttribute('aria-pressed', false);
+    keep('legocity.view', 'third');
+  }
+  if (night) nightButton.click();
+  if (!foesOn) press('foes');
+  if (localStorage.getItem('legocity.tilt') === '1') press('tilt');
+  if (localStorage.getItem('legocity.clean') === '1') press('clean');
+  extras.reset();
+  weather.reset();
+});
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
@@ -589,6 +621,42 @@ function setDive(on) {
 }
 
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
+// The vehicle's true width, height and length, measured again only when the model changes.
+const bounds = new THREE.Box3(), dims = new THREE.Vector3();
+let measured = '';
+function measure() {
+  const g = car.group;
+  const id = car.state.type + g.scale.x + g.children.map((m) => m.id).join();
+  if (id === measured) return dims;
+  measured = id;
+  const at = g.position.clone(), turned = g.quaternion.clone();
+  g.position.set(0, 0, 0);
+  g.quaternion.identity();
+  g.updateMatrixWorld(true);
+  bounds.setFromObject(g).getSize(dims);
+  g.position.copy(at);
+  g.quaternion.copy(turned);
+  g.updateMatrixWorld(true);
+  return dims;
+}
+// How many times further than `base` the camera must be for the whole vehicle to fit, with room
+// to see ahead. `angle` is how steeply it looks down. The sliders (rig) apply on top.
+function framing(base, angle) {
+  const { x: wide, y: high, z: long } = measure(), tall = camera.aspect < 1;
+  const half = Math.tan((tall ? 26 : 18) * Math.PI / 180);   // the chase lens, see Views.lens
+  const forHeight = (high * Math.cos(angle) + long * Math.sin(angle)) / (2 * half * (tall ? 0.36 : 0.48));
+  const forWidth = wide / (2 * half * camera.aspect * (tall ? 0.62 : 0.45));
+  return Math.min(5, (Math.max(forHeight, forWidth) + long / 2 * Math.cos(angle)) / base);
+}
+// Ground vehicles and boats. Ships keep the longer view they were given in Boats.js.
+function chaseView() {
+  const least = BOATS[car.state.type]?.view || 1;
+  return Math.max(least, framing(Math.hypot(CHASE_BACK, CHASE_UP), 0.68));
+}
+function chaseRig(view) {
+  const lift = BOATS[car.state.type] ? Math.min(view, Math.max(1.55, view * 0.8)) : view;   // boats: see the horizon
+  return rig(CHASE_BACK * view, CHASE_UP * lift);
+}
 function aim(s, raw) {
   target.set(s.x, s.y, s.z);
   if (s.loop) {
@@ -601,7 +669,7 @@ function aim(s, raw) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back on the flight trip, and for big aircraft.
-    const out = Math.max(flight.on ? 1.6 : 1, Math.min(2.6, (car.state.size || 1) ** 1.1));
+    const out = Math.max(flight.on ? 1.6 : 1, framing(Math.hypot(62, 34), 0.5));
     const tall = flight.on && camera.aspect < 1 ? 1.4 : 1;   // upright screens: fit the wings in
     const [back, up] = rig(62 * out * tall, 34 * out * tall);
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
@@ -610,17 +678,19 @@ function aim(s, raw) {
     // Big air: a low side view, so the height, the hoop and what is underneath all show.
     const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
     camHeading = s.heading;
-    desired.set(s.x - fx * 46 + fz * 40, s.y + 16, s.z - fz * 46 - fx * 40);
+    const view = chaseView();
+    desired.set(s.x + (fz * 40 - fx * 46) * view, s.y + 16 * view, s.z - (fz * 46 + fx * 40) * view);
     lookAt.set(s.x + fx * 12, s.y - 6, s.z + fz * 12);
   } else {
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back for anything big, so it never fills the screen.
-    const view = BOATS[s.type]?.view || Math.max(1, Math.min(2.8, (car.state.size || 1) ** 1.25));
-    const [back, up] = rig(CHASE_BACK * view, CHASE_UP * Math.min(view, BOATS[s.type] ? 1.55 : 2.4));
+    const view = chaseView();
+    const [back, up] = chaseRig(view);
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
-    lookAt.set(s.x + fx * (camera.aspect < 1 ? 4 : LOOK_AHEAD), s.y + 4, s.z + fz * (camera.aspect < 1 ? 4 : LOOK_AHEAD));
+    const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
+    lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
     // A lowered camera moves in closer before it has to rise over a building.
     if (sliders.values.tilt < 0) {
       let near = 1;
@@ -643,7 +713,7 @@ function aim(s, raw) {
         }
       }
     }
-    desired.y = Math.min(desired.y, s.y + 110);
+    desired.y = Math.min(desired.y, s.y + Math.max(110, up + 60));
   }
 }
 
