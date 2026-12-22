@@ -11,11 +11,13 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-import { horn } from './fx/Sound.js';
+import { horn, FX } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { createBoat } from './vehicle/Boat.js';
+import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
@@ -77,6 +79,8 @@ let helper = saved.helper !== false;   // on until switched off
 let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
+const boat = createBoat(scene);
+const wash = createCarWash(scene);
 riders.set(driver, sticker);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
@@ -196,6 +200,10 @@ function loop(now) {
   let blast;
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
+  boat.update(dt, car, world);
+  const washing = wash.update(dt, s);
+  if (washing === 'in') FX.water(3);
+  if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
