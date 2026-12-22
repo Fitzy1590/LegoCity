@@ -92,7 +92,8 @@ export function createTraffic(scene, lanes) {
     car.wait = 0;
     car.mesh.visible = true;
     car.mesh.position.set(spot.x, 0.3, spot.z);
-    car.mesh.rotation.y = spot.heading;
+    car.mesh.rotation.set(0, spot.heading, 0);
+    car.parked = 0;
   }
 
   const cars = KINDS.map(([type, color]) => {
@@ -122,8 +123,24 @@ export function createTraffic(scene, lanes) {
   // Wreck every car within r of (x, z): vehicle tricks.
   function strike(x, z, r, onHit) {
     for (const car of cars) {
-      if (car.wait <= 0 && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) wreck(car, onHit);
+      if (car.wait <= 0 && !car.towed && Math.hypot(car.mesh.position.x - x, car.mesh.position.z - z) < r) wreck(car, onHit);
     }
+  }
+
+  // Take the car nearest (x, z) off the road for the tow truck. If none is close, one drops in.
+  function grab(x, z) {
+    const far = (c) => Math.hypot(c.mesh.position.x - x, c.mesh.position.z - z);
+    const car = cars.filter((c) => c.wait <= 0 && !c.towed).sort((a, b) => far(a) - far(b))[0];
+    if (!car) return null;
+    if (far(car) > 45) car.mesh.position.set(x, 30, z);
+    car.towed = true;
+    return car;
+  }
+  // Unhooked: it sits where it was left for a moment, then drives off somewhere else.
+  function drop(car) {
+    car.towed = false;
+    car.parked = 6;
+    car.mesh.position.y = 0.3;
   }
 
   // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
@@ -133,6 +150,13 @@ export function createTraffic(scene, lanes) {
       if (car.wait > 0) {
         car.wait -= dt;
         if (car.wait <= 0) respawn(car, player);
+        continue;
+      }
+      if (car.towed) continue;
+      if (car.parked > 0) {
+        car.parked -= dt;
+        if (car.parked <= 0) respawn(car, player);
+        else if (Math.hypot(car.mesh.position.x - player.x, car.mesh.position.z - player.z) < HIT && player.y < 7) wreck(car, onHit);
         continue;
       }
       car.d += SPEED * dt;
@@ -150,5 +174,5 @@ export function createTraffic(scene, lanes) {
     }
   }
 
-  return { update, strike, wreck, cars };
+  return { update, strike, wreck, grab, drop, cars };
 }

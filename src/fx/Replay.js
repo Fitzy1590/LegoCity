@@ -1,18 +1,12 @@
 // Slow-motion replay: keeps the last few seconds of the player's vehicle, then plays them back
-// from the side. The button shows for a while after a crash or a big jump.
+// from the side. The button is in the menu.
 const KEEP = 4;        // seconds recorded
 const SPEED = 0.5;     // playback speed
-const OFFER = 8000;    // ms the button stays up
 
 export function createReplay(button, car, camera, effects) {
-  let frames = [], clock = 0, playing = null, timer = 0;
+  let frames = [], clock = 0, playing = null;
 
-  function offer() {
-    if (playing) return;
-    button.hidden = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => { button.hidden = true; }, OFFER);
-  }
+  function offer() {}   // the button is always in the menu now
   // Call each driving frame. blast: [x, y, z, power] if something exploded this frame.
   function record(dt, blast) {
     clock += dt;
@@ -21,7 +15,6 @@ export function createReplay(button, car, camera, effects) {
   }
   button.addEventListener('click', () => {
     if (frames.length < 2) return;
-    button.hidden = true;
     const mid = frames[Math.floor(frames.length * 0.6)].p;
     playing = { t: frames[0].t, i: 0, side: mid.clone(), back: car.group.position.clone(), turn: car.group.quaternion.clone() };
   });
@@ -50,5 +43,5 @@ export function createReplay(button, car, camera, effects) {
     effects.update(dt * SPEED, camera);
     return true;
   }
-  return { record, offer, play, get playing() { return !!playing; }, cancel() { if (playing) stop(); button.hidden = true; frames = []; } };
+  return { record, offer, play, get playing() { return !!playing; }, cancel() { if (playing) stop(); frames = []; } };
 }

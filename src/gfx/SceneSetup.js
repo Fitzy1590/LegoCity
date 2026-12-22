@@ -185,6 +185,9 @@ export function createScene(canvas) {
     renderer.shadowMap.needsUpdate = true;
   }
 
+  // The miniature blur is for the high camera; first person turns it off.
+  function setBlur(on) { final.uniforms.blur.value = on ? 3.3 / height : 0; }
+
   const diag = createDiag(renderer, target, adaptive);
   // Two and a half times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
   // that is still slow with everything else turned down.
@@ -233,5 +236,5 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, warm, resize, follow, toggleNight, showScene, environment: env };
+  return { renderer, scene, camera, update, warm, resize, follow, setBlur, toggleNight, showScene, environment: env };
 }

@@ -7,7 +7,7 @@ import { FLIERS } from '../vehicle/Plane.js';
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
   red: ['race2', 0.9, 2], purple: ['race4', 1.3, 2.7], custom: ['sedan', 0.75, 1.6], monster: ['race0', 0.75, 1.7, 1.3],
-  woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
+  tractor: ['chug', 0.7, 1.15, 1.3], bouncy: ['buzz', 1.3, 2.3], woolies: ['van', 0.9, 1.6], digger: ['mech', 0.75, 1.15], fire: ['v8', 0.7, 1.3, 1.2], police: ['race5', 1.1, 2.6],
   tipper: ['diesel', 0.65, 1.15, 1.2], mixer: ['mech', 1.3, 1.8], tanker: ['deep', 0.9, 1.5, 1.2], tow: ['sedan', 0.55, 1.1],
   garbage: ['mech', 0.55, 0.85, 1.2], dozer: ['chug', 0.45, 0.65, 1.3], icecream: ['buzz', 1.8, 2.6, 0.8], ambulance: ['van', 1.35, 2.4],
   logger: ['race1', 0.6, 1.3, 1.3], flatbed: ['race3', 0.8, 1.7], snowplough: ['growl', 0.7, 1.2], batmobile: ['growl', 1.3, 2.6, 1.1],

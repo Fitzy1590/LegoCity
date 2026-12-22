@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { FLIERS } from './Plane.js';
+import { BOATS, sailBoat } from './Boats.js';
 import { MONSTERS } from './MonsterJam.js';
 import { SPRINGS } from '../world/Party.js';
 
@@ -61,6 +62,7 @@ export function createVehicle(scene, type = 'red') {
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
       if (d2 >= RADIUS * RADIUS) continue;
+      if (!c.wall && state.y > c.top) continue;   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
         world.smash(c, state);
@@ -137,6 +139,7 @@ export function createVehicle(scene, type = 'red') {
     state.sprung = -1;
     group.children.forEach((o) => { if (o.userData.spin) o.rotation[o.userData.spin] += dt * 22; });
     if (FLIERS[state.type] && !state.loop) return updateFlier(dt, input, w);
+    if (BOATS[state.type]) return updateAfloat(dt, input);
     if (state.loop) {
       updateLoop(dt);
       if (state.loop) return state;
@@ -219,6 +222,8 @@ export function createVehicle(scene, type = 'red') {
         state.airtime = 0;
         if (state.jump) state.speed = MAX_SPEED;
         state.jump = null;
+        // The bouncy car lands with a couple of smaller bounces.
+        if (state.bounces?.length) { state.vy = state.bounces.shift(); state.airborne = true; state.y += 0.2; }
       }
     } else if (g < state.y - 0.01) {
       state.airborne = true;
@@ -252,12 +257,35 @@ export function createVehicle(scene, type = 'red') {
       group.rotation.order = 'YXZ';
       group.rotation.z = Math.sin(state.rock) * 0.04 * moving;
     }
+    if (state.type === 'bouncy') {
+      state.rock = (state.rock || 0) + dt * (6 + Math.abs(state.speed) * 0.25);
+      const moving = Math.min(1, Math.abs(state.speed) / 15);
+      const lift = state.squash ? -2.6 * state.squash : state.airborne ? 1.4 : Math.sin(state.rock) * (0.25 + 0.75 * moving);
+      for (const o of group.children) {
+        if (o.userData.body) o.position.y = lift;
+        if (o.userData.springs) o.scale.y = 1 + lift / 4.4;
+      }
+    }
     if (state.type === 'motorbike') {   // lean into the bends
       const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
       state.lean = (state.lean || 0) + (want - (state.lean || 0)) * Math.min(1, dt * 6);
       group.rotation.order = 'YXZ';
       group.rotation.z = state.lean;
     }
+    return state;
+  }
+
+  function updateAfloat(dt, input) {
+    Object.assign(state, { jump: null, loop: null, sprung: -1, landedAir: 0, airtime: 0 });
+    sailBoat(state, dt, input);
+    if (state.airborne) {   // a hop off the waves
+      state.vy -= GRAVITY * dt;
+      state.y += state.vy * dt;
+      if (state.y <= 0) Object.assign(state, { y: 0, vy: 0, airborne: false });
+    }
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.order = 'YXZ';
+    group.rotation.set(0, state.heading, state.bank);
     return state;
   }
 
@@ -276,7 +304,7 @@ export function createVehicle(scene, type = 'red') {
 
   // Put the car somewhere else, stopped.
   function place(x, z, heading) {
-    Object.assign(state, { x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
+    Object.assign(state, { bounces: [], squash: 0, x, z, y: 0, heading, speed: 0, vy: 0, airborne: false, airtime: 0, loop: null, jump: null, launchVy: 0 });
     group.position.set(x, 0, z);
     group.quaternion.identity();
     group.rotation.y = heading;

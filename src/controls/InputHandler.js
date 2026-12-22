@@ -45,22 +45,53 @@ export function createInput(target = document) {
   // Android long-press menus cancel a held button, so there are none.
   window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // Touch and mouse buttons: elements with data-action="go|left|right|horn".
-  const pressHandlers = [];
-  BUTTONS.forEach((action) => {
-    const el = target.querySelector?.(`[data-action="${action}"]`);
-    if (!el) return;
-    const down = (e) => { e.preventDefault(); set(action, true); };
-    const up = () => set(action, false);
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointerleave', up);
-    el.addEventListener('pointercancel', up);
-    pressHandlers.push([el, down, up]);
-  });
+  // Touch and mouse buttons: elements with data-action. Every finger is tracked, so a thumb can
+  // slide from one button to the next without lifting, and near misses still count.
+  const SLACK = 14;   // px around the drawn button that still presses it
+  const buttons = BUTTONS.map((action) => [action, target.querySelector?.(`[data-action="${action}"]`)]).filter(([, el]) => el);
+  const fingers = new Map();   // pointerId -> action or null
+  let tilted = null;
+  function under(x, y) {
+    let best = null, near = Infinity;
+    for (const [action, el] of buttons) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+      const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2) - r.width / 2;
+      if (d < SLACK && d < near) { near = d; best = action; }
+    }
+    return best;
+  }
+  function refresh() {
+    const held = new Set(fingers.values());
+    if (tilted) held.add(tilted);
+    buttons.forEach(([action, el]) => { set(action, held.has(action)); el.classList.toggle('on', held.has(action)); });
+  }
+  function down(e) {
+    // Only the screen itself and the pads: menus and the garage keep their own taps.
+    if (!e.target.closest?.('#controls, canvas')) return;
+    const action = under(e.clientX, e.clientY);
+    if (!action) return;
+    e.preventDefault();
+    e.target.releasePointerCapture?.(e.pointerId);
+    fingers.set(e.pointerId, action);
+    refresh();
+  }
+  function move(e) {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, under(e.clientX, e.clientY));
+    refresh();
+  }
+  function lift(e) { if (fingers.delete(e.pointerId)) refresh(); }
+  const touches = [['pointerdown', down], ['pointermove', move], ['pointerup', lift], ['pointercancel', lift]];
+  touches.forEach(([name, fn]) => window.addEventListener(name, fn));
+  window.addEventListener('blur', () => { fingers.clear(); refresh(); });
+  // Safari and Chrome: no pinch or double-tap zoom, no scrolling the page from the game.
+  ['gesturestart', 'dblclick'].forEach((name) => window.addEventListener(name, (e) => e.preventDefault()));
+  window.addEventListener('touchmove', (e) => { if (e.target.closest?.('#controls, canvas')) e.preventDefault(); }, { passive: false });
 
   return {
     state,
+    steer(turn) { tilted = turn < 0 ? 'left' : turn > 0 ? 'right' : null; refresh(); },
     on(name, fn) {
       if (!listeners.has(name)) listeners.set(name, new Set());
       listeners.get(name).add(fn);
@@ -69,12 +100,7 @@ export function createInput(target = document) {
     dispose() {
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
-      pressHandlers.forEach(([el, down, up]) => {
-        el.removeEventListener('pointerdown', down);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointerleave', up);
-        el.removeEventListener('pointercancel', up);
-      });
+      touches.forEach(([name, fn]) => window.removeEventListener(name, fn));
       listeners.clear();
     },
   };

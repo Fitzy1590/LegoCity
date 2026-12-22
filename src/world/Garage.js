@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
+import { BOATS } from '../vehicle/Boats.js';
 import { createAccessories } from '../vehicle/Accessories.js';
 
 // Workshop diorama for the garage screen: a studded turntable on a tiled bench, parts bins,
@@ -130,11 +131,12 @@ export function createGarage(environment) {
   return {
     scene,
     camera,
-    show(type, color, who, sticker) {
+    show(type, color, who, sticker, pet) {
       shown = type;
       buildModel(car, type, color);
       car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
-      extras.set(who, sticker);
+      if (BOATS[type]) car.scale.setScalar(Math.min(1.3, 7.5 / BOATS[type].radius));   // ships shrink to fit the turntable
+      extras.set(who, sticker, pet);
     },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },

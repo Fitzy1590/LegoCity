@@ -1,8 +1,10 @@
+import { bouncy } from './Bouncy.js';
 import { createKit } from '../gfx/Kit.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { TRUCKS } from './Trucks.js';
 import { plane } from './Plane.js';
+import { BOAT_MODELS } from './Boats.js';
 import { propPlane, jet, airliner, seaplane, motorbike } from './Planes.js';
 import { custom } from './Custom.js';
 import { JAM } from './MonsterJam.js';
@@ -110,7 +112,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM };
+export const MODELS = { bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
