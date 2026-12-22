@@ -17,13 +17,14 @@ export function createSmash(scene, burst) {
   function file(o) {
     // Only scene-level kits hold world positions; vehicle kits are local to their group.
     if (!o.isInstancedMesh || o.userData.debris) return;
-    const a = o.instanceMatrix.array;
+    const a = o.instanceMatrix.array, keys = (o.userData.cells = new Set());
     for (let i = 0; i < o.count; i++) {
       const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14];
       if (y < FLOOR) continue;
       const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
       if (!grid.has(key)) grid.set(key, []);
       grid.get(key).push({ o, i, x, y, z });
+      keys.add(key);
     }
   }
   function index() {
@@ -88,5 +89,16 @@ export function createSmash(scene, burst) {
   }
   // Parts of the city built later (far districts) are filed as they appear.
   smash.add = (meshes) => { if (grid) meshes.forEach(file); };
+  // Parts taken down again are forgotten.
+  smash.remove = (meshes) => {
+    if (!grid) return;
+    const gone = new Set(meshes), keys = new Set();
+    meshes.forEach((m) => m.userData.cells?.forEach((k) => keys.add(k)));
+    keys.forEach((k) => {
+      const left = grid.get(k).filter((p) => !gone.has(p.o));
+      if (left.length) grid.set(k, left);
+      else grid.delete(k);
+    });
+  };
   return smash;
 }

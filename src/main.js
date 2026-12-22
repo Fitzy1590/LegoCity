@@ -34,13 +34,11 @@ const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 world.smash = createSmash(scene, burst);
-world.city.onBuild = world.smash.add;
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
+// Road loops for traffic come from the world, which adds and drops them as it streams.
+const traffic = createTraffic(scene, world.lanes);
 const skyPlanes = createSkyPlanes(scene);
-// Road loops for traffic come from the world; these squares cover the current street grid.
-const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, way * r]];
-const traffic = createTraffic(scene, world.lanes || [square(60, 1), square(60, -1), square(120, 1), square(120, -1), square(240, 1)]);
 let cheered = false, dirt = 0;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
@@ -62,6 +60,7 @@ input.on('action', (down) => { if (down) actions.trigger(car); });
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
+const HANG_SCALE = 0.45;
 const MEGA_AIR = 0.8;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
@@ -144,14 +143,19 @@ function say(text) {
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
 }
-const pickups = createPickups(scene, world.lanes, say);
+const pickups = createPickups(scene, world.city.fixedLoops, say);
+// Far parts of the city join and leave the smashing and gold as they are built and taken down.
+world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); };
+world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); };
 const extras = createExtras(canvas, say);
 
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
-  const dt = raw * slowMo.scale(now);
+  // Boost ramps hang in slow motion for the whole flight.
+  const hang = car.state.airborne && car.state.jump?.boost;
+  const dt = raw * (hang ? HANG_SCALE : slowMo.scale(now));
 
   const inGarage = !garageUI.hidden;
   if (inGarage) {
