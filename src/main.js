@@ -21,6 +21,7 @@ import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
 import { createBoosters } from './fx/Boosters.js';
 import { createSky } from './world/Sky.js';
+import { createMap } from './world/Map.js';
 import { createRailway } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
@@ -143,6 +144,7 @@ garageUI.addEventListener('click', (e) => {
   if (tab) {
     mark('data-tab', tab.dataset.tab);
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
+    if (tab.dataset.tab === 'map') map.draw();
   }
   if (pick || swatch || who || decal || part) choose();
   if (pick) beep();   // hear the new vehicle
@@ -165,6 +167,11 @@ window.addEventListener('pointermove', (e) => {
   dragX = e.clientX;
 });
 
+// The menu's map: tap anywhere on it to be put on the nearest road there.
+const map = createMap(document.getElementById('map'), car, (x, z) => {
+  setGarage(false);
+  jumpTo(world.roadPoint(x, z), '');
+});
 // STUNT button: hop to the run-up of the next big jump.
 let nextJump = 0;
 document.getElementById('stunt').addEventListener('click', () => {
