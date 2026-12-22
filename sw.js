@@ -8,6 +8,8 @@ const SHELL = [
   './src/world/Garage.js',
   './src/world/Party.js',
   './src/world/Traffic.js',
+  './src/world/Missions.js',
+  ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/vehicle/Custom.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Replay.js',

@@ -29,6 +29,7 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
+import { createMissions } from './world/Missions.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -176,6 +177,7 @@ const weather = createWeather(scene, world, burst, document.getElementById('rain
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
+const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 
 let last = performance.now();
 function loop(now) {
@@ -221,6 +223,7 @@ function loop(now) {
   railway.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
+  missions.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     const reach = Math.sign(s.speed || 1) * 12;   // just past the nose, where the hit is
