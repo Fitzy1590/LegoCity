@@ -600,7 +600,62 @@ export function createCity(scene, colliders) {
     fill(x, z, 260, Infinity);
   }
 
+  // Where things are, for vehicles and missions. All work anywhere, built or not.
+  const centre = (v) => Math.floor(v / 60) * 60 + 30;
+  function isWater(x, z) {
+    if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
+      return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
+    }
+    return districtAt(centre(x), centre(z)) === 'sea';
+  }
+  // Nearest open sea block to (x, z), with sea all round it, or null.
+  function waterSpot(x = 0, z = 0) {
+    for (let r = 0; r < 60; r++) {
+      let best = null, near = Infinity;
+      for (let i = -r; i <= r; i++) {
+        for (let k = -r; k <= r; k++) {
+          if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
+          const bx = centre(x) + i * 60, bz = centre(z) + k * 60;
+          if (Math.hypot(bx - x, bz - z) < near && [[0, 0], [60, 0], [-60, 0], [0, 60], [0, -60]].every(([a, b]) => isWater(bx + a, bz + b))) {
+            near = Math.hypot(bx - x, bz - z);
+            best = { x: bx, z: bz };
+          }
+        }
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  // Nearest clear point in the middle of a road to (x, z): { x, z, heading }.
+  function roadPoint(x = 0, z = 0) {
+    for (let r = 0; r < 40; r++) {
+      let best = null, near = Infinity;
+      const consider = (px, pz, alongX) => {
+        const d = Math.hypot(px - x, pz - z);
+        const core = Math.abs(px) < CORE && Math.abs(pz) < CORE;
+        if (d < near && (core || onRoad(px, pz, alongX))) { near = d; best = { x: px, z: pz, heading: alongX ? Math.PI / 2 : 0 }; }
+      };
+      if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
+        const to = (v, m) => Math.max(-m, Math.min(m, v));
+        [-60, 60].forEach((v) => { consider(to(x, 90), v, true); consider(v, to(z, 50), false); });
+        [-180, 180].forEach((v) => { consider(to(x, 170), v, true); consider(v, to(z, 170), false); });
+        consider(0, to(z, 40), false);
+      } else {
+        for (let i = -r; i <= r; i++) {
+          for (let k = -r; k <= r; k++) {
+            if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
+            const bx = centre(x) + i * 60, bz = centre(z) + k * 60;
+            consider(bx, bz - 30, true);
+            consider(bx - 30, bz, false);
+          }
+        }
+      }
+      if (best) return best;
+    }
+    return { x: 0, z: 0, heading: 0 };
+  }
+
   const runway = { x: AIRPORT.x - 500, z: AIRPORT.z, heading: Math.PI / 2, length: 1000, width: 70 };
-  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway };
+  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, isWater, waterSpot, roadPoint };
   return api;
 }

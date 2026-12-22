@@ -13,7 +13,8 @@ import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn } from './fx/Sound.js';
 import { JUMPS } from './world/Jumps.js';
-import { RUNWAY } from './vehicle/Plane.js';
+import { RUNWAY, FLIERS } from './vehicle/Plane.js';
+import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createReplay } from './fx/Replay.js';
@@ -37,10 +38,11 @@ const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
 // Road loops for traffic come from the world, which adds and drops them as it streams.
 const traffic = createTraffic(scene, world.lanes);
+const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0;
 
 // Chase camera: behind and above the car, eased, looking a little ahead so the city fills the view.
-const CHASE_BACK = 56, CHASE_UP = 64, LOOK_AHEAD = 14;
+const CHASE_BACK = 62, CHASE_UP = 58, LOOK_AHEAD = 14;
 const target = new THREE.Vector3();
 const desired = new THREE.Vector3();
 const lookAt = new THREE.Vector3();
@@ -121,7 +123,6 @@ window.addEventListener('pointermove', (e) => {
 
 // STUNT button: hop to the run-up of the next big jump.
 let nextJump = 0;
-const stuntName = document.getElementById('stunt-name');
 document.getElementById('stunt').addEventListener('click', () => {
   const j = JUMPS[nextJump];
   nextJump = (nextJump + 1) % JUMPS.length;
@@ -136,14 +137,11 @@ function jumpTo(at, name) {
   camera.position.set(at.x - Math.sin(at.heading) * CHASE_BACK, CHASE_UP, at.z - Math.cos(at.heading) * CHASE_BACK);
   say(name);
 }
+// Spoken only: no pop-up text over the game.
 function say(text) {
   speak(text.toLowerCase());
   if (/^(GIANT|ROCKET|BOING|MAGNET)/.test(text)) award('power');
   if (/GOLD/.test(text)) award('gold');
-  stuntName.textContent = text;
-  stuntName.hidden = false;
-  clearTimeout(stuntName.timer);
-  stuntName.timer = setTimeout(() => { stuntName.hidden = true; }, 2500);
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
@@ -192,7 +190,7 @@ function loop(now) {
     slowMo.start(BULLET_MS, 8000);
   }
   if (s.sprung >= 0) party.bounce(s.sprung);
-  if (!s.airborne || s.type === 'plane') cheered = false;
+  if (!s.airborne || FLIERS[s.type]) cheered = false;
   else if (!cheered && s.airtime > JUMP_AIR) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
@@ -208,6 +206,7 @@ function loop(now) {
       -Math.sin(s.heading) * s.speed, -Math.cos(s.heading) * s.speed);
   }
   party.update(dt);
+  skyPlanes.update(dt, s);
   traffic.update(dt, s, (x, y, z, pieces) => {
     blast = [x, y, z, Math.max(30, Math.abs(s.speed))];
     effects.explode(...blast);
@@ -221,7 +220,7 @@ function loop(now) {
   lastX = s.x;
   if (s.jump) slowMo.stop();   // big flights are already floaty
   else if (s.landedAir > MEGA_AIR && s.landedAir < 2) slowMo.start(BULLET_MS);
-  if (s.landedAir > MEGA_AIR && s.type !== 'plane') replay.offer();
+  if (s.landedAir > MEGA_AIR && !FLIERS[s.type]) replay.offer();
   if (s.loopEntered) slowMo.start(BULLET_MS);
   replay.record(dt, blast);
 
@@ -230,7 +229,7 @@ function loop(now) {
     // Side view while looping, so the whole circle is visible.
     desired.set(world.loop.cx + 18, world.loop.R + 14, world.loop.cz + 66);
     lookAt.set(world.loop.cx, world.loop.R, world.loop.cz);
-  } else if (s.type === 'plane' && s.airborne) {
+  } else if ((s.type === 'plane' || s.type === 'heli') && s.y > 8) {
     // Flying: follow from behind and a little above, looking well ahead over the city.
     const turn = Math.atan2(Math.sin(s.heading - camHeading), Math.cos(s.heading - camHeading));
     camHeading += turn * Math.min(1, raw * 3);

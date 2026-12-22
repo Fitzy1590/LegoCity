@@ -305,5 +305,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, edge: EDGE, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
+  return { colliders, groundAt, lanes: city.lanes, runway: city.runway, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, arena: ARENA_AT };
 }
