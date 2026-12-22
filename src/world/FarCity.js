@@ -1,0 +1,124 @@
+import * as THREE from 'three';
+import { PALETTE } from '../gfx/LegoMaterials.js';
+import { CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
+
+// The distant city: one plain box or cone per building, with no studs or shadows, drawn wherever the
+// detailed chunks are not. Three draw calls, however far it reaches. Heights and colours use the same
+// rules as City.js, so a building keeps its shape as the car gets near.
+const CHUNK = 120;
+export const REACH = 1320;   // three times the distance the detailed city is built to
+const HEAVY = 20000;         // triangles; set models this big are not drawn beyond NEAR
+const NEAR = 600;
+
+const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
+
+export function createFarCity(scene, built, grounds, road) {
+  const unit = (geo) => geo.translate(0, 0.5, 0);
+  const material = new THREE.MeshLambertMaterial();
+  const layer = (geo, room) => {
+    const mesh = new THREE.InstancedMesh(geo, material, room);
+    mesh.frustumCulled = false;
+    mesh.userData.debris = true;   // scenery only: never smashed
+    mesh.setColorAt(0, new THREE.Color());
+    mesh.count = 0;
+    scene.add(mesh);
+    return mesh;
+  };
+  const boxes = layer(unit(new THREE.BoxGeometry(1, 1, 1)), 9000);
+  const cones = layer(unit(new THREE.ConeGeometry(0.7, 1, 4, 1, true).rotateY(Math.PI / 4)), 9000);
+  const floors = layer(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 6000);
+
+  const m = new THREE.Matrix4(), tint = new THREE.Color();
+  function put(mesh, color, x, y, z, w, h, d) {
+    const i = mesh.count;
+    if (i >= mesh.instanceMatrix.count) return;
+    mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z));
+    mesh.setColorAt(i, tint.set(typeof color === 'string' ? PALETTE[color] : color));
+    mesh.count = i + 1;
+  }
+  const box = (...a) => put(boxes, ...a);
+  const cone = (...a) => put(cones, ...a);
+  const tree = (x, z) => cone('green', x, 3, z, 8, 8, 8);
+  const home = (x, z, wall, roof) => { box(wall, x, 0, z, 18, 9, 16); cone(roof, x, 9, z, 19, 6, 17); };
+
+  function block(type, x, z) {
+    const r = hash(x, z);
+    if (type === 'downtown' || type === 'midtown') {
+      if (r > 0.86) return [[-16, -16], [16, 16]].forEach(([dx, dz]) => tree(x + dx, z + dz));
+      [-11, 11].forEach((dx, i) => {
+        const n = type === 'downtown' ? 5 + Math.floor(hash(x + dx, z) * 8) : 2 + Math.floor(hash(x + dx, z) * 4);
+        box(pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue', 'grey'], hash(z, x + i)), x + dx, 0, z, 18, n * 7, 36);
+      });
+    } else if (type === 'suburb') {
+      [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([dx, dz], i) => {
+        if (hash(x + dx, z + dz) > 0.8) tree(x + dx, z + dz);
+        else home(x + dx, z + dz, pick(['white', 'tan', 'yellow', 'sand', 'lime'], hash(x + i, z)), pick(['red', 'blue', 'brown', 'dark'], hash(z + i, x)));
+      });
+    } else if (type === 'forest' || type === 'dino' || type === 'snow' || type === 'kingdom' || (type === 'country' && r <= 0.4)) {
+      if (type === 'snow' && r > 0.6) return home(x, z, 'brick', 'white');
+      for (let i = 0; i < 4; i++) tree(x + (hash(x, i) - 0.5) * 36, z + (hash(z, i) - 0.5) * 36);
+    } else if (type === 'country') {
+      if (r > 0.75) home(x, z, 'red', 'dark');
+    } else if (type === 'desert') {
+      if (r > 0.8 && r <= 0.9) cone('tan', x, 0, z, 26, 16, 26);
+    } else if (type === 'canyon') {
+      if (r > 0.45) box('orange', x, 0, z, 18, 4.5 * (2 + Math.floor(hash(z, x) * 4)), 16);
+    } else if (type === 'fair') {
+      if (r > 0.5) cone(pick(['red', 'blue', 'green', 'orange'], hash(z, x)), x, 0, z, 20, 17, 20);
+    } else if (type === 'harbour') {
+      box('grey', x, 0, z, 30, 8, 20);
+    }
+  }
+
+  function rebuild(cx, cz) {
+    boxes.count = cones.count = floors.count = 0;
+    const span = Math.ceil(REACH / CHUNK);
+    for (let i = cx - span; i <= cx + span; i++) {
+      for (let j = cz - span; j <= cz + span; j++) {
+        if (Math.hypot(i - cx, j - cz) * CHUNK > REACH || built.has(`${i},${j}`)) continue;
+        for (const dx of [30, 90]) {
+          for (const dz of [30, 90]) {
+            const x = i * CHUNK + dx, z = j * CHUNK + dz;
+            if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) continue;
+            const type = districtAt(x, z);
+            if (type === 'airport') continue;
+            if (grounds[type]) {
+              const size = type === 'sea' || type === 'desert' ? 60 : 44;
+              put(floors, grounds[type], x, 0.12, z, size, 1, size);
+            }
+            const [low, left] = roadsAt(x, z);
+            if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
+            if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
+            block(type, x, z);
+          }
+        }
+      }
+    }
+    [boxes, cones, floors].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; });
+  }
+
+  // The big set models in the start area are left out once far behind. Layers, not `visible`,
+  // so a smashed model stays smashed.
+  function trim(x, z) {
+    for (const o of scene.children) {
+      const far = Math.hypot(o.position.x - x, o.position.z - z) > NEAR;
+      o.traverse((c) => {
+        if (c.isMesh && !c.isInstancedMesh && c.geometry.attributes.position.count > HEAVY * 3) c.layers.set(far ? 1 : 0);
+      });
+    }
+  }
+
+  let last = '', at = 0;
+  // Called each frame. Rebuilds at most twice a second, and only when something changed.
+  return function update(x, z, version) {
+    const on = scene.userData.farView !== false;
+    boxes.visible = cones.visible = floors.visible = on;
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), key = `${on},${cx},${cz},${version}`;
+    const now = performance.now();
+    if (key === last || now - at < 500) return;
+    last = key;
+    at = now;
+    trim(x, z);
+    if (on) rebuild(cx, cz);
+  };
+}
