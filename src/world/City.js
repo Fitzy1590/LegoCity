@@ -744,6 +744,6 @@ export function createCity(scene, colliders) {
 
   const runway = { x: AIRPORT.x - 500, z: AIRPORT.z, heading: Math.PI / 2, length: 1000, width: 70 };
   const runway2 = { ...runway, x: AIRPORT2.x - 500, z: AIRPORT2.z };
-  const api = { update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, runway2, isWater, waterSpot, roadPoint, findPlace };
+  const api = { drivable: onRoad, update, warp, onBuild: null, onDrop: null, lanes, fixedLoops, runway, runway2, isWater, waterSpot, roadPoint, findPlace };
   return api;
 }

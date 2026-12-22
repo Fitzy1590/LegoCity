@@ -94,7 +94,7 @@ export function createSmash(scene, burst) {
           const g = groups.find((r) => at >= r.start && at < r.start + r.count);
           v.fromBufferAttribute(pos, at).applyMatrix4(o.matrixWorld);
           const paint = o.geometry.attributes.color;   // baked models keep their colours per point
-          const color = paint ? tint.fromBufferAttribute(paint, at).getHex() : mats[g ? g.materialIndex : 0].color.getHex();
+          const color = paint ? tint.fromBufferAttribute(paint, at).getHex() : (mats[g ? g.materialIndex : 0] || mats[0]).color.getHex();
           found.push({ x: v.x, y: v.y, z: v.z, w: 1.2, h: 0.8, d: 1.6, color });
         }
       }

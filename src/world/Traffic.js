@@ -4,24 +4,40 @@ import { createKit, brickColor } from '../gfx/Kit.js';
 import { sizeOf } from '../vehicle/Scale.js';
 import { MODELS } from '../vehicle/Models.js';
 
-// Cars and trucks that drive the streets and burst into their own bricks when hit.
-// lanes: closed loops of [x, z] road-centre corners (from the world); traffic keeps left.
+// Cars and trucks that drive the streets and burst into their own bricks when hit. They wander
+// the road grid keeping left, queue behind each other and the player, give way at junctions and
+// wait at level crossings. A small pool is reused around the player.
 
-const KINDS = [['red', 'yellow'], ['red', 'blue'], ['red', 'white'], ['monster', 'red'], ['tipper', 'orange'],
-  ['mixer', 'purple'], ['tanker', 'red'], ['icecream', 'pink'], ['ambulance', 'white'], ['tow', 'lime']];
-const SPEED = 16, KEEP_LEFT = 4, SCALE = 0.75;
+const CITY = ['taxi', 'taxi', 'bus', 'schoolbus', 'mailvan', 'icecream', 'police', 'garbage', 'ambulance', 'fire', 'red', 'red', 'red'];
+const OUTSKIRTS = ['red', 'red', 'red', 'mailvan', 'schoolbus', 'taxi', 'monster', 'tipper', 'tow', 'mixer'];
+const DESERT = ['tipper', 'tanker', 'mixer', 'red', 'monster', 'tow'];
+const COLOURS = { taxi: ['yellow'], police: ['blue'], bus: ['red'], schoolbus: ['yellow'], mailvan: ['red'], icecream: ['pink'],
+  garbage: ['green'], ambulance: ['white'], fire: ['red'], red: ['yellow', 'blue', 'white'], monster: ['red'], tipper: ['orange'],
+  tow: ['lime'], mixer: ['purple'], tanker: ['red'] };
+// Cars wanted round the player, cruising speed and vehicle mix, by district.
+const AREAS = { downtown: [18, 14, CITY], midtown: [16, 16, CITY], suburb: [14, 18, OUTSKIRTS], desert: [4, 26, DESERT],
+  airport: [0, 14, CITY], sea: [0, 14, CITY], mountain: [0, 14, CITY] };
+const ELSEWHERE = [8, 18, OUTSKIRTS];
+const POOL = 18;
+const GRID = 60;        // road grid; beyond the start, traffic keeps to every other road,
+const MAIN = 120;       // clear of the boost ramps
+const KEEP_LEFT = 4, SCALE = 0.75;
 const HIT = 9;          // centre distance that counts as a collision
 const RESPAWN = 5;      // seconds before a wrecked car is replaced
-const FAR = 230;        // beyond this from the player a car is moved closer
+const FAR = 180;        // beyond this from the player a car is moved closer
+const DETAIL = 75;      // beyond this a car is drawn without studs or a shadow
+const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 // A kit vehicle baked into one mesh (one draw call), plus the list of bricks it breaks into.
-export function bake(type, color, material) {
+export function bake(type, color, material, studs = true) {
   const kit = createKit(), group = new THREE.Group();
   MODELS[type](kit, color, group);
   kit.build(group);
   const geometries = [], parts = [], m = new THREE.Matrix4();
   for (const o of group.children) {
     if (!o.isInstancedMesh) continue;
+    const stud = o.geometry.parameters?.radiusTop === 0.62;
+    if (stud && !studs) continue;
     for (let i = 0; i < o.count; i++) {
       o.getMatrixAt(i, m);
       const c = brickColor(o, i);
@@ -33,7 +49,7 @@ export function bake(type, color, material) {
       g.deleteAttribute('edged');   // only bricks have it, and merging needs them all alike
       geometries.push(g);
       const e = m.elements;
-      if (o.geometry.parameters?.radiusTop !== 0.62) parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex() });
+      if (!stud) parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex() });
     }
   }
   const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
@@ -44,68 +60,115 @@ export function bake(type, color, material) {
   return { mesh, parts };
 }
 
-export function createTraffic(scene, lanes) {
+export function createTraffic(scene, world) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 });
-  // Every loop as a list of straight stretches. The world adds and drops loops as it streams.
-  const made = new Map();
-  let roads = [], version;
-  function refresh() {
-    if (roads.length && lanes.version === version) return;
-    version = lanes.version;
-    roads = lanes.map((points) => {
-      if (!made.has(points)) {
-        let length = 0;
-        const legs = points.map(([x, z], i) => {
-          const [nx, nz] = points[(i + 1) % points.length];
-          const leg = { x, z, dx: nx - x, dz: nz - z, len: Math.hypot(nx - x, nz - z), start: length };
-          length += leg.len;
-          return leg;
-        });
-        made.set(points, { legs, length });
-      }
-      return made.get(points);
-    });
-    for (const points of made.keys()) if (!lanes.includes(points)) made.delete(points);
+  // One full and one stud-free shape per look, shared by every car wearing it.
+  const looks = new Map();
+  function look(type, color) {
+    const key = `${type}/${color}`;
+    if (!looks.has(key)) {
+      const near = bake(type, color, material);
+      looks.set(key, { geometry: near.mesh.geometry, plain: bake(type, color, material, false).mesh.geometry, parts: near.parts, size: near.mesh.userData.size });
+    }
+    return looks.get(key);
   }
-  refresh();
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-  function place(road, d, out) {
-    d = ((d % road.length) + road.length) % road.length;
-    const leg = road.legs.findLast((l) => l.start <= d);
-    const t = (d - leg.start) / leg.len, ux = leg.dx / leg.len, uz = leg.dz / leg.len;
-    out.x = leg.x + leg.dx * t + uz * KEEP_LEFT;
-    out.z = leg.z + leg.dz * t - ux * KEEP_LEFT;
-    out.heading = Math.atan2(ux, uz);
+  // Whether the road from junction (x, z) towards way w is open; roads never change, so ask once.
+  const roads = new Map();
+  // The square streets round the start are known good, whatever stands close by them.
+  const startStreet = (ax, az, bx, bz) => [60, 120, 240].some((r) =>
+    [ax, az, bx, bz].every((v) => Math.abs(v) <= r) && ((ax === bx && Math.abs(ax) === r) || (az === bz && Math.abs(az) === r)));
+  function open(x, z, w) {
+    const [dx, dz] = WAYS[w], key = `${x},${z},${w}`;
+    if (!roads.has(key)) {
+      let clear = true;
+      if (!startStreet(x, z, x + dx * GRID, z + dz * GRID)) clear = (dx ? z : x) % MAIN === 0;
+      if (!startStreet(x, z, x + dx * GRID, z + dz * GRID))
+      for (let t = 0.02; clear && t < 1; t += 0.06) clear = world.drivable(x + dx * GRID * t, z + dz * GRID * t, !dz);
+      roads.set(key, clear);
+    }
+    return roads.get(key);
+  }
+  // Mostly straight on, sometimes a turn, and back again only at a dead end.
+  function turn(x, z, w) {
+    const ways = [w, w, w, (w + 1) % 4, (w + 3) % 4].filter((n) => open(x, z, n));
+    return ways.length ? pick(ways) : (w + 2) % 4;
+  }
+
+  // A car's lane position: junction (x, z), t along the way w, KEEP_LEFT to the left.
+  function place(car, out) {
+    const [dx, dz] = WAYS[car.way];
+    out.x = car.x + dx * car.t + dz * KEEP_LEFT;
+    out.z = car.z + dz * car.t - dx * KEEP_LEFT;
+    out.heading = Math.atan2(dx, dz);
     return out;
   }
 
   const spot = {};
-  // Put a car on a road somewhere in view distance of the player, but not on top of them.
-  function respawn(car, player) {
-    for (let tries = 0; tries < 60; tries++) {
-      // Loops near the player, so a huge map still has traffic where it is being looked at.
-      const near = roads.filter((r) => r.legs.some((l) => Math.hypot(l.x - player.x, l.z - player.z) < 220));
-      const from = near.length ? near : roads;
-      car.road = from[Math.floor(Math.random() * from.length)];
-      car.d = Math.random() * car.road.length;
-      place(car.road, car.d, spot);
+  let area = ELSEWHERE, wanted = 0;
+  const cars = Array.from({ length: POOL }, () => {
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)), material);
+    mesh.visible = false;
+    scene.add(mesh);
+    return { mesh, parts: [], wait: 0.01, v: 0, stuck: 0 };
+  });
+
+  // Put a car on a road in view distance of the player, but not on top of them or another car.
+  function respawn(car, player, closest = 65) {
+    car.mesh.visible = false;
+    car.wait = 1;
+    if (cars.indexOf(car) >= wanted) return;
+    for (let tries = 0; tries < 24; tries++) {
+      const x = Math.round((player.x + (Math.random() - 0.5) * 300) / GRID) * GRID;
+      const z = Math.round((player.z + (Math.random() - 0.5) * 300) / GRID) * GRID;
+      const way = Math.floor(Math.random() * 4);
+      if (!open(x, z, way)) continue;
+      Object.assign(car, { x, z, way, t: 12 + Math.random() * (GRID - 30) });
+      place(car, spot);
       const away = Math.hypot(spot.x - player.x, spot.z - player.z);
-      if (away > 55 && away < 150) break;
+      if (away < closest || away > 150) continue;
+      if (cars.some((c) => c !== car && c.wait <= 0 && Math.hypot(c.mesh.position.x - spot.x, c.mesh.position.z - spot.z) < 24)) continue;
+      const type = pick(area[2]), shape = look(type, pick(COLOURS[type]));
+      car.shape = shape;
+      car.parts = shape.parts;
+      car.mesh.userData.size = shape.size;
+      car.mesh.geometry = away < DETAIL ? shape.geometry : shape.plain;
+      car.cruise = area[1] * (0.85 + Math.random() * 0.3);
+      car.v = car.cruise;
+      car.next = null;
+      car.wait = car.parked = car.float = car.spin = car.flat = car.stuck = 0;
+      car.mesh.visible = true;
+      car.mesh.position.set(spot.x, 0.3, spot.z);
+      car.mesh.rotation.set(0, spot.heading, 0);
+      car.mesh.scale.setScalar(shape.size);
+      return;
     }
-    car.wait = 0;
-    car.mesh.visible = true;
-    car.mesh.position.set(spot.x, 0.3, spot.z);
-    car.mesh.rotation.set(0, spot.heading, 0);
-    car.parked = car.float = car.spin = car.flat = 0;
-    car.mesh.scale.setScalar(car.mesh.userData.size);
   }
 
-  const cars = KINDS.map(([type, color]) => {
-    const car = { ...bake(type, color, material), road: null, d: 0, wait: 0 };
-    scene.add(car.mesh);
-    respawn(car, { x: 0, z: 0 });
-    return car;
-  });
+  // The speed a car may do now: it slows for anything in its lane ahead.
+  function allowed(car, player, crossings) {
+    const p = car.mesh.position, [dx, dz] = WAYS[car.way];
+    let v = car.cruise;
+    // Something `ahead` of the car and within `wide` of its line: ease to a stop `gap` short.
+    const block = (x, z, gap, wide) => {
+      const ahead = (x - p.x) * dx + (z - p.z) * dz;
+      if (ahead > 0 && ahead < gap + 18 && Math.abs((x - p.x) * dz - (z - p.z) * dx) < wide) v = Math.min(v, Math.max(0, ahead - gap) * 1.6);
+    };
+    if ((player.y < 7 || player.foot) && !player.cloak) block(player.x, player.z, HIT + 3, 5);
+    for (const c of crossings) if (c.shut > 0.2) block(c.x, c.z, 13, 9);
+    // Stuck in a tangle for a while, a car edges through the others.
+    if (car.stuck > 7) return v;
+    const left = GRID - car.t;
+    for (const o of cars) {
+      if (o === car || o.wait > 0 || o.towed || o.float) continue;
+      const q = o.mesh.position;
+      block(q.x, q.z, 13, 3.5);
+      // Give way: wait while crossing traffic is in the junction ahead.
+      if (left > 9 && left < 20 && (o.way - car.way) % 2 && Math.hypot(q.x - car.x - dx * GRID, q.z - car.z - dz * GRID) < 8) v = 0;
+    }
+    return v;
+  }
 
   // Blow a car into its bricks; a fresh one turns up shortly.
   function wreck(car, onHit) {
@@ -121,7 +184,7 @@ export function createTraffic(scene, lanes) {
       v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
       pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
     }
-    onHit(p.x, p.y, p.z, pieces);
+    onHit(p.x, p.y, p.z, pieces, car.mesh.userData.size, car.mesh.rotation.y);
   }
 
   // Wreck every car within r of (x, z): vehicle tricks.
@@ -170,13 +233,23 @@ export function createTraffic(scene, lanes) {
     });
   }
 
-  // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
-  function update(dt, player, onHit) {
-    refresh();
-    for (const car of cars) {
+  // player: the vehicle state. onHit(x, y, z, pieces, size, heading) is called for every car wrecked.
+  // crossings: level crossings, whose `shut` runs from 0 (open) to 1. hide: modes with no traffic.
+  function update(dt, player, onHit, crossings = [], hide = false) {
+    // The start streets count as town, wherever the seed has put the districts.
+    const home = Math.abs(player.x) < 300 && Math.abs(player.z) < 300;
+    area = home ? AREAS.midtown : AREAS[world.districtAt(player.x, player.z)] || ELSEWHERE;
+    const first = !wanted;
+    wanted = hide ? 0 : area[0];
+    for (let i = 0; i < cars.length; i++) {
+      const car = cars[i];
+      if (hide) {
+        if (car.wait <= 0 && !car.towed) { car.wait = 1; car.mesh.visible = false; }
+        continue;
+      }
       if (car.wait > 0) {
         car.wait -= dt;
-        if (car.wait <= 0) respawn(car, player);
+        if (car.wait <= 0) respawn(car, player, first ? 30 : 65);
         continue;
       }
       if (car.towed) continue;
@@ -203,15 +276,28 @@ export function createTraffic(scene, lanes) {
         else if (Math.hypot(car.mesh.position.x - player.x, car.mesh.position.z - player.z) < HIT && player.y < 7 && !player.cloak) wreck(car, onHit);
         continue;
       }
-      car.d += SPEED * dt;
-      place(car.road, car.d, spot);
+      const target = allowed(car, player, crossings);
+      car.v += Math.max(-40 * dt, Math.min(10 * dt, target - car.v));
+      car.stuck = car.v < 1 ? car.stuck + dt : car.stuck > 7 ? car.stuck - dt * 3 : 0;
+      car.t += car.v * dt;
+      if (car.t >= GRID) {
+        const [dx, dz] = WAYS[car.way];
+        car.x += dx * GRID;
+        car.z += dz * GRID;
+        car.t -= GRID;
+        car.way = turn(car.x, car.z, car.way);
+      }
+      place(car, spot);
       const p = car.mesh.position, ease = Math.min(1, dt * 6);   // rounds off the corners
       p.x += (spot.x - p.x) * ease;
       p.z += (spot.z - p.z) * ease;
-      const turn = Math.atan2(Math.sin(spot.heading - car.mesh.rotation.y), Math.cos(spot.heading - car.mesh.rotation.y));
-      car.mesh.rotation.y += turn * ease;
+      p.y = 0.3;
+      const swing = Math.atan2(Math.sin(spot.heading - car.mesh.rotation.y), Math.cos(spot.heading - car.mesh.rotation.y));
+      car.mesh.rotation.y += swing * ease;
       const away = Math.hypot(p.x - player.x, p.z - player.z);
-      if (away > FAR) respawn(car, player);
+      car.mesh.castShadow = away < DETAIL;
+      car.mesh.geometry = away < DETAIL ? car.shape.geometry : car.shape.plain;
+      if (away > FAR || (i >= wanted && away > 90)) respawn(car, player);
       else if (away < HIT && player.y < 7 && !player.cloak) {
         wreck(car, onHit);
       }

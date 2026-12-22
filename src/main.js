@@ -34,7 +34,7 @@ import { createBoosters } from './fx/Boosters.js';
 import { createSky } from './world/Sky.js';
 import { createMap } from './world/Map.js';
 import { createPlaces } from './world/Places.js';
-import { createRailway } from './world/Rail.js';
+import { createRailway, liveCrossings } from './world/Rail.js';
 import { createTrain } from './world/Train.js';
 import { createWeather } from './world/Weather.js';
 import { MONSTERS } from './vehicle/MonsterJam.js';
@@ -95,8 +95,8 @@ const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
-// Road loops for traffic come from the world, which adds and drops them as it streams.
-const traffic = createTraffic(scene, world.lanes);
+// Traffic wanders the world's road grid.
+const traffic = createTraffic(scene, world);
 const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
 
@@ -951,7 +951,7 @@ function loop(now) {
     // Monster trucks ride up and over; everything else is slowed by the knock.
     if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
     else s.speed *= 0.8;
-  });
+  }, [...liveCrossings, ...train.gates], kart.active);
   // Water, bins, digger and dozer knock away traffic and anything low in front or behind.
   const reach = actions.reach(s);
   if (reach) {
@@ -1049,7 +1049,7 @@ function stroll(dt, raw, now) {
   toys.update(dt, s);
   pals.update(dt, s);
   skyPlanes.update(dt, s);
-  traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
+  traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed, foot: true }, () => {}, [...liveCrossings, ...train.gates]);   // nobody gets run over: they stop
   views.lens();
   heroes.step(dt, world, effects);
   world.smash.update(dt, s.x, s.z, world.colliders);
