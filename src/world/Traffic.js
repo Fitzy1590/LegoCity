@@ -102,6 +102,7 @@ export function createTraffic(scene, lanes) {
     return car;
   });
 
+  // Blow a car into its bricks; a fresh one turns up shortly.
   function wreck(car, onHit) {
     const p = car.mesh.position;
     car.wait = RESPAWN;
@@ -149,5 +150,5 @@ export function createTraffic(scene, lanes) {
     }
   }
 
-  return { update, strike, cars };
+  return { update, strike, wreck, cars };
 }

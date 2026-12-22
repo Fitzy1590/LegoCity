@@ -9,13 +9,14 @@ const KEY_MAP = {
   KeyS: 'back', ArrowDown: 'back',
   KeyH: 'horn', Space: 'horn',
   KeyE: 'action', Enter: 'action',
+  KeyF: 'missile',
   ShiftLeft: 'boost', ShiftRight: 'boost',
 };
 
-const BUTTONS = ['go', 'back', 'left', 'right', 'horn', 'boost', 'action'];
+const BUTTONS = ['go', 'back', 'left', 'right', 'horn', 'boost', 'action', 'missile'];
 
 export function createInput(target = document) {
-  const state = { left: false, right: false, go: false, back: false, horn: false, boost: false, action: false };
+  const state = { left: false, right: false, go: false, back: false, horn: false, boost: false, action: false, missile: false };
   const listeners = new Map();
 
   function emit(name, value) {
