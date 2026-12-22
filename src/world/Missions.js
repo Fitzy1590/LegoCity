@@ -4,6 +4,8 @@ import { createColorMaterial } from '../gfx/LegoMaterials.js';
 import { MODELS } from '../vehicle/Models.js';
 import { note } from '../fx/Sound.js';
 import { SPRINGS } from './Party.js';
+import { showEnd } from '../fx/EndScreen.js';
+import { startFire } from './modes/FireEngineMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -13,7 +15,7 @@ const BOARDS = 20;
 const GATES = 5;   // boards to smash in the boards mission
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
-  fire: ['FIRE', 'Fire! Follow the arrow.', 75, 'PUT OUT THE FIRE'],
+  fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
   police: ['POLICE', 'Catch the robber!', 90, 'CATCH THE ROBBER'],
   delivery: ['PARCELS', 'Deliver the parcels.', 130, 'DELIVER PARCELS'],
   taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
@@ -36,7 +38,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -148,7 +150,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const tally = document.getElementById('mission-count');
   const bar = document.getElementById('mission-bar');
   const secs = document.getElementById('mission-secs');
-  const result = document.getElementById('result');
   const pictureOf = (id) => `assets/missions/${id}.jpg`;
   let icon = '';   // the running mission's id
   let got = 0, of = 1, left = 0, limit = 1;
@@ -164,19 +165,22 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     bar.style.background = left < limit * 0.25 ? '#F59E0B' : '#10B981';
     secs.textContent = Math.ceil(left);
   }
-  function finish(stars) {
+  function finish(stars, title) {
     card.hidden = true;
     target = null;
-    document.getElementById('result-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('result-pic').src = pictureOf(icon);
-    result.hidden = false;
-    linger = 15;   // then back to free driving by itself
+    showEnd({
+      title,
+      count: '★'.repeat(stars) + '☆'.repeat(3 - stars),
+      onAgain: () => start(icon, player),
+      onChoose: () => { stop(); open(); },
+      onRoam: stop,
+    });
   }
 
   const ding = () => [659, 880].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
 
   // ---- the missions: each start() returns an update(dt, s) ----
-  let run = null, clock = 0, over = false, holding = false, linger = 0;
+  let run = null, clock = 0, over = false, holding = false;
 
   function stop() {
     props.forEach((g) => scene.remove(g));
@@ -184,56 +188,59 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     target = null;
     run = null;
     over = holding = false;
-    card.hidden = result.hidden = true;
+    card.hidden = true;
+    gauge(null);
+    lit(false);
+    giveBack?.();
+    giveBack = null;
   }
-  function done(id, words) {
+  function done(id, words, title = 'WELL DONE!') {
     over = true;
+    lit(false);
     speak(words);
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.16, 'triangle', 0.13));
     award(id);
     show(of, of);
-    finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1);
+    finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1, title);
   }
   function timeUp() {
     over = true;
     speak('Good try! Play again?');
     [523, 659, 784].forEach((f, i) => note(f, i * 0.14, 0.18, 'triangle', 0.12));
-    finish(got > 0 ? 2 : 1);
+    finish(got > 0 ? 2 : 1, 'TRY AGAIN!');
   }
   const near = (s, p, r = 11) => s.y < 12 && Math.hypot(p.x - s.x, p.z - s.z) < r;
 
+  // The bar under the count: water, hopper or the robber's strength.
+  const meter = document.getElementById('mission-gauge');
+  function gauge(kind, part, low) {
+    meter.hidden = !kind;
+    if (!kind) return;
+    meter.dataset.kind = kind;
+    meter.querySelector('i').style.width = `${part * 100}%`;
+    meter.classList.toggle('low', !!low);
+  }
+  // Make the vehicle's action button pulse when pressing it would help.
+  const action = document.querySelector('[data-action="action"]');
+  const lit = (on) => action.classList.toggle('hint', on);
+
+  // Modes that need a vehicle put the player in it, on the nearest road, and give theirs back after.
+  let giveBack = null;
+  function ride_(type, s) {
+    const at = world.roadPoint(s.x, s.z);
+    giveBack = ride(type);
+    jumpTo(at, type);
+    return s;
+  }
+  // What the modes in ./modes get to build with.
+  const ctx = {
+    group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
+    target: (t) => { target = t; },
+    goal: (text) => { goal.textContent = text; },
+  };
+
   const START = {
-    fire(s) {
-      const road = spot(s), at = beside(road, 16);
-      const house = group(at.x, at.z);
-      box(house, 0xe4cd9e, 0, 0, 0, 14, 16, 12);
-      box(house, 0xc91a09, 0, 16, 0, 15, 1.4, 13);
-      for (let y = 3; y < 14; y += 5) for (let x = -4; x <= 4; x += 4) [-6.1, 6.1].forEach((z) => box(house, 0x9fd8ff, x, y, z, 2.2, 2.6, 0.2));
-      const flames = group(at.x, at.z);
-      const cone = new THREE.ConeGeometry(2.2, 6, 7).translate(0, 3, 0);
-      for (let i = 0; i < 7; i++) {
-        const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: [0xff3b14, 0xff8a12, 0xffd23a][i % 3] }));
-        m.position.set((i % 3 - 1) * 4.5, 17, (i % 2 ? 1 : -1) * 2.5 + (i % 3) - 1);
-        flames.add(m);
-      }
-      const water = group(0, 0);
-      const drop = new THREE.SphereGeometry(0.7, 8, 6), blue = createColorMaterial(0x3fa9f5);
-      for (let i = 0; i < 30; i++) water.add(new THREE.Mesh(drop, blue));
-      water.visible = false;
-      target = road;
-      let spray = 0;
-      return (dt, car) => {
-        flames.children.forEach((m, i) => m.scale.setScalar(Math.max(0, 1 - spray / 4) * (1 + Math.sin(clock * 9 + i) * 0.25)));
-        if (!spray && !near(car, road, 18)) return;
-        spray += dt;
-        water.visible = spray < 4;
-        water.children.forEach((d, i) => {
-          const u = (i / 30 + clock * 1.5) % 1;
-          d.position.set(car.x + (at.x - car.x) * u, car.y + 6 + (17 - car.y - 6) * u + Math.sin(u * Math.PI) * 9, car.z + (at.z - car.z) * u);
-        });
-        if (spray >= 4) done('fire', 'The fire is out.');
-      };
-    },
+    fire: (s) => startFire(ctx, ride_('fire', s)),
     police(s) {
       const first = spot(s, 45, 70);
       const robber = vehicle('red', 'black', first.x, first.z, Math.atan2(first.ux, first.uz));
@@ -530,6 +537,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
 
   // ---- menu ----
+  function open() { sheet.hidden = false; }
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
@@ -547,10 +555,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   Object.entries(LIST).forEach(([id, [name]]) => tile(name, pictureOf(id), () => start(id, player)));
   // A mode of your own: its name, a picture, and what to run when it is picked.
   const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); });
-  const open = () => { sheet.hidden = false; };
   document.getElementById('mission-stop').addEventListener('click', stop);
-  document.getElementById('result-ok').addEventListener('click', stop);
-  document.getElementById('result-again').addEventListener('click', () => { if (player) start(icon, player); });
 
   function update(dt, s) {
     player = s;
@@ -562,7 +567,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
         if (!left) timeUp();
       }
     }
-    if (over && (linger -= dt) <= 0) stop();
     hitBoards(s);
     guide(s, clock);
   }
