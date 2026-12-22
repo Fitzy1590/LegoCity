@@ -8,6 +8,12 @@ const PAD = 2.5;    // awnings and trim stick out past the collider
 const FLOOR = 0.7;  // road paint and base slabs stay
 const CELL = 16;
 
+// Where people stand. Their bricks are never broken, by anything.
+const people = new Set();
+export function spare(x, z) {
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) people.add(`${Math.round(x) + dx},${Math.round(z) + dz}`);
+}
+
 export function createSmash(scene, burst) {
   const v = new THREE.Vector3(), tint = new THREE.Color();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -21,7 +27,7 @@ export function createSmash(scene, burst) {
     const a = o.instanceMatrix.array, keys = (o.userData.cells = new Set());
     for (let i = 0; i < o.count; i++) {
       const x = a[i * 16 + 12], y = a[i * 16 + 13], z = a[i * 16 + 14];
-      if (y < FLOOR) continue;
+      if (y < FLOOR || (y < 7 && people.has(`${Math.round(x)},${Math.round(z)}`))) continue;
       const key = `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
       if (!grid.has(key)) grid.set(key, []);
       grid.get(key).push({ o, i, x, y, z });

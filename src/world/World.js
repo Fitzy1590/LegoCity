@@ -1,3 +1,4 @@
+import { spare } from './Smash.js';
 import * as THREE from 'three';
 import { createStudTexture } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
@@ -135,6 +136,7 @@ function lamp(kit, x, z) {
 }
 
 function minifig(kit, x, z, shirt) {
+  spare(x, z);
   [-0.5, 0.5].forEach((s) => kit.box('blue', x + s, 0.3, z, 0.9, 1.8, 0.9));
   kit.box(shirt, x, 2.1, z, 2.2, 1.9, 1.2);
   [-1.35, 1.35].forEach((s) => kit.box(shirt, x + s, 2.4, z, 0.5, 1.5, 0.7));
