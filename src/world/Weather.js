@@ -10,7 +10,7 @@ const DROPS = 450, PUDDLES = 24, AREA = 140;
 const LOOKS = {
   sun: {},
   rain: { colour: 0xcfe4ff, fall: 90, drift: 0, dx: 0.4, dy: 3, tint: 'rgba(30,50,90,.08)', wet: true, count: 300 },
-  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: '', wet: true, count: DROPS },
+  storm: { colour: 0xbfd6ff, fall: 120, drift: 30, dx: 1.4, dy: 4, tint: 'transparent', wet: true, count: DROPS },
   sandstorm: { colour: 0xffd58a, fall: 4, drift: 70, dx: 4, dy: 0.2, tint: 'rgba(210,150,60,.10)', count: 180 },
 };
 const CYCLE = ['sun', 'rain', 'storm'];
@@ -118,7 +118,7 @@ export function createWeather(scene, world, burst, button, tint) {
       // One bolt that fades away, with a gentle glow over the city.
       flash = Math.max(0, flash - dt);
       bolt.style.opacity = Math.min(1, flash * 2.5);
-      tint.style.background = flash ? `rgba(186,215,255,${(flash * 0.17).toFixed(3)})` : '';
+      tint.style.background = flash ? `rgba(186,215,255,${(flash * 0.17).toFixed(3)})` : 'transparent';
     }
     for (let i = 0; i < (look.count || 0); i++) {
       const k = i * 3;
