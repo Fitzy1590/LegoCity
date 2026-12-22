@@ -71,7 +71,10 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996;
         const [c, dip] = colour(Math.cos(a) * r, y, Math.sin(a) * r);
         const s = R - dip;
-        kit.brick(c, centre.x + Math.cos(a) * r * s, centre.y + y * s - step / 2, centre.z + Math.sin(a) * r * s, step * 1.15, step, step * 1.15);
+        const x = centre.x + Math.cos(a) * r * s, low = centre.y + y * s - step / 2, z = centre.z + Math.sin(a) * r * s, w = step * 1.15;
+        kit.box(c, x, low, z, w, step, w);
+        // Four big studs: a brick this size had hundreds of tiny ones, millions of triangles in all.
+        for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) kit.cyl(c, x + sx * w / 4, low + step + step * 0.06, z + sz * w / 4, w * 0.16, step * 0.12);
       }
     });
     const craters = Array.from({ length: 14 }, () => new THREE.Vector3().randomDirection());
