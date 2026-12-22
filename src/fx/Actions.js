@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
+import { EXTRA_RIGS } from './ExtraRigs.js';
 import { MACHINE_ACTIONS, MACHINE_RIGS } from './MachineActions.js';
 import { createAbilities } from './Abilities.js';
 import { createHitch } from '../world/Hitch.js';
@@ -34,6 +35,13 @@ ACTIONS.purple = ACTIONS.red;
 // Pull up, kneel to the kerb, open the doors and let brick people hop on and off.
 ACTIONS.bus = ACTIONS.bendybus = { label: 'DOORS', sound: 'ding', time: 5, kneel: 0.07 };
 // Squash down on the springs, then fly right over the rooftops.
+ACTIONS.schoolbus = { label: 'STOP', sound: 'ding', time: 5, kneel: 0.05 };
+ACTIONS.taxi = { label: 'PICK UP', sound: 'ding', time: 4.5 };
+ACTIONS.tram = { label: 'DING', sound: 'ding', time: 5 };
+ACTIONS.mailvan = { label: 'POST', sound: 'jingle', time: 4 };
+ACTIONS.scooter = { label: 'PIZZA', sound: 'jingle', time: 3.5 };
+ACTIONS.buggy = { label: 'RESCUE', sound: 'beeper', time: 3.5 };
+ACTIONS.quad = { label: 'WHEELIE', sound: 'engine', time: 2, boost: true, tilt: -0.45, spray: { from: [0, 0.2, -0.8], v: [0, 9, -16], colors: [0x6b3f26, 0x8a5a30], shape: 'ball', rate: 30, size: 1.4 } };
 ACTIONS.bouncy = { label: 'BOING', sound: 'boing', time: 1, launch: 142, spray: { from: [0, 0.1, 0], v: [0, 4, 0], wide: 26, colors: [0xf2cd37, 0x9bbf2a, 0xf4f4f4], shape: 'ball', rate: 30, size: 1.4 } };
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
 ACTIONS.xwing = lasers([0xff2a2a, 0xff8a6a]);
@@ -196,12 +204,13 @@ export function createActions(scene, traffic) {
     const dims = measure(car.group);
     const k = car.state.size || 1;
     run = { type, def, t: 0, emit: 0, height: dims.H * k, k };
-    if (RIGS[type]) {
+    const make = RIGS[type] || EXTRA_RIGS[type];
+    if (make) {
       const root = new THREE.Group();
       car.group.add(root);
       run.rest = car.group.children.filter((o) => o.userData.rest && type !== 'garbage');
       run.rest.forEach((o) => { o.visible = false; });
-      run.rig = { root, animate: RIGS[type](root, dims), back: dims.L * k * 0.5 + 2 };
+      run.rig = { root, animate: make(root, dims), back: dims.L * k * 0.5 + 2 };
     }
     (TRICKS[type] || FX[def.sound])(def.time);
     if (def.bomb) abilities.drop(car.state);

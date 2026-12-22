@@ -6,15 +6,21 @@ import { zap, missile, hit } from './Engine.js';
 import { SHOTS } from './Sound.js';
 
 export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
-const GUN = { speed: 260, every: 0.16 }, MISSILE = { speed: 150, every: 0.7, radius: 16 };
+const GUN = { speed: 260 }, MISSILE = { speed: 150, every: 0.7, radius: 16 };
 const LIFE = 1.6, BOLTS = 40, ROCKETS = 6;
 const BLAST_GAP = 0.22;   // seconds between fireballs, so rapid fire never stutters
 const RANGE = 240, CONE = 0.3;   // only things nearly dead ahead pull the aim
-// The gun tips on each ship, in its own space, in pairs fired together.
+// Each ship shoots its own way: all four wingtips at once, a fast green stream, a wide fat spray.
+const STYLE = {
+  xwing: { every: 0.32, fan: 0, size: [1, 1, 1] },
+  tie: { every: 0.08, fan: 0, size: [1, 1, 0.4] },
+  falcon: { every: 0.4, fan: 0.08, size: [2.4, 2.4, 0.35] },
+};
+// The gun tips on each ship, in its own space, fired together.
 const MUZZLES = {
   xwing: [[-11.8, 8.6, 6], [11.8, 8.6, 6], [-11.8, 1.2, 6], [11.8, 1.2, 6]],
   tie: [[-1.2, 3.6, 3.6], [1.2, 3.6, 3.6]],
-  falcon: [[-2.6, 4.1, 11.8], [2.6, 4.1, 11.8]],
+  falcon: [[-2.6, 4.1, 11.8], [-0.9, 4.1, 11.8], [0.9, 4.1, 11.8], [2.6, 4.1, 11.8]],
 };
 
 export function createWeapons(scene, { world, effects, traffic, onWreck, baddies }) {
@@ -39,7 +45,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
   const rockets = pool(ROCKETS, rocketShape, () => rocketPaint);
   const smoke = createFoam(scene);
   const aim = new THREE.Vector3(), from = new THREE.Vector3();
-  let gun = 0, launcher = 0, side = 1, pair = 0, quiet = 0, smashed = 0;
+  let gun = 0, launcher = 0, side = 1, quiet = 0, smashed = 0;
 
   // The nearest thing inside a cone ahead of the ship, or a spot on the ground out in front.
   function target(s) {
@@ -67,7 +73,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
   function launch(list, car, speed, muzzle) {
     const shot = list.find((b) => !b.mesh.visible);
     if (!shot) return null;
-    from.set(...muzzle).applyQuaternion(car.group.quaternion).add(car.group.position);
+    from.set(...muzzle).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
     shot.mesh.position.copy(from);
     shot.v.copy(target(car.state)).sub(from).setLength(speed);
     shot.mesh.lookAt(aim);
@@ -128,13 +134,19 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
     quiet -= dt;
     smashed = 0;
     if (colour && state.action && gun <= 0) {
-      gun = GUN.every;
-      const guns = MUZZLES[s.type];
-      pair = (pair + 2) % guns.length;
+      const style = STYLE[s.type], guns = MUZZLES[s.type];
+      gun = style.every;
       let fired = false;
-      for (const muzzle of guns.slice(pair, pair + 2)) {
+      for (const [i, muzzle] of guns.entries()) {
         const bolt = launch(bolts, car, GUN.speed, muzzle);
-        if (bolt) { bolt.halo.material.color.setHex(colour); fired = true; }
+        if (!bolt) continue;
+        bolt.mesh.scale.set(...style.size);
+        if (style.fan) {
+          bolt.v.applyAxisAngle(bolt.mesh.up, (i - (guns.length - 1) / 2) * style.fan);
+          bolt.mesh.lookAt(from.copy(bolt.mesh.position).add(bolt.v));
+        }
+        bolt.halo.material.color.setHex(colour);
+        fired = true;
       }
       if (fired) (SHOTS[s.type] || zap)();
     }

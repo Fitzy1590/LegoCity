@@ -1,17 +1,21 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v101';
+const CACHE = 'legocity-v103';
 const SHELL = [
   './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
+  './src/vehicle/Everyday.js',
+  './src/fx/ExtraRigs.js',
   './assets/missions/courier.jpg',
   './src/world/modes/CourierMode.js',
   './assets/missions/coast.jpg',
   './src/world/modes/CoastGuardMode.js',
   './assets/missions/volcano.jpg',
   './src/world/modes/VolcanoMode.js',
+  './src/world/modes/FishingMode.js',
+  './assets/missions/fishing.jpg',
   './assets/missions/demolish.jpg',
   './src/world/modes/DemolitionMode.js',
   './src/world/modes/PizzaMode.js',
-  './assets/thumbs/crane.webp',
+  './assets/thumbs/schoolbus.webp', './assets/thumbs/taxi.webp', './assets/thumbs/tram.webp', './assets/thumbs/mailvan.webp', './assets/thumbs/scooter.webp', './assets/thumbs/buggy.webp', './assets/thumbs/quad.webp', './assets/thumbs/crane.webp',
   './assets/thumbs/steamroller.webp',
   './assets/thumbs/combine.webp',
   './assets/thumbs/sweeper.webp',
