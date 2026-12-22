@@ -21,7 +21,7 @@ const ROAD = 0x666c74;
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
 const GROUND = { mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
-  snow: 0xeef4fa, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
+  snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
 function tower(kit, x, z, w, d, floors, wall, trim) {
