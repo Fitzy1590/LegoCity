@@ -29,7 +29,7 @@ ACTIONS.purple = ACTIONS.red;
 const lasers = (colors) => ({ label: 'LASERS', sound: 'laser', time: 2, spray: { from: [0, 0.5, 1.6], v: [0, 0, 110], colors, shape: 'log', rate: 14, size: 1.8, gravity: 0, wide: 1 } });
 ACTIONS.xwing = lasers([0xff2a2a, 0xff8a6a]);
 ACTIONS.tie = lasers([0x35ff5a, 0xb0ffb8]);
-ACTIONS.falcon = { label: 'WARP', sound: 'nitro', time: 2.5, boost: true, spray: { from: [0, 0.4, -1.2], v: [0, 0, -40], colors: [0xffffff, 0x7fd0ff, 0x2f9be8], shape: 'ball', rate: 60, size: 1, gravity: 0, wide: 8 } };
+ACTIONS.falcon = lasers([]);
 ACTIONS.custom = { ...ACTIONS.red, label: 'TURBO' };
 ACTIONS.batmobile = { ...ACTIONS.red, label: 'JET' };
 ACTIONS.heli = { label: 'DROP', sound: 'beeper', time: 2.5, spray: { from: [0, 0.1, 0], v: [0, -4, 0], colors: [0xe4cd9e, 0xc91a09, 0x0055bf], shape: 'cube', rate: 8, size: 2.6 } };

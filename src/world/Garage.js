@@ -126,29 +126,33 @@ export function createGarage(environment) {
 
   const extras = createAccessories(scene);
 
-  let spin = 0.6, boost = 0;
+  let spin = 0.6, boost = 0, shown = 'red', framed = '';
   return {
     scene,
     camera,
     show(type, color, who, sticker) {
+      shown = type;
       buildModel(car, type, color);
       car.scale.setScalar(type === 'airliner' ? 0.68 : type === 'seaplane' ? 1 : 1.15);   // big ones shrink to fit
       extras.set(who, sticker);
     },
     spinFast() { boost = 8; },
     turn(radians) { spin += radians; },
-    update(dt, aspect) {
+    // cx, cy: where on screen (0..1) the middle of the free space above the buttons is.
+    update(dt, aspect, cx = 0.5, cy = 0.5) {
       boost *= Math.exp(-1.5 * dt);
       spin += dt * (0.5 + boost);
       car.rotation.y = spin;
-      extras.follow(car);
+      extras.follow(car, shown);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
       const fov = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
-      if (camera.aspect !== aspect || camera.fov !== fov) {
+      const key = `${aspect} ${cx} ${cy}`;
+      if (framed !== key) {
+        framed = key;
         Object.assign(camera, { aspect, fov });
-        camera.updateProjectionMatrix();
         camera.position.set(30, 50, 62);
-        camera.lookAt(0, aspect < 1 ? -14 : -3, 0);
+        camera.lookAt(0, 4, 0);
+        camera.setViewOffset(aspect, 1, (0.5 - cx) * aspect, 0.5 - cy, aspect, 1);
       }
     },
   };

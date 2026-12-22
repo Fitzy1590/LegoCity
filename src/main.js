@@ -18,6 +18,8 @@ import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createPads } from './world/Pads.js';
+import { createWeapons, ARMED } from './fx/Weapons.js';
+import { createBoosters } from './fx/Boosters.js';
 import { createBoat } from './vehicle/Boat.js';
 import { createCarWash } from './world/CarWash.js';
 import { createAccessories } from './vehicle/Accessories.js';
@@ -59,9 +61,17 @@ camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 const actions = createActions(scene);
 const actionButton = document.querySelector('[data-action="action"]');
 function beep() { horn(car.state.type); }
-function label() { actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label; }
+function label() {
+  actionButton.textContent = (ACTIONS[car.state.type] || ACTIONS.red).label;
+  document.getElementById('controls').classList.toggle('armed', car.state.type in ARMED);
+}
 input.on('horn', (down) => { if (down) beep(); });
-input.on('action', (down) => { if (down) actions.trigger(car); });
+// On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
+input.on('action', (down) => { if (down && !(car.state.type in ARMED)) actions.trigger(car); });
+const weapons = createWeapons(scene, {
+  world, effects, traffic,
+  onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
+});
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
@@ -80,6 +90,7 @@ let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
+const boosters = createBoosters(scene);
 const wash = createCarWash(scene);
 riders.set(driver, sticker);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
@@ -180,14 +191,17 @@ function loop(now) {
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
-    garage.update(raw, canvas.clientWidth / canvas.clientHeight);
+    const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
+    // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
+    const beside = panel.left > W * 0.2;
+    garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
     update();
     requestAnimationFrame(loop);
     return;
   }
   if (replay.play(raw)) {
     engine(null);
-    riders.follow(car.group);
+    riders.follow(car.group, car.state.type);
     follow(car.group.position);
     update();
     requestAnimationFrame(loop);
@@ -198,11 +212,13 @@ function loop(now) {
   engine(s, input.state);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
+  weapons.update(dt, s, input.state);
+  boosters.update(car, input.state.boost);
   boat.update(dt, car, world);
   const washing = wash.update(dt, s);
   if (washing === 'in') FX.water(3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
-  riders.follow(car.group);
+  riders.follow(car.group, car.state.type);
   burst.update(dt, car.state);
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);

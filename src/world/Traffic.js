@@ -102,6 +102,23 @@ export function createTraffic(scene, lanes) {
     return car;
   });
 
+  // Blow a car into its bricks; a fresh one turns up shortly.
+  function wreck(car, onHit) {
+    const p = car.mesh.position;
+    car.wait = RESPAWN;
+    car.mesh.visible = false;
+    car.mesh.updateMatrixWorld();
+    const v = new THREE.Vector3();
+    const step = Math.max(1, car.parts.length / 30);
+    const pieces = [];
+    for (let i = 0; i < car.parts.length; i += step) {
+      const part = car.parts[Math.floor(i)];
+      v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
+      pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
+    }
+    onHit(p.x, p.y, p.z, pieces);
+  }
+
   // player: the vehicle state. onHit(x, y, z, pieces) is called for every car wrecked.
   function update(dt, player, onHit) {
     refresh();
@@ -121,21 +138,10 @@ export function createTraffic(scene, lanes) {
       const away = Math.hypot(p.x - player.x, p.z - player.z);
       if (away > FAR) respawn(car, player);
       else if (away < HIT && player.y < 7) {
-        car.wait = RESPAWN;
-        car.mesh.visible = false;
-        car.mesh.updateMatrixWorld();
-        const v = new THREE.Vector3();
-        const step = Math.max(1, car.parts.length / 30);
-        const pieces = [];
-        for (let i = 0; i < car.parts.length; i += step) {
-          const part = car.parts[Math.floor(i)];
-          v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
-          pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
-        }
-        onHit(p.x, p.y, p.z, pieces);
+        wreck(car, onHit);
       }
     }
   }
 
-  return { update, cars };
+  return { update, wreck, cars };
 }

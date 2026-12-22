@@ -2,6 +2,7 @@
 // driven, sized to it, so every vehicle gets them.
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
+import { createBrickMaterial } from '../gfx/LegoMaterials.js';
 
 const box = (kit, c, x, y, z, w, h, d) => kit.box(c, x, y, z, w, h, d);
 const eyes = (kit, y = 4.9, z = 0.95) => [-0.35, 0.35].forEach((x) => box(kit, 'black', x, y, z, 0.25, 0.3, 0.1));
@@ -60,17 +61,37 @@ function drawSticker(name) {
 }
 export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw'];
 
+// Where the driver sits in each vehicle: [height of the feet, z, size, x]. The glass at that spot
+// is taken out, so they sit in an open cockpit with their legs tucked inside.
+const CAB = [4.7, 5.8, 0.75];
+const SEATS = {
+  woolies: CAB, tipper: CAB, mixer: CAB, tanker: CAB, tow: CAB, icecream: CAB, ambulance: CAB,
+  monster: [7.1, -0.6, 0.75], batmobile: [3.2, -0.6, 0.65], heli: [3.4, 6.4, 0.65],
+  plane: [7.2, 4.5, 0.75], prop: [5, 1.5, 0.6], seaplane: [7, 2.4, 0.6], jet: [4.6, 3.5, 0.65],
+  airliner: [6.9, 16.4, 0.6], xwing: [4.9, 1.5, 0.65], falcon: [3.8, 4.4, 0.6, 8.6],
+  motorbike: [3.8, -1, 0.8],
+};
+// Solid models have no cockpit to open: sit them in the roof, head and shoulders out. [z, size]
+const ROOF = {
+  red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
+  garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
+  custom: [-1, 0.75], tie: [0, 0.65],
+};
+
 export function createAccessories(scene) {
   const root = new THREE.Group();
   scene.add(root);
   const driver = new THREE.Group(), decals = new THREE.Group();
   root.add(driver, decals);
-  const textures = new Map(), size = new THREE.Box3(), part = new THREE.Box3();
-  let sticker = 'none', fitted = '';
+  const textures = new Map(), ray = new THREE.Raycaster();
+  const from = new THREE.Vector3(), toward = new THREE.Vector3(), matrix = new THREE.Matrix4();
+  const gone = new THREE.Matrix4().makeScale(0, 0, 0);
+  let sticker = 'none', riding = false, fitted = '', hidden = [];
 
   function set(who, which) {
     driver.clear();
-    if (DRIVERS[who]) {
+    riding = !!DRIVERS[who];
+    if (riding) {
       const kit = createKit();
       DRIVERS[who](kit);
       kit.build(driver);
@@ -79,38 +100,80 @@ export function createAccessories(scene) {
     fitted = '';
   }
 
-  // Put the driver on the highest point and a sticker on each side of the vehicle.
-  function fit(vehicle) {
-    size.makeEmpty();
-    for (const m of vehicle.children) {
-      if (!m.isMesh) continue;
-      m.updateMatrix();
-      if (m.isInstancedMesh) { m.computeBoundingBox(); part.copy(m.boundingBox); }
-      else { m.geometry.computeBoundingBox(); part.copy(m.geometry.boundingBox); }
-      size.union(part.applyMatrix4(m.matrix));
+  // First point of the vehicle hit from a point in its own space, or null.
+  function probe(vehicle, x, y, z, dx, dy, dz) {
+    from.set(x, y, z).applyMatrix4(vehicle.matrixWorld);
+    toward.set(dx, dy, dz).transformDirection(vehicle.matrixWorld);
+    ray.set(from, toward);
+    const hit = ray.intersectObjects(vehicle.children.filter((m) => m.isMesh && m.visible), false)[0];
+    return hit ? vehicle.worldToLocal(hit.point) : null;
+  }
+
+  // Take out the glass (and a built-in rider) where the driver goes; put back the last lot.
+  function open(vehicle, seat) {
+    hidden.forEach(([mesh, i, m]) => { if (i < 0) mesh.visible = true; else { mesh.setMatrixAt(i, m); mesh.instanceMatrix.needsUpdate = true; } });
+    hidden = [];
+    if (!riding) return;
+    for (const mesh of vehicle.children) {
+      if (mesh.userData.rider) { mesh.visible = false; hidden.push([mesh, -1]); continue; }
+      if (!seat || !mesh.isInstancedMesh || mesh.material !== createBrickMaterial('glass')) continue;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        const e = matrix.elements;
+        if (Math.abs(e[12] - (seat[3] || 0)) < 4.5 && Math.abs(e[14] - seat[1]) < 3 && e[13] > seat[0]) {
+          hidden.push([mesh, i, matrix.clone()]);
+          mesh.setMatrixAt(i, gone);
+          mesh.instanceMatrix.needsUpdate = true;
+        }
+      }
     }
-    if (size.isEmpty()) return false;
-    // Behind the middle, sunk to the waist, like riding with the roof open.
-    driver.position.set(0, size.max.y - 1.8, -1);
+  }
+
+  // A sticker flat on each side: the first place along the body that both sides have paint.
+  function stick(vehicle) {
     decals.clear();
-    if (sticker !== 'none') {
-      if (!textures.has(sticker)) textures.set(sticker, drawSticker(sticker));
-      const mat = new THREE.MeshBasicMaterial({ map: textures.get(sticker), transparent: true, alphaTest: 0.5 });
-      const y = size.min.y + (size.max.y - size.min.y) * 0.45;
-      [[size.max.x + 0.15, Math.PI / 2], [size.min.x - 0.15, -Math.PI / 2]].forEach(([x, turn]) => {
-        const s = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), mat);
-        s.position.set(x, y, 0);
-        s.rotation.y = turn;
-        decals.add(s);
-      });
+    if (sticker === 'none') return;
+    if (!textures.has(sticker)) textures.set(sticker, drawSticker(sticker));
+    const mat = new THREE.MeshBasicMaterial({ map: textures.get(sticker), transparent: true, alphaTest: 0.5 });
+    for (const side of [1, -1]) {
+      let spot = null;
+      for (const z of [0, -2, 2, -4, 4]) {
+        for (const y of [4.5, 3.4, 5.5, 2.6, 6.5]) {
+          // Flat enough: the corners of the sticker land at the same depth as its middle.
+          const hits = [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => probe(vehicle, side * 60, y + b * 0.9, z + a * 1.2, -side, 0, 0));
+          if (hits.every((h) => h && Math.abs(h.x - hits[0].x) < 0.6)) spot = { x: Math.max(...hits.map((h) => h.x * side)) * side, y, z };
+          if (spot) break;
+        }
+        if (spot) break;
+      }
+      if (!spot) continue;
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.8), mat);
+      s.position.set(spot.x + side * 0.15, spot.y, spot.z);
+      s.rotation.y = side * Math.PI / 2;
+      decals.add(s);
     }
+  }
+
+  function fit(vehicle, type) {
+    if (!vehicle.children.some((m) => m.isMesh)) return false;
+    vehicle.updateWorldMatrix(true, true);
+    stick(vehicle);
+    let seat = SEATS[type];
+    if (!seat) {
+      const [z, size] = ROOF[type] || [-1, 0.75];
+      const top = probe(vehicle, 0, 60, z, 0, -1, 0);
+      seat = [(top ? top.y : 6) - 2.5 * size, z, size];
+    }
+    open(vehicle, SEATS[type]);
+    driver.position.set(seat[3] || 0, seat[0], seat[1]);
+    driver.scale.setScalar(seat[2]);
     return true;
   }
 
   // Each frame: copy the vehicle's place. Its model may still be loading, so refit when it changes.
-  function follow(vehicle) {
-    const now = vehicle.children.map((m) => m.id).join();
-    if (now !== fitted && fit(vehicle)) fitted = now;
+  function follow(vehicle, type) {
+    const now = type + vehicle.children.map((m) => m.id).join();
+    if (now !== fitted && fit(vehicle, type)) fitted = now;
     root.position.copy(vehicle.position);
     root.quaternion.copy(vehicle.quaternion);
     root.scale.copy(vehicle.scale);
