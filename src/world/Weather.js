@@ -71,12 +71,18 @@ export function createWeather(scene, world, burst, button, tint) {
     bolt.firstChild.setAttribute('d', d);
   }
 
-  let pick = 'sun', kind = 'sun', left = 40, strike = 4, flash = 0;
+  // The weather last chosen with the button comes back next time.
+  const KEY = 'legocity.weather';
+  let saved = null;
+  try { saved = localStorage.getItem(KEY); } catch { /* private mode */ }
+  const remember = () => { try { localStorage.setItem(KEY, pick); } catch { /* private mode */ } };
+  let pick = CYCLE.includes(saved) ? saved : 'sun', kind = 'sun', left = 40, strike = 4, flash = 0;
   const next = () => {
     pick = CYCLE[(CYCLE.indexOf(pick) + 1) % CYCLE.length];
     left = pick === 'sun' ? 60 : 35;
   };
-  button.addEventListener('click', next);
+  button.addEventListener('click', () => { next(); remember(); });
+  const reset = () => { pick = 'sun'; left = 40; remember(); };
 
   // The desert turns every storm into sand.
   function here(car) {
@@ -143,5 +149,5 @@ export function createWeather(scene, world, burst, button, tint) {
 
   // Two-player games: the guest follows the host's weather.
   const set = (to) => { if (to !== pick && CYCLE.includes(to)) { pick = to; left = 60; } };
-  return { update, set, get pick() { return pick; } };
+  return { update, reset, set, get pick() { return pick; } };
 }

@@ -64,6 +64,12 @@ export function createExtras(canvas) {
     music(settings.music);
     paint();
   });
+  function reset() {
+    Object.assign(settings, { music: false, voice: true });
+    keep('legocity.sound', settings);
+    music(false);
+    paint();
+  }
   // Browsers only allow sound after a touch.
   addEventListener('pointerdown', () => music(settings.music), { once: true });
   $('voice').addEventListener('click', () => {
@@ -103,5 +109,5 @@ export function createExtras(canvas) {
   }
 
   paint();
-  return { frame };
+  return { frame, reset };
 }
