@@ -10,7 +10,7 @@ import { createZoo } from './Zoo.js';
 // tunnel. All are built once, and only the ones near the car are drawn.
 const SEEN = 700;
 
-export function createPlaces(scene, { car, world, burst, effects }) {
+export function createPlaces(scene, { car, world, burst, effects, camera, reward }) {
   const animals = [], places = [];
   const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
   const flat = (group, color, x, z, w, d, y) => {
@@ -89,7 +89,7 @@ export function createPlaces(scene, { car, world, burst, effects }) {
       }));
     },
     zoo(g, x, z) {
-      zooPark = createZoo(scene, g, x, z, { fixed, flat });
+      zooPark = createZoo(scene, g, x, z, { fixed, flat, camera, reward });
       return zooPark.update;
     },
     paint(g, x, z) {
@@ -234,5 +234,5 @@ export function createPlaces(scene, { car, world, burst, effects }) {
 
   // Where STUNT puts the car to visit each place.
   const stops = SITES.map((s) => ({ x: s.x - 92, z: s.z, heading: Math.PI / 2 }));
-  return { update, horn, stops };
+  return { update, horn, stops, zoo: zooPark };
 }

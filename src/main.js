@@ -225,7 +225,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects, { car, world });
-const places = createPlaces(scene, { car, world, burst, effects });
+const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
