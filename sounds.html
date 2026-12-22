@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lego City sound check</title>
+<style>
+  body { margin: 0; padding: 16px; background: #0f172a; color: #e2e8f0; font: 16px/1.4 system-ui, sans-serif; }
+  .row { display: grid; grid-template-columns: 1fr repeat(3, auto); gap: 8px; align-items: center; margin-bottom: 8px; }
+  button { min-height: 48px; min-width: 64px; border: 0; border-radius: 8px; background: #1e293b; color: inherit; font: inherit; }
+  button.on { background: #00f2fe; color: #0f172a; }
+  button.bad.on { background: #f59e0b; }
+  #copy { width: 100%; margin-top: 16px; }
+</style>
+<h1>Sound check</h1>
+<p>Tap Horn or Engine. Tap Bad on any that sound wrong, then Copy the list and paste it to Claude.</p>
+<div id="list"></div>
+<button id="copy">Copy the bad list</button>
+<p id="bad"></p>
+<script type="module">
+  import { horn, loadSamples } from './src/fx/Sound.js';
+  import { engine, ENGINES } from './src/fx/Engine.js';
+  const NAMES = { red: 'Red sports car', purple: 'Purple sports car', custom: 'My own car', monster: 'Monster truck', woolies: 'Woolies truck',
+    digger: 'Digger', fire: 'Fire engine', police: 'Police car', tipper: 'Tipper', mixer: 'Cement mixer', tanker: 'Tanker', tow: 'Tow truck',
+    garbage: 'Garbage truck', dozer: 'Bulldozer', icecream: 'Ice cream van', ambulance: 'Ambulance', logger: 'Log truck', flatbed: 'Flatbed',
+    snowplough: 'Snow plough', batmobile: 'Batmobile', eltoro: 'El Toro monster truck', gravedigger: 'Grave digger monster truck', dalmatian: 'Dalmatian monster truck',
+    megalodon: 'Shark monster truck', dragon: 'Dragon monster truck', dino: 'Dinosaur monster truck', unicorn: 'Unicorn monster truck', sheriff: 'Sheriff monster truck', firemonster: 'Fire monster truck',
+    motorbike: 'Motorbike', plane: 'Plane', prop: 'Small plane', seaplane: 'Seaplane',
+    jet: 'Jet', airliner: 'Big airliner', heli: 'Helicopter', xwing: 'X-wing', tie: 'TIE fighter', falcon: 'Falcon' };
+  let playing = null, started = 0;
+  const bad = new Set(), list = document.getElementById('list');
+  // Engine demo: idle, rev up to top speed, back down, every 5 seconds.
+  setInterval(() => {
+    const t = (performance.now() - started) / 1000 % 5;
+    engine(playing ? { type: playing, speed: Math.max(0, 60 * Math.sin((t - 1) / 4 * Math.PI)), airborne: false, sprung: -1, y: 0 } : null);
+  }, 50);
+  function button(row, text, act) {
+    const b = row.appendChild(document.createElement('button'));
+    b.textContent = text;
+    b.addEventListener('click', async () => { await loadSamples(); act(b); });
+    return b;
+  }
+  for (const type of Object.keys(ENGINES)) {
+    const row = list.appendChild(document.createElement('div'));
+    row.className = 'row';
+    row.append(NAMES[type] || type);
+    button(row, 'Horn', () => horn(type));
+    button(row, 'Engine', (b) => {
+      playing = playing === type ? null : type;
+      started = performance.now();
+      list.querySelectorAll('.on:not(.bad)').forEach((o) => o.classList.remove('on'));
+      b.classList.toggle('on', playing === type);
+    });
+    button(row, 'Bad', (b) => {
+      b.classList.toggle('on') ? bad.add(NAMES[type]) : bad.delete(NAMES[type]);
+      document.getElementById('bad').textContent = [...bad].join(', ');
+    }).className = 'bad';
+  }
+  document.getElementById('copy').addEventListener('click', () => navigator.clipboard.writeText(`Bad sounds: ${[...bad].join(', ') || 'none'}`));
+</script>
