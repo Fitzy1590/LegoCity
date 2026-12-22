@@ -41,7 +41,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { scene, camera, follow, update, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 document.querySelector('[aria-label="Night"]').addEventListener('click', toggleNight);
 const input = createInput(document);
@@ -91,8 +91,8 @@ const walker = createWalker(scene);
 const views = createViews(camera, setBlur);
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
-// The same switch sits in the menu and, on foot, on the play screen.
-const menuView = document.querySelector('[data-view]');
+// The same switch sits in the three-lines menu and, on foot, on the play screen.
+const menuView = document.getElementById('to-view');
 function toggleView() {
   const first = views.toggle();
   viewButton.classList.toggle('lit', first);
@@ -125,7 +125,10 @@ function setWalking(on) {
   label();
 }
 walkButton.addEventListener('click', () => setWalking(false));
-document.querySelector('[data-walk]').addEventListener('click', () => { setGarage(false); setWalking(true); });
+document.getElementById('to-walk').addEventListener('click', () => {
+  if (!garageUI.hidden) setGarage(false);
+  setWalking(true);
+});
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
@@ -172,7 +175,11 @@ function setGarage(open) {
 }
 if (saved.car) car.setType(picked, paint[picked]);
 label();
-document.getElementById('menu').addEventListener('click', () => setGarage(garageUI.hidden));
+// The three-lines menu holds every setting. The game waits while it is open.
+const settings = document.getElementById('settings');
+document.getElementById('menu').addEventListener('click', () => { settings.hidden = false; });
+settings.addEventListener('click', (e) => { if (e.target.closest('button')) settings.hidden = true; });
+document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
@@ -243,6 +250,7 @@ const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 const targets = createTargets(scene, world, burst);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
+let waited = 0;   // frames spent in the garage
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -259,10 +267,19 @@ function loop(now) {
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
+    // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
+    world.city.update(car.state.x, car.state.z);
+    if (++waited === 150) warm();
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
     garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
+    update();
+    requestAnimationFrame(loop);
+    return;
+  }
+  if (!settings.hidden) {
+    engine(null);
     update();
     requestAnimationFrame(loop);
     return;
@@ -285,7 +302,7 @@ function loop(now) {
   }
   const s = car.update(dt, input.state, world);
   let blast;
-  engine(s, input.state);
+  engine(s, input.state, dt / raw || 1);
   effects.drive(s, input.state.go && input.state.boost, dt);
   actions.update(dt, car);
   weapons.update(dt, car, input.state);

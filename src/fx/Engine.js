@@ -25,10 +25,12 @@ const loop = (level) => {
   g.connect(out());
   return g;
 };
-let rig = null, name = '', flew = false, screeched = 0;
+let rig = null, name = '', flew = false, screeched = 0, warp = 1;
 // Call every frame with the vehicle state; null for silence.
-export function engine(s, input) {
+// time: how fast the game is running, below 1 in slow motion.
+export function engine(s, input, time = 1) {
   if (!ready) return;
+  warp = 0.8 + 0.2 * time;   // slow motion drops the pitch a little, and eases back with it
   const a = audio(), t = a.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
   rig = rig || { level: loop(0), roar: loop(0), src: null, boost: null };
   if (!s) { set(rig.level.gain, 0); set(rig.roar.gain, 0); return; }
@@ -52,12 +54,12 @@ export function engine(s, input) {
   rig.boost = rig.boost || source(buffers.rocket, rig.roar);
   const fast = Math.min(1, Math.abs(s.speed) / 60);
   const hush = window.speechSynthesis?.speaking ? 0.5 : 1;   // quieter while the voice talks
-  set(rig.src.playbackRate, idle + (top - idle) * fast);
+  set(rig.src.playbackRate, (idle + (top - idle) * fast) * warp);
   set(rig.level.gain, (0.13 + 0.12 * fast) * loud * hush);
   // The booster roar: held with GO, loudest in the air.
   const boosting = input?.boost && (input.go || FLIERS[s.type]);   // as the flames show
   set(rig.roar.gain, boosting ? (s.airborne || s.y > 2 ? 0.4 : 0.22) * hush : 0);
-  set(rig.boost.playbackRate, 1.3 + fast);
+  set(rig.boost.playbackRate, (1.3 + fast) * warp);
   if (!input) return;
   if (s.sprung >= 0) boing();
   else if (s.loopEntered || (s.airborne && !flew)) whoosh();
@@ -98,7 +100,7 @@ let booms = null, rubble = null, ringing = 0, lastBoom = 0, lastCrumble = 0;
 function play(buffer, volume, speed) {
   const a = audio(), src = a.createBufferSource(), g = a.createGain();
   src.buffer = buffer;
-  src.playbackRate.value = speed;
+  src.playbackRate.value = speed * warp;
   g.gain.value = volume;
   src.connect(g).connect(out());
   src.start();
