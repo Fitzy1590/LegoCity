@@ -61,7 +61,12 @@ export function townNear(x, z) {
   return { x: i * TOWNS + (hash(i + 7, j) - 0.5) * 360, z: j * TOWNS + (hash(j, i + 13) - 0.5) * 360 };
 }
 
+// Snowy peaks and a volcano at the far edge (world/Mountains.js): no streets or buildings there.
+export const MOUNTAINS = { x: 1100, z: -10000, r: 1000 };
+export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z) < MOUNTAINS.r;
+
 export function districtAt(x, z) {
+  if (inMountains(x, z)) return 'mountain';
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
@@ -83,7 +88,7 @@ export function districtAt(x, z) {
 // Does the block centred at (x, z) draw its lower and left roads? Seas have none, deserts few.
 export function roadsAt(x, z) {
   const type = districtAt(x, z);
-  if (type === 'airport' || type === 'sea') return [false, false];
+  if (type === 'airport' || type === 'sea' || type === 'mountain') return [false, false];
   if (type !== 'desert') return [true, true];
   const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
   return [highway(z), highway(x)];

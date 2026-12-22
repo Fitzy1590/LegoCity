@@ -9,6 +9,7 @@ const HOLD = {
   0: ['Space', 'KeyE'],          // A / cross: vehicle action, feed
   1: ['KeyH'], 4: ['KeyH'],      // B / circle, L1: horn
   2: ['KeyF'],                   // X / square: missile, sword, pat
+  3: ['KeyX'],                   // Y / triangle: eject from a plane, then parachute
   5: ['ShiftLeft'],              // R1: boost
   6: ['KeyS'], 7: ['KeyW'],      // L2 reverse, R2 go
   12: ['KeyW'], 13: ['KeyS'], 14: ['KeyA'], 15: ['KeyD'],
@@ -116,6 +117,8 @@ export function createPad() {
     }
     const hit = (i) => down[i] && !before[i];
     const root = pads.length || fingers.size ? overlay() : null;
+    const turn = pads.map((p) => p.axes[2] || 0).find((v) => Math.abs(v) > 0.25);
+    if (root === garage && turn) dispatchEvent(new CustomEvent('garage-stick', { detail: turn }));
     if (root) {
       down.forEach((v, i) => { if (v) locked.add(i); });   // must be let go before it drives
       const move = down[12] || y < -DEAD ? 'up' : down[13] || y > DEAD ? 'down' : down[14] || x < -DEAD ? 'left' : down[15] || x > DEAD ? 'right' : null;

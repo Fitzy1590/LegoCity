@@ -107,6 +107,13 @@
     #hero-list button { min-height: 56px; border-radius: 14px; background: #0055BF; font-size: 13px; }
     #sword-list { display: grid; grid-template-columns: repeat(7, 44px); gap: 8px; }
     #sword-list button { height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); padding: 0; }
+    #horses { z-index: 19; justify-content: flex-start; }
+    #horses[hidden] { display: none; }
+    #horse-list, #saddle-list { display: grid; grid-template-columns: repeat(auto-fill, 96px); justify-content: center; gap: 10px; width: 100%; }
+    #horse-list button, #saddle-list button { height: 72px; border-radius: 14px; background: #7FB4E0; padding: 0; }
+    #horses .picked { outline: 4px solid #F2CD37; outline-offset: 2px; background: #10B981; }
+    #to-horses::after { content: "HORSES"; }
+    body.walking.riding #controls #swing { display: none; }
     #heroes .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
     #music.off, #foes.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
@@ -206,6 +213,7 @@
     <div id="side">
       <button class="btn small" id="to-garage" aria-label="Garage"><svg viewBox="0 0 48 32" width="1.4em" height="0.95em" aria-hidden="true"><path fill="#c91a09" d="M2 14h8l6-10h16l8 10h6v10H2z"/><path fill="#9fd8ff" d="M18 7h6v7h-10zM27 7h4l6 7H27z"/><g fill="#1b1d22"><circle cx="13" cy="25" r="6"/><circle cx="36" cy="25" r="6"/></g></svg></button>
       <button class="btn small" id="to-heroes" aria-label="Space heroes">&#9876;</button>
+      <button class="btn small" id="to-horses" aria-label="Horses">&#128014;</button>
       <button class="btn small" id="to-view" aria-label="First person view" aria-pressed="false">&#128065;</button>
       <button class="btn small" id="to-walk" aria-label="Get out and walk">&#128694;</button>
       <button class="btn small" id="play" aria-label="Game modes">&#9654;</button>
@@ -229,6 +237,14 @@
     <div id="hero-list"></div>
     <div id="sword-list"></div>
     <button class="btn wide-btn" id="hero-go">GO WALK</button>
+    <button class="btn wide-btn close" data-close>BACK</button>
+  </div>
+  <div id="horses" class="sheet" hidden>
+    <h2>HORSES</h2>
+    <div id="horse-list"></div>
+    <h2>SADDLES</h2>
+    <div id="saddle-list"></div>
+    <button class="btn wide-btn" id="horse-go">WHISTLE</button>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="left">
