@@ -27,6 +27,10 @@ function glassCab(kit, color, z, y, w, len) {
   [-1, 1].forEach((sx) => [-1, 1].forEach((sz) =>
     kit.box(color, sx * (w / 2 - 0.4), y, z + sz * (len / 2 - 0.3), 0.7, 2.4, 0.7)));
   kit.brick(color, 0, y + 2.4, z - 0.2, w, 0.8, len - 0.4);
+  [-1, 1].forEach((s) => {   // wing mirrors
+    kit.box('dark', s * (w / 2 + 0.35), y + 0.5, z + len / 2 - 0.4, 0.7, 0.2, 0.2);
+    kit.box(color, s * (w / 2 + 0.85), y + 0.3, z + len / 2 - 0.4, 0.4, 0.8, 0.7);
+  });
 }
 
 function nose(kit, color, y, z, w) {
@@ -38,6 +42,11 @@ function nose(kit, color, y, z, w) {
   });
   kit.box('grey', 0, y - 0.8, z + 0.2, w + 0.4, 0.8, 1);
   kit.box('grey', 0, y - 0.8, -z - 0.2, w + 0.4, 0.8, 1);
+  [-1, 1].forEach((s) => {   // number plates and exhaust tips
+    kit.box('white', 0, y - 0.7, s * (z + 0.75), 2.6, 0.6, 0.1);
+    kit.box('dark', 0, y - 0.55, s * (z + 0.8), 1.8, 0.25, 0.05);
+    kit.cyl('grey', s * 1.9, y - 0.5, -z - 0.8, 0.3, 0.7, 'z');
+  });
 }
 
 function sports(kit, color = 'red') {
