@@ -1,5 +1,7 @@
 import { createKit } from '../gfx/Kit.js';
 import { loadModel } from '../gfx/LDraw.js';
+import { PALETTE } from '../gfx/LegoMaterials.js';
+import { TRUCKS } from './Trucks.js';
 
 // Brick vehicle models. All face +z, ground at y 0, about 9 wide and 16 long.
 
@@ -52,24 +54,24 @@ function monster(kit, color = 'blue') {
   }));
 }
 
-function police(kit) {
+function police(kit, color = 'white') {
   sports(kit, 'black');
-  [-4.25, 4.25].forEach((x) => kit.box('white', x, 2.3, -0.8, 0.2, 1.6, 5.4));
-  kit.brick('white', 0, 7.2, -1.2, 6, 0.3, 3.6);
+  [-4.25, 4.25].forEach((x) => kit.box(color, x, 2.3, -0.8, 0.2, 1.6, 5.4));
+  kit.brick(color, 0, 7.2, -1.2, 6, 0.3, 3.6);
   kit.box('blue', -1.4, 7.8, -1.2, 2.4, 0.9, 1.2);
   kit.box('red', 1.4, 7.8, -1.2, 2.4, 0.9, 1.2);
 }
 
 // Fire engine: tall red body, grey shutters and a roof ladder.
-function fire(kit) {
+function fire(kit, color = 'red') {
   kit.box('dark', 0, 1.6, 0, 6, 1.2, 16);
   kit.box('white', 0, 2.8, 0, 8.6, 0.8, 17);
-  kit.box('red', 0, 3.6, -2.8, 8.4, 5, 11);
+  kit.box(color, 0, 3.6, -2.8, 8.4, 5, 11);
   [-4.25, 4.25].forEach((x) => [-6, -2.4, 1].forEach((z) => kit.box('grey', x, 4.2, z, 0.2, 3.6, 2.8)));
-  kit.brick('red', 0, 8.6, -2.8, 8, 0.6, 11);
-  kit.box('red', 0, 3.6, 5.8, 8.4, 2.4, 5.4);
-  glassCab(kit, 'red', 5.8, 6, 8.2, 5.2);
-  nose(kit, 'red', 3.8, 8.6, 8.4);
+  kit.brick(color, 0, 8.6, -2.8, 8, 0.6, 11);
+  kit.box(color, 0, 3.6, 5.8, 8.4, 2.4, 5.4);
+  glassCab(kit, color, 5.8, 6, 8.2, 5.2);
+  nose(kit, color, 3.8, 8.6, 8.4);
   [-1.6, 1.6].forEach((x) => kit.box('grey', x, 9.8, -2.8, 0.5, 0.5, 12));
   for (let z = -8; z <= 2.6; z += 1.5) kit.box('grey', 0, 9.9, z, 3.6, 0.3, 0.4);
   kit.box('blue', -2.4, 9.3, 5.6, 1.8, 0.9, 1.2);
@@ -78,51 +80,55 @@ function fire(kit) {
 }
 
 // Yellow wheeled excavator: cab, engine deck, two-part arm and black bucket.
-function digger(kit) {
+function digger(kit, color = 'yellow') {
   kit.box('dark', 0, 2, 0, 6.4, 1.4, 14);
-  kit.brick('yellow', 0, 3.4, -1.5, 8.4, 2.6, 10);
+  kit.brick(color, 0, 3.4, -1.5, 8.4, 2.6, 10);
   kit.box('black', 0, 3.6, -6.9, 8.6, 1, 0.8);
   glassCab(kit, 'black', 1.4, 6, 4.6, 4.4);
   kit.cyl('orange', 0, 10, 1.4, 0.7, 1);
-  kit.box('yellow', 2.9, 8, 2.4, 1.4, 1.4, 10, -0.75);
-  kit.box('yellow', 2.9, 9.2, 8.2, 1.2, 1.2, 7, 0.65);
+  kit.box(color, 2.9, 8, 2.4, 1.4, 1.4, 10, -0.75);
+  kit.box(color, 2.9, 9.2, 8.2, 1.2, 1.2, 7, 0.65);
   kit.box('black', 2.9, 4.4, 11, 3.8, 2.8, 2.6);
   for (let x = 1.6; x <= 4.2; x += 1.3) kit.box('grey', x, 3.6, 11.9, 0.5, 0.9, 0.8);
   [-4.6, 4.6].forEach((x) => [-4.4, 4.4].forEach((z) => kit.wheel(x, 3, z, 3, 2.4)));
 }
 
 // Green garbage truck: cab up front, ribbed studded hopper behind.
-function garbage(kit) {
+function garbage(kit, color = 'green') {
   kit.box('dark', 0, 1.8, 0, 6, 1.2, 17);
-  kit.brick('green', 0, 3, -3, 8.6, 7.6, 10);
+  kit.brick(color, 0, 3, -3, 8.6, 7.6, 10);
   [-4.4, 4.4].forEach((x) => [-6.5, -3.5, -0.5].forEach((z) => kit.box('lime', x, 3.6, z, 0.2, 6.2, 0.6)));
-  kit.box('green', 0, 3, 5.6, 8.4, 2.6, 5.6);
-  glassCab(kit, 'green', 5.6, 5.6, 8.2, 5.4);
-  nose(kit, 'green', 3.2, 8.4, 8.4);
+  kit.box(color, 0, 3, 5.6, 8.4, 2.6, 5.6);
+  glassCab(kit, color, 5.6, 5.6, 8.2, 5.4);
+  nose(kit, color, 3.2, 8.4, 8.4);
   [-2.4, 2.4].forEach((x) => kit.cyl('orange', x, 9.4, 5.4, 0.7, 1.2));
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-const MODELS = { red: sports, monster, police, fire, digger, garbage };
-// Real set models (LDraw) that replace the simple ones once loaded. yaw turns the nose to +z.
+const MODELS = { red: sports, monster, police, fire, digger, garbage, ...TRUCKS };
+// Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
+// to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
   // The sports set is black; the hero car is painted red.
-  red: ['sports', 0, { 0: 0xc91a09, 2: 0xc91a09 }],
-  purple: ['sports', 0, { 0: 0x8a3fc0, 2: 0x8a3fc0 }],
-  police: ['police', -Math.PI / 2], fire: ['fire', Math.PI / 2], digger: ['digger', 0],
-  garbage: ['garbage', -Math.PI / 2], dozer: ['dozer', 0], snowplough: ['snowplough', 0],
-  logger: ['logger', 0], flatbed: ['flatbed', 0],
+  red: ['sports', 0, [0, 2], 'red'], purple: ['sports', 0, [0, 2], 'purple'],
+  police: ['police', -Math.PI / 2, [2]], fire: ['fire', Math.PI / 2, [3]], digger: ['digger', 0, [1]],
+  garbage: ['garbage', -Math.PI / 2, [4, 6]], dozer: ['dozer', 0, [5]], snowplough: ['snowplough', 0, [6]],
+  logger: ['logger', 0, [4]], flatbed: ['flatbed', 0, [5]],
 };
 
-// Builds the named model into group. color overrides the body colour (used for parked cars).
+// Builds the named model into group. color (a palette key) repaints the bodywork.
 export function buildModel(group, type, color) {
+  group.clear();
   const kit = createKit();
-  (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined));
+  (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
   kit.build(group);
   const real = LDRAW[type];
   const token = (group.userData.token = Symbol());
   if (!real) return;
-  loadModel(real[0], 10, 16, real[1], real[2]).then((mesh) => {
+  const [set, yaw, body, stock] = real;
+  const rgb = PALETTE[color || stock];
+  const paint = rgb === undefined ? undefined : Object.fromEntries(body.map((i) => [i, rgb]));
+  loadModel(set, 10, 16, yaw, paint).then((mesh) => {
     if (group.userData.token !== token) return;   // another vehicle was picked meanwhile
     group.clear();
     group.add(mesh);

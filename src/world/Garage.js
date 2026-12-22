@@ -127,8 +127,9 @@ export function createGarage(environment) {
   return {
     scene,
     camera,
-    show(type) { buildModel(car, type); },
+    show(type, color) { buildModel(car, type, color); },
     spinFast() { boost = 8; },
+    turn(radians) { spin += radians; },
     update(dt, aspect) {
       boost *= Math.exp(-1.5 * dt);
       spin += dt * (0.5 + boost);
@@ -139,7 +140,7 @@ export function createGarage(environment) {
         Object.assign(camera, { aspect, fov });
         camera.updateProjectionMatrix();
         camera.position.set(30, 50, 62);
-        camera.lookAt(0, aspect < 1 ? -9 : -3, 0);
+        camera.lookAt(0, aspect < 1 ? -14 : -3, 0);
       }
     },
   };
