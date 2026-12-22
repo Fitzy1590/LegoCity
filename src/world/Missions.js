@@ -6,6 +6,8 @@ import { note } from '../fx/Sound.js';
 import { SPRINGS } from './Party.js';
 import { showEnd } from '../fx/EndScreen.js';
 import { startFire } from './modes/FireEngineMode.js';
+import { startGarbage } from './modes/GarbageTruckMode.js';
+import { startPolice } from './modes/PoliceChaseMode.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -16,7 +18,8 @@ const GATES = 5;   // boards to smash in the boards mission
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
   fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
-  police: ['POLICE', 'Catch the robber!', 90, 'CATCH THE ROBBER'],
+  police: ['POLICE', 'Catch the robber! Bump the black car.', 120, 'CATCH THE ROBBER'],
+  garbage: ['RUBBISH', 'Pick up the bricks with your rubbish truck.', 240, 'PICK UP BRICKS'],
   delivery: ['PARCELS', 'Deliver the parcels.', 130, 'DELIVER PARCELS'],
   taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
   pigs: ['PIGS', 'The pigs got out! Find them.', 130, 'FIND THE PIGS'],
@@ -241,35 +244,8 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   const START = {
     fire: (s) => startFire(ctx, ride_('fire', s)),
-    police(s) {
-      const first = spot(s, 45, 70);
-      const robber = vehicle('red', 'black', first.x, first.z, Math.atan2(first.ux, first.uz));
-      figure(robber, 0x1b1d22, 0, -4);
-      // Follow the loop the robber started on.
-      const loop = world.lanes.find((l) => l.some(([x, z], i) => {
-        const [nx, nz] = l[(i + 1) % l.length];
-        return Math.abs(Math.hypot(first.x - x, first.z - z) + Math.hypot(nx - first.x, nz - first.z) - Math.hypot(nx - x, nz - z)) < 0.1;
-      })) || world.lanes[0];
-      let next = 0, best = Infinity;
-      loop.forEach(([x, z], i) => {
-        const d = Math.hypot(x - first.x, z - first.z);
-        if ((x - first.x) * first.ux + (z - first.z) * first.uz > 1 && d < best) { best = d; next = i; }
-      });
-      target = robber.position;
-      return (dt, car) => {
-        const [x, z] = loop[next], dx = x - robber.position.x, dz = z - robber.position.z, d = Math.hypot(dx, dz);
-        if (d < 2) next = (next + 1) % loop.length;
-        else {
-          robber.position.x += (dx / d) * 17 * dt;
-          robber.position.z += (dz / d) * 17 * dt;
-          robber.rotation.y = Math.atan2(dx, dz);
-        }
-        if (near(car, robber.position, 10)) {
-          car.speed *= 0.3;
-          done('police', 'You caught him.');
-        }
-      };
-    },
+    police: (s) => startPolice(ctx, ride_('police', s)),
+    garbage: (s) => startGarbage(ctx, ride_('garbage', s)),
     delivery(s) {
       let left = 3, drop;
       const next = (from) => {
