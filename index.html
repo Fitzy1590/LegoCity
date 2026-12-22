@@ -103,6 +103,14 @@
     #mission[hidden] { display: none; }
     #mission img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; }
     #mission b { font: 800 13px/1.2 system-ui, sans-serif; }
+    #mission-gauge { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+    #mission-gauge[hidden] { display: none; }
+    #mission-gauge::before { width: 18px; height: 18px; content: ""; background: #3fa9f5; border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
+    #mission-gauge span { width: 92px; height: 14px; border-radius: 7px; background: #334155; overflow: hidden; }
+    #mission-gauge i { display: block; height: 100%; background: #3fa9f5; }
+    #mission-gauge.low span { outline: 3px solid #F59E0B; }
+    #controls button.hint { animation: hint .6s infinite alternate; }
+    @keyframes hint { to { transform: scale(1.18); box-shadow: 0 0 0 8px #39ff88; } }
     #mission-count { font: 800 18px/1.2 system-ui, sans-serif; color: #00F2FE; }
     .time { display: flex; align-items: center; gap: 6px; }
     .time span { width: 92px; height: 10px; border-radius: 5px; background: #334155; overflow: hidden; }
@@ -187,6 +195,7 @@
     <div>
       <b id="mission-goal"></b>
       <div id="mission-count"></div>
+      <div id="mission-gauge" hidden><span><i></i></span></div>
       <div class="time"><span><i id="mission-bar"></i></span><em id="mission-secs"></em></div>
     </div>
     <button class="btn small" id="mission-stop" aria-label="Stop mission">&#10005;</button>
