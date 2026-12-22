@@ -4,6 +4,7 @@ import { createColorMaterial } from '../gfx/LegoMaterials.js';
 import { MODELS } from '../vehicle/Models.js';
 import { note } from '../fx/Sound.js';
 import { SPRINGS } from './Party.js';
+import { showEnd } from '../fx/EndScreen.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
@@ -148,7 +149,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   const tally = document.getElementById('mission-count');
   const bar = document.getElementById('mission-bar');
   const secs = document.getElementById('mission-secs');
-  const result = document.getElementById('result');
   const pictureOf = (id) => `assets/missions/${id}.jpg`;
   let icon = '';   // the running mission's id
   let got = 0, of = 1, left = 0, limit = 1;
@@ -164,19 +164,22 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     bar.style.background = left < limit * 0.25 ? '#F59E0B' : '#10B981';
     secs.textContent = Math.ceil(left);
   }
-  function finish(stars) {
+  function finish(stars, title) {
     card.hidden = true;
     target = null;
-    document.getElementById('result-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-    document.getElementById('result-pic').src = pictureOf(icon);
-    result.hidden = false;
-    linger = 15;   // then back to free driving by itself
+    showEnd({
+      title,
+      count: '★'.repeat(stars) + '☆'.repeat(3 - stars),
+      onAgain: () => start(icon, player),
+      onChoose: () => { stop(); open(); },
+      onRoam: stop,
+    });
   }
 
   const ding = () => [659, 880].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
 
   // ---- the missions: each start() returns an update(dt, s) ----
-  let run = null, clock = 0, over = false, holding = false, linger = 0;
+  let run = null, clock = 0, over = false, holding = false;
 
   function stop() {
     props.forEach((g) => scene.remove(g));
@@ -184,7 +187,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     target = null;
     run = null;
     over = holding = false;
-    card.hidden = result.hidden = true;
+    card.hidden = true;
   }
   function done(id, words) {
     over = true;
@@ -192,13 +195,13 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i * 0.12, 0.16, 'triangle', 0.13));
     award(id);
     show(of, of);
-    finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1);
+    finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1, 'WELL DONE!');
   }
   function timeUp() {
     over = true;
     speak('Good try! Play again?');
     [523, 659, 784].forEach((f, i) => note(f, i * 0.14, 0.18, 'triangle', 0.12));
-    finish(got > 0 ? 2 : 1);
+    finish(got > 0 ? 2 : 1, 'TRY AGAIN!');
   }
   const near = (s, p, r = 11) => s.y < 12 && Math.hypot(p.x - s.x, p.z - s.z) < r;
 
@@ -530,6 +533,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
 
   // ---- menu ----
+  function open() { sheet.hidden = false; }
   const sheet = document.getElementById('play-sheet');
   let player = null;
   document.getElementById('play').addEventListener('click', () => { sheet.hidden = false; });
@@ -547,10 +551,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   Object.entries(LIST).forEach(([id, [name]]) => tile(name, pictureOf(id), () => start(id, player)));
   // A mode of your own: its name, a picture, and what to run when it is picked.
   const addMode = (name, picture, pick) => tile(name, picture, () => { stop(); pick(); });
-  const open = () => { sheet.hidden = false; };
   document.getElementById('mission-stop').addEventListener('click', stop);
-  document.getElementById('result-ok').addEventListener('click', stop);
-  document.getElementById('result-again').addEventListener('click', () => { if (player) start(icon, player); });
 
   function update(dt, s) {
     player = s;
@@ -562,7 +563,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
         if (!left) timeUp();
       }
     }
-    if (over && (linger -= dt) <= 0) stop();
     hitBoards(s);
     guide(s, clock);
   }
