@@ -273,6 +273,14 @@ Object.assign(MOMENTS, {
   touchdown: sound([0, { len: 0.28, f: line(130, 48, 0.2), noise: 2.5, low: 0.08, rise: 0.003, fall: 0.22, drive: 3 }], [0.16, note(784, 0.3)], [0.3, note(1047, 0.45)]),
 });
 
+// Web swinging and cape gliding: the web shot, the swing past, the cape opening, a soft landing.
+Object.assign(MOMENTS, {
+  thwip: sound([0, { len: 0.16, f: line(500, 2600, 0.12), saw: 0.25, noise: 3, low: 0.75, rise: 0.004, fall: 0.07 }], [0.15, { len: 0.06, f: line(900, 500, 0.05), noise: 2, low: 0.5, fall: 0.04 }]),
+  swing: sound([0, { len: 0.7, f: arc(120, 320, 0.7), saw: 0.15, noise: 3.5, low: 0.16, rise: 0.3, fall: 0.35 }]),
+  cape: sound(...[0, 0.1, 0.19, 0.27].map((at, i) => [at, { len: 0.11, f: line(130 - i * 8, 70, 0.1), noise: 4, low: 0.11 + i * 0.02, rise: 0.02, fall: 0.07, drive: 1.5 }])),
+  alight: sound([0, { len: 0.22, f: line(150, 60, 0.16), noise: 2, low: 0.1, rise: 0.003, fall: 0.18, drive: 2 }], [0.07, { len: 0.12, noise: 1.5, low: 0.35, fall: 0.1 }]),
+});
+
 // Rushing air. Call every frame while it should blow; it dies away by itself when the calls stop.
 let air = null;
 export function wind(volume, pitch) {
