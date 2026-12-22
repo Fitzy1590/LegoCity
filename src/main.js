@@ -11,7 +11,7 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createTraffic } from './world/Traffic.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-import { horn, FX } from './fx/Sound.js';
+import { horn, note, FX } from './fx/Sound.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
@@ -41,6 +41,8 @@ import { createWalker } from './vehicle/Walker.js';
 import { createViews } from './controls/Views.js';
 import { createMissions } from './world/Missions.js';
 import { createTargets } from './world/Targets.js';
+import { createToys } from './world/Toys.js';
+import { createPals } from './fx/Pals.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -75,12 +77,18 @@ camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 // Horn and ACTION: each vehicle has its own.
 const actions = createActions(scene, traffic);
 const actionButton = document.querySelector('[data-action="action"]');
-function beep() { horn(car.state.type); }
+// The pet in the car joins in with the horn.
+function bark() {
+  const kind = document.querySelector('[data-pet].picked')?.dataset.pet;
+  const calls = { puppy: [380, 320], kitten: [900, 700], bunny: [1300, 1500], dino: [220, 160] }[kind];
+  calls?.forEach((f, i) => note(f, 0.25 + i * 0.16, 0.12, 'sawtooth', 0.09, f * 0.7));
+}
+function beep() { horn(car.state.type); bark(); }
 function label() {
   actionButton.textContent = walking ? 'JUMP' : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label;
   document.getElementById('controls').classList.toggle('armed', !walking && car.state.type in ARMED);
 }
-input.on('horn', (down) => { if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); } });
+input.on('horn', (down) => { if (down) { beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); } });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
 input.on('action', (down) => {
   if (!down) return;
@@ -149,7 +157,7 @@ const garage = createGarage(environment);
 const saved = JSON.parse(localStorage.getItem('legocity.garage') || '{}');
 let picked = saved.car || 'red';
 const paint = saved.paint || {};
-let driver = saved.driver || 'none', sticker = saved.sticker || 'none';
+let driver = saved.driver || 'none', sticker = saved.sticker || 'none', pet = saved.pet || 'none';
 Object.assign(build, saved.build);
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
@@ -157,13 +165,14 @@ const ocean = createOcean(scene);
 let ashore = { x: 0, z: 0 };   // where the last land vehicle was, to go back to
 const boosters = createBoosters(scene);
 const wash = createCarWash(scene);
-riders.set(driver, sticker);
+riders.set(driver, sticker, pet);
 const mark = (attr, value) => garageUI.querySelectorAll(`[${attr}]`)
   .forEach((b) => b.classList.toggle('picked', b.getAttribute(attr) === value));
 function choose() {
   car.setType(picked, paint[picked]);
-  garage.show(picked, paint[picked], driver, sticker);
-  riders.set(driver, sticker);
+  garage.show(picked, paint[picked], driver, sticker, pet);
+  riders.set(driver, sticker, pet);
+  mark('data-pet', pet);
   mark('data-driver', driver);
   mark('data-sticker', sticker);
   garageUI.querySelector('.parts').hidden = picked !== 'custom';
@@ -171,7 +180,7 @@ function choose() {
   mark('data-car', picked);
   mark('data-paint', paint[picked]);
   label();
-  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, build }));
+  localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
 function setGarage(open) {
   replay.cancel();
@@ -194,6 +203,8 @@ garageUI.addEventListener('click', (e) => {
   if (swatch) paint[picked] = swatch.dataset.paint;
   const who = e.target.closest('[data-driver]'), decal = e.target.closest('[data-sticker]');
   const part = e.target.closest('[data-part]'), tab = e.target.closest('[data-tab]');
+  const friend = e.target.closest('[data-pet]');
+  if (friend) pet = friend.dataset.pet;
   if (who) driver = who.dataset.driver;
   if (decal) sticker = decal.dataset.sticker;
   if (part) build[part.dataset.part] = (build[part.dataset.part] + 1) % PARTS[part.dataset.part].length;
@@ -202,7 +213,8 @@ garageUI.addEventListener('click', (e) => {
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
     if (tab.dataset.tab === 'map') map.draw();
   }
-  if (pick || swatch || who || decal || part) choose();
+  if (pick || swatch || who || decal || part || friend) choose();
+  if (friend) bark();
   if (pick) beep();   // hear the new vehicle
   if (e.target.closest('[data-honk]')) beep();
   if (e.target.closest('[data-spin]')) garage.spinFast();
@@ -264,14 +276,18 @@ const pickups = createPickups(scene, world.city.fixedLoops, say);
 const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
-const railway = createRailway(scene, effects);
+const railway = createRailway(scene, effects, { car, world });
 const places = createPlaces(scene, { car, world, burst, effects });
+places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
 world.city.onBuild = (chunk) => { world.smash.add(chunk.meshes); pickups.add(chunk); pads.add(chunk); };
 world.city.onDrop = (chunk) => { world.smash.remove(chunk.meshes); pickups.drop(chunk); pads.drop(chunk); };
 const extras = createExtras(canvas);
 const missions = createMissions(scene, { world, burst, speak, award, jumpTo });
 const targets = createTargets(scene, world, burst);
+const toys = createToys(scene, world, burst);
+const pals = createPals(scene, world, burst);
+document.getElementById('ramp-drop').addEventListener('click', () => pals.dropRamp(car.state));
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 
 let waited = 0;   // frames spent in the garage
@@ -355,12 +371,14 @@ function loop(now) {
   pads.update(dt, car);
   sky.update(dt, s);
   train.update(dt, s);
-  railway.update(dt, s);
+  railway.update(dt, s, input.state);
   places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
   missions.update(dt, s);
   targets.update(dt, s);
+  toys.update(dt, s);
+  pals.update(dt, s);
 
   if (s.crashed > CRASH_SPEED) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
@@ -379,6 +397,7 @@ function loop(now) {
     cheered = true;
     party.celebrate(s.x, s.y, s.z, s.heading);
     award('jump');
+    bark();
   }
   // Arena: the wheels throw up clumps of dirt.
   const A = world.arena;
@@ -499,6 +518,8 @@ function stroll(dt, raw, now) {
   missions.update(dt, s);
   party.update(dt);
   places.update(dt, s);
+  toys.update(dt, s);
+  pals.update(dt, s);
   skyPlanes.update(dt, s);
   traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed }, () => {});   // nobody gets run over
   views.lens();
