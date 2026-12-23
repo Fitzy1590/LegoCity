@@ -55,12 +55,30 @@ export function createFarCity(scene, built, grounds, road) {
   const floors = layer(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), 6000);
 
   const m = new THREE.Matrix4(), tint = new THREE.Color();
-  function put(mesh, color, x, y, z, w, h, d) {
-    const i = mesh.count;
-    if (i >= mesh.instanceMatrix.count) return;
-    mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z));
-    mesh.setColorAt(i, tint.set(typeof color === 'string' ? PALETTE[color] : color));
-    mesh.count = i + 1;
+  // What one chunk's stand-ins are never changes, so each is worked out once and kept: working out the
+  // whole skyline again every time a chunk was built was a hitch.
+  const cache = new Map();
+  let into = null;
+  const put = (...a) => into.push(a);
+  // One chunk's parts as ready-made instance data, so putting the skyline together is only copying.
+  function pack(parts) {
+    return [boxes, cones, floors].map((mesh) => {
+      const mine = parts.filter((p) => p[0] === mesh);
+      const matrices = new Float32Array(mine.length * 16), colors = new Float32Array(mine.length * 3);
+      mine.forEach(([, color, x, y, z, w, h, d], i) => {
+        m.makeScale(w, h, d).setPosition(x, y, z).toArray(matrices, i * 16);
+        tint.set(typeof color === 'string' ? PALETTE[color] : color).toArray(colors, i * 3);
+      });
+      return { mesh, matrices, colors };
+    });
+  }
+  function place({ mesh, matrices, colors }) {
+    const n = Math.min(matrices.length / 16, mesh.instanceMatrix.count - mesh.count);
+    if (n <= 0) return;
+    const full = n * 16 === matrices.length;
+    mesh.instanceMatrix.array.set(full ? matrices : matrices.subarray(0, n * 16), mesh.count * 16);
+    mesh.instanceColor.array.set(full ? colors : colors.subarray(0, n * 3), mesh.count * 3);
+    mesh.count += n;
   }
   const box = (...a) => put(boxes, ...a);
   const cone = (...a) => put(cones, ...a);
@@ -112,31 +130,47 @@ export function createFarCity(scene, built, grounds, road) {
     for (let i = cx - span; i <= cx + span; i++) {
       for (let j = cz - span; j <= cz + span; j++) {
         if (Math.hypot(i - cx, j - cz) * CHUNK > REACH || built.has(`${i},${j}`)) continue;
-        for (const dx of [30, 90]) {
-          for (const dz of [30, 90]) {
-            const x = i * CHUNK + dx, z = j * CHUNK + dz;
-            if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) continue;
-            let type = districtAt(x, z);
-            if (type === 'adelaide') {
-              const what = adelaideBlock(x, z);
-              if (what !== 'oval') put(floors, grounds[what === 'water' ? 'river' : what === 'downtown' || what === 'midtown' ? 'paving' : 'park'], x, 0.12, z, 60, 1, 60);
-              type = what;
-            }
-            if (type === 'airport' || siteAt(x, z)) continue;
-            if (grounds[type]) {
-              const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
-              put(floors, grounds[type], x, 0.12, z, size, 1, size);
-            }
-            const [low, left] = roadsAt(x, z);
-            if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
-            if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
-            if (type === 'freeway' && x > FREEWAY.x) put(floors, road, FREEWAY.x, 0.25, z, 36, 1, 60);
-            if (!['river', 'freeway', 'water', 'oval', 'park', 'green', 'square', 'parliament', 'landmark'].includes(type) && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
-          }
-        }
+        const key = `${i},${j}`;
+        if (!cache.has(key)) cache.set(key, pack(work(i, j)));
+        cache.get(key).forEach(place);
       }
     }
-    [boxes, cones, floors].forEach((mesh) => { mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; });
+    for (const mesh of [boxes, cones, floors]) {
+      // Only the part in use goes to the graphics chip.
+      for (const [data, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor, 3]]) {
+        data.clearUpdateRanges();
+        data.addUpdateRange(0, mesh.count * size);
+        data.needsUpdate = true;
+      }
+    }
+    if (cache.size > 2000) cache.clear();   // a very long drive
+  }
+
+  function work(i, j) {
+    into = [];
+    for (const dx of [30, 90]) {
+      for (const dz of [30, 90]) {
+        const x = i * CHUNK + dx, z = j * CHUNK + dz;
+        if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) continue;
+        let type = districtAt(x, z);
+        if (type === 'adelaide') {
+          const what = adelaideBlock(x, z);
+          if (what !== 'oval') put(floors, grounds[what === 'water' ? 'river' : what === 'downtown' || what === 'midtown' ? 'paving' : 'park'], x, 0.12, z, 60, 1, 60);
+          type = what;
+        }
+        if (type === 'airport' || siteAt(x, z)) continue;
+        if (grounds[type]) {
+          const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
+          put(floors, grounds[type], x, 0.12, z, size, 1, size);
+        }
+        const [low, left] = roadsAt(x, z);
+        if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
+        if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
+        if (type === 'freeway' && x > FREEWAY.x) put(floors, road, FREEWAY.x, 0.25, z, 36, 1, 60);
+        if (!['river', 'freeway', 'water', 'oval', 'park', 'green', 'square', 'parliament', 'landmark'].includes(type) && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
+      }
+    }
+    return into;
   }
 
   // Studs, and the big set models in the start area, are left out once far behind. Layers, not `visible`,
@@ -155,6 +189,23 @@ export function createFarCity(scene, built, grounds, road) {
     }
   }
 
+  // Chunks just beyond reach are worked out a couple a frame, so they are ready before they show.
+  let queue = [], centre = '';
+  function ahead(cx, cz) {
+    if (centre !== `${cx},${cz}`) {
+      centre = `${cx},${cz}`;
+      queue = [];
+      const span = Math.ceil(REACH / CHUNK) + 1;
+      for (let i = cx - span; i <= cx + span; i++) {
+        for (let j = cz - span; j <= cz + span; j++) if (Math.hypot(i - cx, j - cz) * CHUNK <= REACH + CHUNK && !cache.has(`${i},${j}`)) queue.push([i, j]);
+      }
+    }
+    for (let n = 0; n < 2 && queue.length; n++) {
+      const [i, j] = queue.pop();
+      if (!cache.has(`${i},${j}`)) cache.set(`${i},${j}`, pack(work(i, j)));
+    }
+  }
+
   let last = '', at = 0;
   // Called each frame. Rebuilds at most twice a second, and only when something changed.
   return function update(x, z, version) {
@@ -162,6 +213,7 @@ export function createFarCity(scene, built, grounds, road) {
     boxes.visible = cones.visible = floors.visible = on;
     const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK), key = `${on},${cx},${cz},${version}`;
     const now = performance.now();
+    if (on) ahead(cx, cz);
     if (key === last || now - at < 500) return;
     last = key;
     at = now;
