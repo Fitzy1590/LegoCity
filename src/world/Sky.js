@@ -11,7 +11,7 @@ const CELL = 150, RANGE = 2, LOW = 60, BACK_AFTER = 45, STAR_TIME = 14;
 const COLOURS = [0xff3b30, 0xffcc00, 0x34c759, 0x0a84ff, 0xff58b8, 0xaf52de];
 
 export function createSky(scene, burst, addGold, tallest = 105) {
-  const cruise = tallest + 40;   // middle of an aircraft flying at its ceiling
+  const cruise = tallest + 95;   // middle of an aircraft flying at its ceiling
   const material = (colour, more) => new THREE.MeshStandardMaterial({ color: colour, roughness: 0.3, ...more });
   const meshes = {};
   function pool(name, geometry, mat, max) {
