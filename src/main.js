@@ -52,6 +52,7 @@ import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
+import { createPitStop } from './world/PitStop.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
@@ -60,6 +61,7 @@ import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
+import { createInteriors } from './world/Interiors.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
 import { createAerial } from './vehicle/Aerial.js';
@@ -172,7 +174,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -183,7 +185,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) { if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
+  else if (walking) { if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -205,6 +207,15 @@ const heroes = createHeroes(scene, walker, burst);
 const aerial = createAerial(scene, walker, heroes);
 let heroModes = null;
 const horses = createHorses(scene, walker);
+// Doors on the landmarks and airports, and the rooms behind them (walk mode only).
+const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
+// Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
+function leaveRoom(walk) {
+  if (!inside.room) return;
+  inside.leave(walk ? walker : null);
+  showScene(scene, camera);
+  views.snap();
+}
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
@@ -230,6 +241,7 @@ function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
   if (on === walking) return;
+  if (!on && inside.room) leaveRoom(true);   // the car never follows you into a room
   if (on) { kart.stop(); setDive(false); leaveMoon(); }   // nothing else may keep the screen
   replay.cancel();
   slowMo.stop();
@@ -301,8 +313,18 @@ document.getElementById('horse-go').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (walking && !horses.riding && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
-  setWalking(true);
+  walkAsDriver();
 });
+// WALK is always on foot as yourself: the driver picked in the garage, whatever you were before.
+function walkAsDriver() {
+  heroModes.stop(true);
+  heroes.use('driver');
+  if (!walking) return setWalking(true);
+  horses.dismount(world);
+  aerial.stop();
+  heroes.dress(driver);
+  label();
+}
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
@@ -351,7 +373,9 @@ function choose() {
   label();
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
+let pit = null;   // made once the mode menu exists
 function setGarage(open) {
+  pit?.stop();
   setDive(false);
   replay.cancel();
   if (open) { missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
@@ -503,6 +527,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  leaveRoom();
   setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();
@@ -600,6 +625,15 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
+// Pit stop (world/PitStop.js): wheels, fuel and a wash in the garage, on the player's own vehicle.
+function openPit() {
+  setGarage(true);
+  // Only things with wheels come into the pits.
+  if (BOATS[picked] || PLANES.includes(picked)) garage.show('red', paint.red, driver, sticker, pet);
+  pit.start();
+}
+pit = createPitStop({ garage, garageUI, speak, onDone: () => award('pit'), onQuit: () => { closeEnd(); setGarage(false); }, onChoose: () => { setGarage(false); missions.open(); } });
+missions.addMode('PIT STOP', 'assets/missions/pit.jpg', openPit);
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 // Train mode: aboard the steam train at the station. HORN blows its whistle; the arrow button gets off.
 missions.addMode('TRAIN', 'assets/missions/train.jpg', () => {
@@ -947,6 +981,7 @@ function loop(now) {
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
+    pit.update(raw);
     garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
     update();
     return;
@@ -1185,7 +1220,25 @@ const eject = createEject(scene, {
 });
 
 const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the parachute in
+// Indoors: only the room and the walker run, and only the room is drawn.
+function indoors(dt, raw) {
+  const s = walker.update(dt, input.state, inside.room.world);
+  engine(null);
+  views.lens();
+  walker.group.visible = !views.first;
+  views.walk(raw, s, [], walker.size);
+  heroes.update(raw, camera, views.first);
+  if (inside.update(dt, s)) leaveRoom(true);
+}
 function stroll(dt, raw, now) {
+  if (inside.room) return indoors(dt, raw);
+  const door = !horses.riding && !eject.on && walker.state.type === 'walker' && !walker.state.airborne && inside.at(walker.state);
+  if (door) {
+    aerial.stop();
+    showScene(inside.enter(door, walker).scene, camera);
+    views.snap();
+    return indoors(dt, raw);
+  }
   eject.update(dt, true);
   // Sky heroes fly themselves, except on horseback or under a parachute.
   const flying = heroes.power && !horses.riding && !eject.on;
