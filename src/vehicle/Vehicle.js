@@ -259,6 +259,7 @@ export function createVehicle(scene, type = 'red') {
       state.y += 0.5;
     }
 
+    keepDry(w, fromX, fromZ);
     group.position.set(state.x, state.y, state.z);
     group.quaternion.identity();
     group.rotation.y = state.heading;
@@ -295,6 +296,27 @@ export function createVehicle(scene, type = 'red') {
       group.rotation.z = state.lean;
     }
     return state;
+  }
+
+  // Only boats go on water. At the edge a land vehicle slides along the shore or bumps back; one that
+  // jumps in comes straight out again where it was last on dry ground.
+  let dry = null;
+  function keepDry(w, fromX, fromZ) {
+    if (state.airborne || state.y > 1.5 || !w.isWater) return;
+    const B = w.bridge;   // the open drawbridge throws cars back out by itself (world/Targets.js)
+    if (B && state.x > B.g0 - 8 && state.x < B.g1 + 8 && Math.abs(state.z - B.z) <= B.halfW) return;
+    const way = state.speed < 0 ? -1 : 1, nx = Math.sin(state.heading) * 7 * way, nz = Math.cos(state.heading) * 7 * way;
+    const wet = (x, z) => w.isWater(x, z) || w.isWater(x + nx, z + nz);
+    if (!wet(state.x, state.z)) { dry = { x: state.x, z: state.z }; return; }
+    if (!w.isWater(fromX, fromZ)) {
+      if (!wet(state.x, fromZ)) state.z = fromZ;
+      else if (!wet(fromX, state.z)) state.x = fromX;
+      else { state.x = fromX; state.z = fromZ; state.speed *= -0.35; return; }
+      state.speed *= 0.97;
+      return;
+    }
+    const out = dry && !w.isWater(dry.x, dry.z) && Math.hypot(dry.x - state.x, dry.z - state.z) < 250 ? dry : w.roadPoint(state.x, state.z);
+    if (out) Object.assign(state, { x: out.x, z: out.z, speed: 0 });
   }
 
   function updateAfloat(dt, input) {
