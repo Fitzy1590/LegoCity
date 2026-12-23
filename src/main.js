@@ -1066,6 +1066,7 @@ function stroll(dt, raw, now) {
 
 window.booted = true;
 document.getElementById('stuck')?.remove();
+document.getElementById('stuck-why')?.remove();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
