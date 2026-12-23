@@ -321,7 +321,7 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
         ship.g.visible = false;
         blast = world.smash.blast(target.x, target.z, BLAST);
         collect();
-        slowMo.start(5500);
+        slowMo.wreck(5500);
         sound('boom');
         effects.explode(target.x, 4, target.z, 90);
         scene.add(ring, flash);
