@@ -58,6 +58,23 @@ export const CITY = { x: Math.cos(turn) * 1000, z: Math.sin(turn) * 1000 };
 const away = turn + Math.PI + (random() - 0.5);
 export const DESERT = { x: Math.cos(away) * 2700, z: Math.sin(away) * 2700 };
 
+// Famous places (world/Wonders.js), each a 240-unit square well clear of the start, the river, the
+// airports and Adelaide. The pyramids and Uluru go wherever this map's desert is.
+export const LANDMARKS = [
+  { kind: 'colosseum', x: -2400, z: 0 }, { kind: 'liberty', x: -2400, z: 960 },
+  { kind: 'eiffel', x: 1920, z: 0 }, { kind: 'opera', x: 1920, z: 960 }, { kind: 'bigben', x: 1920, z: -960 },
+];
+for (const kind of ['pyramids', 'uluru']) {
+  const clear = (x, z) => !inAdelaide(x, z) && Math.abs(x - 420) > 200 && Math.abs(x - FREEWAY.x) > 200
+    && ![AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 360 && Math.abs(x - a.x) < 700)
+    && LANDMARKS.every((l) => Math.hypot(l.x - x, l.z - z) >= 480);
+  const spot = [[0, 0], [0, 480], [0, -480], [480, 0], [-480, 0], [480, 480], [-480, -480], [960, 0], [-960, 0], [0, 960]]
+    .map(([dx, dz]) => ({ x: Math.round((DESERT.x + dx) / 240) * 240, z: Math.round((DESERT.z + dz) / 240) * 240 }))
+    .find((p) => clear(p.x, p.z));
+  if (spot) LANDMARKS.push({ kind, ...spot });
+}
+const landmarkAt = (x, z) => LANDMARKS.some((l) => Math.abs(x - l.x) < 120 && Math.abs(z - l.z) < 120);
+
 const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'kingdom', 'dino', 'fair',
   'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown'];
 
@@ -76,6 +93,7 @@ export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z
 export function districtAt(x, z) {
   if (inMountains(x, z)) return 'mountain';
   if (inAdelaide(x, z)) return 'adelaide';   // the same every time (world/AdelaideMap.js)
+  if (landmarkAt(x, z)) return 'landmark';
   if (x > RIVER.x0 && x < RIVER.x1) return 'river';
   if (Math.abs(x - FREEWAY.x) < 60 && z > FREEWAY.z0 && z < FREEWAY.z1) return 'freeway';
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
@@ -100,6 +118,8 @@ export function districtAt(x, z) {
 export function roadsAt(x, z) {
   const type = districtAt(x, z);
   if (type === 'adelaide') return adelaideRoads(x, z);
+  // A road all round each famous place, none across it.
+  if (type === 'landmark') return [LANDMARKS.some((l) => z === l.z - 90 && Math.abs(x - l.x) < 120), LANDMARKS.some((l) => x === l.x - 90 && Math.abs(z - l.z) < 120)];
   if (type === 'airport' || type === 'sea' || type === 'mountain') return [false, false];
   // Over the river only the bridges; the riverside road runs along the west bank.
   if (type === 'river') return [onBridge(z - 30), x - 30 === RIVER.x0];

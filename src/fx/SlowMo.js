@@ -7,6 +7,9 @@ export const slowMo = {
     const now = performance.now();
     if (!quiet || now > this.until + quiet) this.until = now + ms;
   },
+  // Slow motion when things get destroyed: off unless switched on in the menu.
+  wrecks: localStorage.getItem('legocity.slowmo') === 'on',
+  wreck(ms, quiet) { if (this.wrecks) this.start(ms, quiet); },
   stop() { this.until = 0; },
   scale(now) { return now < this.until ? this.SCALE : 1; },
 };
