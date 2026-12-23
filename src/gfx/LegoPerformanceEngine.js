@@ -10,7 +10,7 @@ export { createAdaptive as DynamicResolutionManager } from './Adaptive.js';
 const coats = new Map();
 function absMaterial(plain) {
   if (!coats.has(plain)) {
-    const m = new THREE.MeshPhysicalMaterial({ clearcoat: 0.6, clearcoatRoughness: 0.08 });
+    const m = new THREE.MeshPhysicalMaterial({ clearcoat: 0.5, clearcoatRoughness: 0.08 });
     THREE.MeshStandardMaterial.prototype.copy.call(m, plain);
     m.defines = { STANDARD: '', PHYSICAL: '' };   // copy() leaves only the plain material's
     m.onBeforeCompile = plain.onBeforeCompile;    // the moulded edges

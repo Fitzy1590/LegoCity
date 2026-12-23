@@ -7,6 +7,7 @@ import { createBrickMaterial } from './LegoMaterials.js';
 import { createAdaptive } from './Adaptive.js';
 import { createDiag } from './Diag.js';
 import { createUpscaler } from './Upscale.js';
+import { detectTier, createEffectsSwitch, createContactShadows } from './LegoGraphicsPipeline.js';
 
 // The one full-screen pass: draws the 3D picture up to the screen's own resolution. It sharpens
 // while upscaling, blurs top and bottom for the miniature look, grades and tone maps.
@@ -16,6 +17,7 @@ const Final = {
     texel: { value: new THREE.Vector2() },   // one source pixel in uv
     blur: { value: 0 },                      // max tilt-shift radius in uv
     sharpen: { value: 0.15 },
+    lens: { value: 0 },                      // screen height over width for the round lens blur, 0 for the cheap one
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -28,6 +30,7 @@ const Final = {
     uniform vec2 texel;
     uniform float blur;
     uniform float sharpen;
+    uniform float lens;
     varying vec2 vUv;
     #ifdef TO_TEXTURE
       #include <tonemapping_pars_fragment>
@@ -36,7 +39,19 @@ const Final = {
       // Sharp band half-height 0.22 around the middle of the screen.
       float amount = clamp((abs(vUv.y - 0.5) - 0.22) * 3.0, 0.0, 1.0);
       vec3 c = texture2D(tDiffuse, vUv).rgb;
-      if (amount > 0.01) {
+      if (lens > 0.0 && amount * blur > 0.0) {
+        // Like a real macro lens: a round blur in which bright spots open up into discs.
+        float total = 1.0;
+        for (int i = 1; i <= 20; i++) {
+          float a = float(i) * 2.39996;
+          vec2 off = vec2(cos(a) * lens, sin(a)) * sqrt(float(i) / 20.0) * amount * blur * 2.0;
+          vec3 s = texture2D(tDiffuse, vUv + off).rgb;
+          float w = 1.0 + min(3.0, dot(s, s));
+          c += s * w;
+          total += w;
+        }
+        c /= total;
+      } else if (amount > 0.01) {
         float total = 1.0;
         for (int i = 1; i <= 3; i++) {
           float t = float(i) / 3.0, w = 1.0 - t * 0.5;
@@ -72,7 +87,8 @@ const Final = {
 export function createScene(canvas) {
   // The 3D picture is drawn off screen, so the canvas itself needs no antialiasing.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true;
+  const tier = detectTier(renderer.getContext());
+  renderer.shadowMap.enabled = tier !== 'LOW';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;   // redrawn every few frames, see update()
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -87,10 +103,11 @@ export function createScene(canvas) {
 
   // Studio reflections, so the plastic shines like the real thing.
   const room = new RoomEnvironment(renderer);
-  // The stock room is studio-bright and washes the colours out: keep a fraction of its light.
+  // The stock room is studio-bright and washes the colours out: keep a fraction of its light. Its lamps
+  // stay brighter than its walls, for crisp highlights on the bricks.
   room.traverse((o) => {
     if (o.isLight) o.intensity *= 0.1;
-    else if (o.material) o.material.color.multiplyScalar(0.1);
+    else if (o.material) o.material.color.multiplyScalar(o.material.isMeshBasicMaterial ? 0.16 : 0.08);
   });
   const env = new THREE.PMREMGenerator(renderer).fromScene(room, 0.04).texture;
   scene.environment = env;
@@ -129,21 +146,38 @@ export function createScene(canvas) {
   const final = new THREE.ShaderMaterial(Final);
   const quad = new FullScreenQuad(final);
   final.uniforms.tDiffuse.value = target.texture;
-  // Night only: lamps, windows and neon glow.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.85);
+  // Lamps, windows, sirens and flames glow at night, and by day with EFFECTS on.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.4, 0.85);
   bloom.enabled = false;
+  // EFFECTS: contact shadows, the round lens blur and daytime glow.
+  const contact = createContactShadows();
+  let rich = false;
   // When the 3D picture is smaller than the screen, FSR scales it up instead of the plain stretch.
   const upscaler = createUpscaler();
   const graded = new THREE.ShaderMaterial({ ...Final, defines: { TO_TEXTURE: '' },
     uniforms: { ...final.uniforms, toneMappingExposure: { value: renderer.toneMappingExposure } } });
   const gradedQuad = new FullScreenQuad(graded);
   let fsr = false;
-  const adaptive = createAdaptive(window.devicePixelRatio || 1, applySize);
+  const adaptive = createAdaptive(window.devicePixelRatio || 1, applySize, tier);
+  adaptive.rich = createEffectsSwitch(tier, (on) => { adaptive.rich = on; applySize(); });
   let width = 1, height = 1;
+  let night = false, shown = scene, eye = camera;
+  // By day only what is brighter than a sunlit white wall may glow.
+  function setBloom() {
+    bloom.enabled = shown === scene && tier !== 'LOW' && (night || rich);
+    bloom.threshold = night ? 1.1 : 1.6;
+  }
 
   // Only the off-screen picture changes size while driving, so nothing on screen flickers.
   function applySize() {
     const { scale, output } = adaptive;
+    if (rich !== adaptive.rich) {
+      rich = adaptive.rich;
+      target.dispose();
+      target.depthTexture?.dispose();
+      target.depthTexture = rich ? new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) : null;   // three sizes it
+      setBloom();
+    }
     if (renderer.getPixelRatio() !== output) {
       renderer.setPixelRatio(output);
       renderer.setSize(width, height, false);
@@ -151,6 +185,8 @@ export function createScene(canvas) {
     const w = Math.round(width * scale), h = Math.round(height * scale);
     target.setSize(w, h);
     bloom.setSize(w, h);
+    contact.setSize(rich ? w : 2, rich ? h : 2);
+    final.uniforms.lens.value = rich ? height / width : 0;
     final.uniforms.texel.value.set(1 / w, 1 / h);
     const out = renderer.domElement;
     fsr = adaptive.fsr && out.width > w * 1.05;
@@ -173,13 +209,12 @@ export function createScene(canvas) {
   // Night city: dark blue sky, moonlight, glowing windows and lamps.
   const daySky = scene.background;
   const nightSky = createSkyTexture('#05081c', NIGHT_HAZE);
-  let night = false;
   // A black environment rather than none: removing it would rebuild every shader and freeze.
   const darkEnv = new THREE.PMREMGenerator(renderer).fromScene(new THREE.Scene()).texture;
   function toggleNight() {
     night = !night;
     scene.background = night ? nightSky : daySky;
-    bloom.enabled = night;
+    setBloom();
     scene.userData.night = night;
     scene.fog.color.set(night ? NIGHT_HAZE : HAZE);
     scene.environment = night ? darkEnv : env;
@@ -194,18 +229,17 @@ export function createScene(canvas) {
   }
 
   // Swap what is drawn: the city or the garage. Bloom stays a city-only effect.
-  let shown = scene, eye = camera;
   function showScene(s, c) {
     shown = s;
     eye = c;
-    bloom.enabled = night && s === scene;
+    setBloom();
     renderer.shadowMap.needsUpdate = true;
   }
 
   // The miniature blur is for the high camera; first person turns it off.
   function setBlur(on) { final.uniforms.blur.value = on ? 3.3 / height : 0; }
 
-  const diag = createDiag(renderer, target, adaptive);
+  const diag = createDiag(renderer, target, adaptive, tier);
   // Two and a half times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
   // that is still slow with everything else turned down.
   const wanted = new URLSearchParams(location.search).get('far') !== '1';
@@ -234,7 +268,10 @@ export function createScene(canvas) {
     renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    if (step === steps - 1) bloom.render(renderer, null, target);   // nor does the first nightfall freeze
+    if (step === steps - 1) {   // nor does the first nightfall freeze
+      if (rich) contact.render(renderer, target, camera);
+      bloom.render(renderer, null, target);
+    }
     renderer.setRenderTarget(null);
     culled.forEach((c) => { c.frustumCulled = true; });
     hidden.forEach((o) => { o.visible = true; });
@@ -253,6 +290,7 @@ export function createScene(canvas) {
     if (frame++ % adaptive.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(shown, eye);
+    if (rich) contact.render(renderer, target, eye);
     if (bloom.enabled) bloom.render(renderer, null, target);
     if (fsr) {
       renderer.setRenderTarget(upscaler.small);
