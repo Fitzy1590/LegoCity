@@ -73,7 +73,7 @@ export function createJumps(scene, colliders) {
   const hoops = [];
   const wall = (j, u0, u1, v0, v1, top) => {
     const [ax, az] = at(j, u0, v0), [bx, bz] = at(j, u1, v1);
-    colliders.push({ minX: Math.min(ax, bx), maxX: Math.max(ax, bx), minZ: Math.min(az, bz), maxZ: Math.max(az, bz), top, wall: true });
+    colliders.push({ minX: Math.min(ax, bx), maxX: Math.max(ax, bx), minZ: Math.min(az, bz), maxZ: Math.max(az, bz), top, wall: true, ramp: j });
   };
   const fireMats = [0xff5a00, 0xffc400].map((c) => new THREE.MeshBasicMaterial({ color: c }));
   const tongue = new THREE.ConeGeometry(1.4, 4.5, 7);
