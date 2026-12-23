@@ -20,6 +20,7 @@ const COLOURS = { police: ['blue'], fire: ['red'], ambulance: ['white'], schoolb
 const AREAS = { downtown: [18, 14, CITY], midtown: [16, 16, CITY], suburb: [14, 18, OUTSKIRTS], desert: [4, 26, DESERT],
   airport: [0, 14, CITY], sea: [0, 14, CITY], mountain: [0, 14, CITY] };
 AREAS.river = [12, 16, CITY];
+AREAS.adelaide = [16, 15, CITY];
 AREAS.freeway = [12, 26, OUTSKIRTS];
 const ELSEWHERE = [8, 18, OUTSKIRTS];
 const POOL = 18;
@@ -87,7 +88,7 @@ export function createTraffic(scene, world, signs) {
     const [dx, dz] = WAYS[w], key = `${x},${z},${w}`;
     if (!roads.has(key)) {
       let clear = true;
-      if (!startStreet(x, z, x + dx * GRID, z + dz * GRID)) clear = (dx ? z : x) % MAIN === 0;
+      if (!startStreet(x, z, x + dx * GRID, z + dz * GRID)) clear = (dx ? z : x) % MAIN === 0 || world.districtAt(x, z) === 'adelaide';
       if (!startStreet(x, z, x + dx * GRID, z + dz * GRID))
       for (let t = 0.02; clear && t < 1; t += 0.06) clear = world.drivable(x + dx * GRID * t, z + dz * GRID * t, !dz);
       roads.set(key, clear);

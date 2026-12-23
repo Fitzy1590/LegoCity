@@ -14,6 +14,7 @@ import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
 import { picture } from './ui/Pictures.js';
 import { createGarage } from './world/Garage.js';
+import { OVAL, toWorld } from './world/AdelaideMap.js';
 import { createParty } from './world/Party.js';
 import { createEvents } from './world/Events.js';
 import { createTraffic } from './world/Traffic.js';
@@ -448,6 +449,9 @@ document.getElementById('places').addEventListener('click', (e) => {
     mountains: () => arrive(MOUNTAINS.x, MOUNTAINS.z),
     airport: () => world.runway,
     zoo: () => world.roadPoint(gate.x - 24, gate.z),
+    // King William Street heading north, and the south gate of the Oval.
+    adelaide: () => { const [x, z] = toWorld(0, -300); return { x, z, heading: 0 }; },
+    oval: () => { const [x, z] = toWorld(OVAL.e, OVAL.n - OVAL.b - 45); return { x, z, heading: 0 }; },
     desert: () => world.roadPoint(DESERT.x, DESERT.z),
   }[place]());
 });

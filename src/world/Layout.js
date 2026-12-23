@@ -1,3 +1,5 @@
+import { adelaideRoads, inAdelaide } from './AdelaideMap.js';
+
 // A new map every time the game loads: where the airport, the big jumps, the downtown and the desert
 // go, and what every other block is. Everything follows from SEED (?seed=123 replays a map).
 export const EDGE = 11100;   // half size of the whole map
@@ -73,6 +75,7 @@ export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z
 
 export function districtAt(x, z) {
   if (inMountains(x, z)) return 'mountain';
+  if (inAdelaide(x, z)) return 'adelaide';   // the same every time (world/AdelaideMap.js)
   if (x > RIVER.x0 && x < RIVER.x1) return 'river';
   if (Math.abs(x - FREEWAY.x) < 60 && z > FREEWAY.z0 && z < FREEWAY.z1) return 'freeway';
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
@@ -96,6 +99,7 @@ export function districtAt(x, z) {
 // Does the block centred at (x, z) draw its lower and left roads? Seas have none, deserts few.
 export function roadsAt(x, z) {
   const type = districtAt(x, z);
+  if (type === 'adelaide') return adelaideRoads(x, z);
   if (type === 'airport' || type === 'sea' || type === 'mountain') return [false, false];
   // Over the river only the bridges; the riverside road runs along the west bank.
   if (type === 'river') return [onBridge(z - 30), x - 30 === RIVER.x0];

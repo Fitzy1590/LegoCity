@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PALETTE } from '../gfx/LegoMaterials.js';
+import { adelaideBlock } from './AdelaideMap.js';
 import { CORE, EDGE, FREEWAY, districtAt, hash, roadsAt } from './Layout.js';
 import { railBlocked } from './Rail.js';
 import { siteAt } from './Sites.js';
@@ -103,7 +104,12 @@ export function createFarCity(scene, built, grounds, road) {
           for (const dz of [30, 90]) {
             const x = i * CHUNK + dx, z = j * CHUNK + dz;
             if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) continue;
-            const type = districtAt(x, z);
+            let type = districtAt(x, z);
+            if (type === 'adelaide') {
+              const what = adelaideBlock(x, z);
+              if (what !== 'oval') put(floors, grounds[what === 'water' ? 'river' : what === 'downtown' || what === 'midtown' ? 'paving' : 'park'], x, 0.12, z, 60, 1, 60);
+              type = what;
+            }
             if (type === 'airport' || siteAt(x, z)) continue;
             if (grounds[type]) {
               const size = ['sea', 'desert', 'river', 'freeway', 'mountain'].includes(type) ? 60 : 44;
@@ -113,7 +119,7 @@ export function createFarCity(scene, built, grounds, road) {
             if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
             if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
             if (type === 'freeway' && x > FREEWAY.x) put(floors, road, FREEWAY.x, 0.25, z, 36, 1, 60);
-            if (type !== 'river' && type !== 'freeway' && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
+            if (!['river', 'freeway', 'water', 'oval', 'park', 'green', 'square', 'parliament'].includes(type) && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
           }
         }
       }
