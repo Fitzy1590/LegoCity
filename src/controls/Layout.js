@@ -62,7 +62,7 @@ export function createLayout(steering) {
   }
   // Ahead of the input handler (capture), so the button it moves here is pressed by this same touch.
   addEventListener('pointerdown', (e) => {
-    if (!set.follow || e.pointerType === 'mouse' || (e.target.id !== 'scene' && !e.target.classList?.contains('pad')) || e.clientY < innerHeight * REACH) return;
+    if (!set.follow || document.body.classList.contains('custom') || e.pointerType === 'mouse' || (e.target.id !== 'scene' && !e.target.classList?.contains('pad')) || e.clientY < innerHeight * REACH) return;
     if (getComputedStyle(controls).display === 'none') return;   // garage or clean screen
     const left = e.clientX < innerWidth / 2;
     if (left !== set.swap) {
@@ -94,6 +94,7 @@ export function createLayout(steering) {
     tiles.follow.lastChild.textContent = 'FOLLOW THUMB';
     for (const name of Object.keys(tiles)) tiles[name].classList.toggle('lit', !!set[name]);
     fit();
+    dispatchEvent(new Event('controls-moved'));
   }
   // The pads change shape with the screen and with what is being driven.
   addEventListener('resize', fit);

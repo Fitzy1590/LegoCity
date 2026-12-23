@@ -58,6 +58,7 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
 import { createLayout } from './controls/Layout.js';
+import { createEditor } from './controls/Editor.js';
 import { createPan } from './controls/Pan.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
@@ -99,6 +100,7 @@ nightButton.addEventListener('click', () => {
 const input = createInput(document);
 const steering = createSteering(input);
 const layout = createLayout(steering);
+const editor = createEditor(steering.sheet);
 const pan = createPan(camera, canvas);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
@@ -601,6 +603,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
   layout.reset();
+  editor.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
@@ -991,7 +994,7 @@ function loop(now) {
     update();
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || editor.on || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && (!walking || horses.riding) && !views.first) {   // show the camera sliders working
       aim(walking ? walker.state : car.state, 0);
