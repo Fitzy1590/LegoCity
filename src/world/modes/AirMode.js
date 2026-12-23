@@ -8,11 +8,11 @@ import { note } from '../../fx/Sound.js';
 // Missions.js.
 
 const AT = { x: -17000, z: 0 };
-const HALF_X = 125, SOUTH = -235, NORTH = 430;
+const HALF_X = 125, SOUTH = -235, NORTH = 460;
 const WIDE = 24, PRIZES = 6;
 // height, half length (run up), upward speed off the top, colour
 const SIZES = [{ h: 5, l: 18, up: 30, color: 0x4bb543 }, { h: 9, l: 24, up: 37, color: 0xf2cd37 }, { h: 14, l: 30, up: 44, color: 0xc91a09 }];
-const MEGA = { z: 200, h: 24, l: 70, up: 62, speed: 42 };
+const MEGA = { z: 240, h: 24, l: 70, up: 62, speed: 42 };
 const FLOAT = 45;   // taken off gravity in the air, for long floaty jumps (the car's own is 90)
 const RAINBOW = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x4bb543, 0x0055bf, 0x8a3fc0];
 const shuffle = (list) => [...list].sort(() => Math.random() - 0.5);
