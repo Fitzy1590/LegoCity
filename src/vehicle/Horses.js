@@ -206,5 +206,5 @@ export function createHorses(scene, walker) {
   };
 }
 
-// The camera on horseback (controls/Views.js).
-export const RIDE_VIEW = { eye: 13, nose: 0, back: 34, up: 17, side: 0.55 };
+// First person on horseback (controls/Views.js); third person is the vehicles' own chase camera (main.js aim).
+export const RIDE_VIEW = { eye: 13, nose: 0, back: 34, up: 17 };
