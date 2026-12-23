@@ -35,9 +35,9 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
   let heard = 0, retries = 0, timer = 0, applying = false, met = false, askedAt = -1e9, away = true;
-  // Both devices must run the same release, or they build different cities. Read as the game
+  // Devices on different releases can build different cities. Read as the game
   // loads, so it is the version actually running here (0 when it cannot be read).
-  let release = 0, theirRelease;
+  let release = 0;
   fetch('sw.js', { cache: 'no-cache' }).then((r) => r.text())
     .then((text) => { release = Number(/legocity-v(\d+)/.exec(text)?.[1]) || 0; }).catch(() => {});
 
@@ -138,7 +138,6 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
         send({ t: 'ping' });
         if (performance.now() - heard > 20000) lost(c);
       }, 2000);
-      theirRelease = undefined;
       if (hosting) send({ t: 'hello', seed: SEED, night: !!scene.userData.night, release });
       else send({ t: 'release', release });
       linked();
@@ -192,30 +191,28 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   const sound = (m) => nums([m.x, m.y, m.z, m.h, m.v], 5) && nums(m.q, 4) && nums(m.k, 3) && (m.parked === undefined || nums(m.parked, 4));
 
-  // The link is refused when the two games differ.
-  function refuse(text) {
-    stop();
+  // Different releases still play together: nobody is ever turned away. The sheet only says so.
+  function compare(theirs) {
+    if (!release || theirs === release || theirs === 0) return;
     sheet.hidden = false;
-    say(text);
+    say('The two games are different versions. If things look different, tap UPDATE GAME on both.');
   }
-  const OLD_THERE = 'The other device has an older game. Close it there, open it again, then start a new game.';
+  // Drop every saved copy of the game and load it fresh from the server.
+  async function update_game() {
+    if (!navigator.onLine) { say('Connect to the internet first.'); return; }
+    say('Updating…');
+    try {
+      const workers = await navigator.serviceWorker?.getRegistrations?.() || [];
+      await Promise.all(workers.map((w) => w.unregister()));
+      await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    } catch { /* storage blocked: a plain reload still helps */ }
+    location.reload();
+  }
 
   function receive(m) {
-    if (m.t === 'release') theirRelease = m.release;
-    // An older game never says which release it is.
-    else if (hosting && m.t === 's' && theirRelease === undefined) refuse(OLD_THERE);
+    if (m.t === 'release') { if (hosting) compare(m.release); }
     else if (m.t === 'hello') {
-      if (m.release === undefined || (release && m.release && m.release < release)) { refuse(OLD_THERE); return; }
-      if (release && m.release > release) {
-        // This one is older: reload once to fetch the new game, then join again.
-        if (sessionStorage.getItem('legocity.updated') === String(m.release)) { refuse('This device has an older game. Close it and open it again.'); return; }
-        sessionStorage.setItem('legocity.updated', m.release);
-        const link = new URL(location.href);
-        link.searchParams.set('seed', Number(m.seed));
-        link.searchParams.set('join', code);
-        location.replace(link.href);
-        return;
-      }
+      compare(m.release);
       // Every game makes its own map, so the guest reloads into the host's.
       if (m.seed !== SEED && Number.isSafeInteger(m.seed)) {
         const link = new URL(location.href);
@@ -390,6 +387,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     } else if (b.id === 'friend-find' && friend?.at) { sheet.hidden = true; goTo(friend.at); }
     else if (b.id === 'friend-leave') stop();
     else if (b.id === 'friend-share') share();
+    else if (b.id === 'friend-update') update_game();
     else if (b.hasAttribute('data-close')) sheet.hidden = true;
   });
   $('to-friend').addEventListener('click', () => { sheet.hidden = false; });

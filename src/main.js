@@ -56,6 +56,7 @@ import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
+import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -81,7 +82,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
@@ -93,6 +94,7 @@ nightButton.addEventListener('click', () => {
 });
 const input = createInput(document);
 const steering = createSteering(input);
+const layout = createLayout(steering);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -569,6 +571,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (!foesOn) press('foes');
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
+  layout.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
@@ -858,7 +861,7 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
 }
 friends = createMultiplayer({
   scene, camera, world, traffic, toggleNight,
-  ready: () => waited >= 150 || garageUI.hidden,
+  ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane,
@@ -908,6 +911,8 @@ document.querySelector('[aria-label="Night"]').addEventListener('click', () => f
 document.getElementById('rain').addEventListener('click', () => friends.send({ t: 'sky' }));
 
 let waited = 0;   // frames spent in the garage
+// Getting the city ready behind the garage: ask for the shaders, then hand over the city a slice a frame.
+const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -930,13 +935,14 @@ function loop(now) {
     engine(car.state);
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
-    if (++waited === 150) {
+    if (++waited === 40) precompile();
+    if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
-      warm();
+      warm(waited - WARM_FROM, WARM_STEPS);
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
-      primeModels(garage.scene);
-      renderer.compile(dive.scene, dive.camera);   // no freeze on the first dive
     }
+    if (waited === WARM_END) primeModels(garage.scene);
+    if (waited === WARM_END + 1) renderer.compileAsync(dive.scene, dive.camera);   // no freeze on the first dive
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
