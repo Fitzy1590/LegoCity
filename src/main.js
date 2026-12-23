@@ -5,7 +5,7 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
-import { CITY, DESERT, FREEWAY, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
@@ -442,6 +442,9 @@ document.getElementById('places').addEventListener('click', (e) => {
   const place = e.target.closest('[data-place]')?.dataset.place;
   if (!place) return;
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
+  const famous = LANDMARKS.find((l) => l.kind === place);
+  // Just south of a famous place, on the road in front, looking at it.
+  if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
   quickGo({
     home: () => ({ x: 0, z: 0, heading: 0 }),
     city: () => world.roadPoint(CITY.x, CITY.z),

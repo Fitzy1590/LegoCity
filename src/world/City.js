@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
-import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt, onBridge, FREEWAY, RIVER } from './Layout.js';
+import { AIRPORT, AIRPORT2, CORE, EDGE, LANDMARKS, districtAt, hash, roadsAt, onBridge, FREEWAY, RIVER } from './Layout.js';
 import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
@@ -11,6 +11,7 @@ import { buildPlace, placeAt } from './Town.js';
 import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
+import { buildWonders } from './Wonders.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -549,6 +550,7 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT, true);
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
+  buildWonders(scene, makeKit, solid, LANDMARKS);
   // Edge of the world.
   [-EDGE, EDGE].forEach((e) => { solid(0, e, 2 * EDGE, 2, 6).wall = true; solid(e, 0, 2, 2 * EDGE, 6).wall = true; });
   const standing = colliders.slice();   // what never goes away: the start area, landmarks and airport
@@ -648,6 +650,12 @@ export function createCity(scene, colliders) {
       const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
       if (type === 'adelaide') {
         adelaide(kit, x, z, (px, pz, w, d, top, draw) => { draw(); solid(px, pz, w, d, top); });
+        return;
+      }
+      if (type === 'landmark') {   // its square is always standing; only the road round it here
+        const [low, left] = roadsAt(x, z);
+        if (low) ground(ROAD, x, z - 30, 60, 16, 0.24);
+        if (left) ground(ROAD, x - 30, z, 16, 60, 0.23);
         return;
       }
       if (GROUND[type]) {

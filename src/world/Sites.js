@@ -10,7 +10,7 @@ const free = [];
 for (let i = -11; i <= 10; i++) {
   for (let j = -11; j <= 10; j++) {
     const x = i * 120 + 60, z = j * 120 + 60;
-    if (Math.max(Math.abs(x), Math.abs(z)) < 420 || inJumpLane(x, z, 130, 130) || [x - 30, x + 30].some((v) => ['airport', 'river', 'freeway'].includes(districtAt(v, z)))) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) < 420 || inJumpLane(x, z, 130, 130) || [x - 30, x + 30].some((v) => ['airport', 'river', 'freeway', 'landmark', 'adelaide'].includes(districtAt(v, z)))) continue;
     let clear = true;
     for (let dx = -60; dx <= 60; dx += 20) for (let dz = -60; dz <= 60; dz += 20) if (nearRail(x + dx, z + dz, 12)) clear = false;
     if (clear) free.push({ x, z });
