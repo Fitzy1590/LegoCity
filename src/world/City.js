@@ -139,16 +139,13 @@ function tent(kit, x, z, colour) {
   kit.box('red', x + 1.5, 16.6, z, 3, 1.6, 0.2);
 }
 
-// Pavement clutter for the town districts: crossing stripes, a traffic light, hydrant, bench and walker.
+// Pavement clutter for the town districts: crossing stripes, hydrant, bench and walker.
+// (Working traffic lights and signs are in Signs.js.)
 function streetDetail(kit, x, z) {
   for (let o = -6; o <= 6; o += 3) {
     kit.box('white', x - 18, 0.22, z - 30 + o, 5, 0.12, 1.5);
     kit.box('white', x - 30 + o, 0.22, z - 18, 1.5, 0.12, 5);
   }
-  const cx = x - 20.5, cz = z - 20.5;
-  kit.cyl('dark', cx, 4, cz, 0.35, 8);
-  kit.box('black', cx, 8, cz, 1.2, 3.4, 1.2);
-  ['red', 'yellow', 'green'].forEach((c, i) => kit.box(c, cx, 10.3 - i, cz - 0.65, 0.7, 0.7, 0.15));
   kit.cyl('red', x + 20.5, 1, z - 20.5, 0.6, 2);
   kit.cyl('yellow', x + 20.5, 2.2, z - 20.5, 0.45, 0.5);
   kit.box('brown', x, 1.2, z - 20.8, 6, 0.4, 1.6);
