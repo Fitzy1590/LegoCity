@@ -27,6 +27,7 @@ import { createDisasters } from './world/Disasters.js';
 import { createLearning } from './world/FreeRoamLearningTriggers.js';
 import { createTraffic } from './world/Traffic.js';
 import { createSigns } from './world/Signs.js';
+import { createTownSigns } from './world/TownSigns.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
@@ -121,6 +122,7 @@ const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
 // Traffic wanders the world's road grid.
 const signs = createSigns(scene, world, burst);
+const townSigns = createTownSigns(scene);
 const traffic = createTraffic(scene, world, signs);
 const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
@@ -1152,6 +1154,7 @@ function loop(now) {
   pads.update(dt, car);
   sky.update(dt, s);
   signs.update(dt, s);
+  townSigns(dt, s);
   train.update(dt, s);
   railway.update(dt, s, input.state);
   if (!s.airborne && s.y < 2 && car.group.visible && Math.hypot(s.x - boarding.x, s.z - boarding.z) < 8) rideCoaster();
@@ -1324,6 +1327,7 @@ function stroll(dt, raw, now) {
   pickups.update(dt, walker);
   sky.update(dt, s);
   signs.update(dt, s);
+  townSigns(dt, s);
   train.update(dt, s);
   railway.update(dt, s);
   weather.update(dt, s);
