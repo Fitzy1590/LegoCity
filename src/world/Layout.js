@@ -16,17 +16,23 @@ let state = SEED;
 const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
 const whole = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
 
-export const AIRPORT = { x: whole(-1, 1) * SITE, z: (random() < 0.5 ? -1 : 1) * whole(1, 2) * SITE };
+// A long river splits the island north to south just beyond the start, bridged every RIVER.every
+// units, and a freeway runs beyond it out to the mountains. Both airports stay west of them.
+export const RIVER = { x0: 360, x1: 480, every: 240 };
+export const FREEWAY = { x: 720, z0: -9100, z1: 240 };
+export const onBridge = (z) => Math.abs(z - Math.round(z / RIVER.every) * RIVER.every) <= 9;
+
+export const AIRPORT = { x: (whole(-1, 1), -SITE), z: (random() < 0.5 ? -1 : 1) * whole(1, 2) * SITE };
 
 // The flight mode's far airport: beyond the jump squares, on the other side of the start. From
 // hash(), not random(), so a saved seed keeps the rest of its map.
-export const AIRPORT2 = { x: (Math.floor(hash(3, 5) * 5) - 2) * SITE, z: -Math.sign(AIRPORT.z) * 4 * SITE };
+export const AIRPORT2 = { x: -(1 + Math.floor(hash(3, 5) * 2)) * SITE, z: -Math.sign(AIRPORT.z) * 4 * SITE };
 
 const cells = [];
 for (let i = -3; i <= 3; i++)
   for (let j = -3; j <= 3; j++) {
     const airport = j === AIRPORT.z / SITE && Math.abs(i - AIRPORT.x / SITE) <= 1;
-    if ((i || j) && !airport) cells.push([i, j]);
+    if ((i || j) && !airport && i !== 1) cells.push([i, j]);   // column 1 is the river
   }
 for (let n = cells.length - 1; n > 0; n--) {
   const k = whole(0, n);
@@ -67,6 +73,8 @@ export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z
 
 export function districtAt(x, z) {
   if (inMountains(x, z)) return 'mountain';
+  if (x > RIVER.x0 && x < RIVER.x1) return 'river';
+  if (Math.abs(x - FREEWAY.x) < 60 && z > FREEWAY.z0 && z < FREEWAY.z1) return 'freeway';
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
@@ -89,6 +97,10 @@ export function districtAt(x, z) {
 export function roadsAt(x, z) {
   const type = districtAt(x, z);
   if (type === 'airport' || type === 'sea' || type === 'mountain') return [false, false];
+  // Over the river only the bridges; the riverside road runs along the west bank.
+  if (type === 'river') return [onBridge(z - 30), x - 30 === RIVER.x0];
+  // The freeway runs along its middle, crossed by the same streets that cross the bridges.
+  if (type === 'freeway') return [onBridge(z - 30), x - 30 === FREEWAY.x];
   if (type !== 'desert') return [true, true];
   const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
   return [highway(z), highway(x)];
