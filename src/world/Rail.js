@@ -52,7 +52,7 @@ for (let n = 20, side = 1; n < points.length; n += 62) {
   let clear = true;
   for (let u = -90; u <= 80; u += 10) {
     const [px, pz] = at(u);
-    if (Math.max(Math.abs(px), Math.abs(pz)) < 290 || inJumpLane(px, pz, 16, 16) || districtAt(px, pz) === 'airport') { clear = false; break; }
+    if (Math.max(Math.abs(px), Math.abs(pz)) < 290 || inJumpLane(px, pz, 16, 16) || ['airport', 'river', 'freeway'].includes(districtAt(px, pz))) { clear = false; break; }
   }
   if (!clear) continue;
   ramps.push({ at, across });
@@ -113,6 +113,7 @@ export function buildRail(scene, i, j) {
   if (!here) return null;
   const kit = createKit();
   here.track.forEach(([x, z, h]) => {
+    if (districtAt(x, z) === 'river') kit.box('grey', x, 0.13, z, 12, 0.16, STEP + 0.6, 0, h);   // rail bridge deck
     kit.box('brown', x, 0.3, z, 9, 0.3, 1.6, 0, h);
     [-2.8, 2.8].forEach((o) => kit.box('grey', x + Math.cos(h) * o, 0.55, z - Math.sin(h) * o, 0.6, 0.4, STEP + 0.3, 0, h));
   });
