@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ADELAIDE } from './AdelaideMap.js';
-import { CITY, SEED, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
+import { CITY, NEON, SEED, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
 import { railBlocked } from './Rail.js';
 
 const FIRST = ['Sunny', 'Maple', 'Rocket', 'Honey', 'Pebble', 'Rainbow', 'Turtle', 'Willow', 'Button', 'Cherry', 'Dino', 'Puddle', 'Moon', 'Tiger', 'Apple', 'Bubble'];
@@ -42,6 +42,10 @@ function places() {
   list.push({ x: 0, z: 20, along: 'z', town: 'Lego City' });   // in view at the start
   ways('Adelaide', ADELAIDE.x - (ADELAIDE.west + ADELAIDE.east) / 2, ADELAIDE.z + (ADELAIDE.south + ADELAIDE.north) / 2,
     (ADELAIDE.east - ADELAIDE.west) / 2 + 30, (ADELAIDE.north - ADELAIDE.south) / 2 + 30);
+  // Neon Tokyo's arches stand on the streets beside the highways.
+  const mx = (NEON.x0 + NEON.x1) / 2 - 60;
+  list.push({ x: mx, z: NEON.z0 + 30, along: 'z', town: 'Neon Tokyo' }, { x: mx, z: NEON.z1 - 30, along: 'z', town: 'Neon Tokyo' },
+    { x: NEON.x0 + 30, z: 60, along: 'x', town: 'Neon Tokyo' }, { x: NEON.x1 - 30, z: 60, along: 'x', town: 'Neon Tokyo' });
   let n = 0;
   for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
     const town = townNear(i * TOWNS, j * TOWNS);

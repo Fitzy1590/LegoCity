@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 const GRID = 60, REACH = 3, MAX = 220;
-const TOWN = ['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'];
+const TOWN = ['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair', 'neon'];
 const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const CYCLE = 16, GREEN = 6, AMBER = 7.5;
 const ON = [0xff2a1f, 0xffb300, 0x22ff55], OFF = [0x3a1210, 0x3a2c08, 0x0c3014];

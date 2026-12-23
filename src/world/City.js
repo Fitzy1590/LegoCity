@@ -14,6 +14,7 @@ import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
 import { buildWonders } from './Wonders.js';
 import { lighthouse, mansion, shipyard } from './Estates.js';
+import { neonBlock, nearNeon } from './Neon.js';
 import { LOTS, cityAt, lotAt, special } from './Buildings.js';
 import { createFarCity } from './FarCity.js';
 
@@ -26,7 +27,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { mansions: 0x58ab41, shipyard: 0x8d9298, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { neon: 0x14122b, mansions: 0x58ab41, shipyard: 0x8d9298, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -219,6 +220,8 @@ function block(kit, type, x, z, put) {
     else harbour(kit, x, z, r, put);
   } else if (type === 'shipyard') {
     shipyard(kit, x, z, put);
+  } else if (type === 'neon') {
+    neonBlock(kit, x, z, put);
   } else if (type === 'mansions') {
     mansion(kit, x, z, put);
   } else if (type === 'downtown' || type === 'midtown') {
@@ -610,7 +613,7 @@ export function createCity(scene, colliders) {
   // road for the run-up and the landing.
   function boostFor(i, j) {
     const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
-    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz) || districtAt(cx, cz) === 'adelaide') return null;
+    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz) || districtAt(cx, cz) === 'adelaide' || nearNeon(cx, cz)) return null;   // a ramp would grab cars on the highway above
     const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
     for (let d = -40; d <= 140; d += 10) {
       const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;

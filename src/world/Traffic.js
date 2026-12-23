@@ -25,6 +25,7 @@ AREAS.adelaide = [16, 15, CITY];
 AREAS.freeway = [12, 26, OUTSKIRTS];
 AREAS.mansions = [8, 14, OUTSKIRTS];
 AREAS.shipyard = [10, 14, OUTSKIRTS];
+AREAS.neon = [12, 18, CITY];
 const ELSEWHERE = [8, 18, OUTSKIRTS];
 const POOL = 18;
 const GRID = 60;        // road grid; beyond the start, traffic keeps to every other road,

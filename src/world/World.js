@@ -4,6 +4,7 @@ import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
 import { castCoarsely, loadModel } from '../gfx/LDraw.js';
+import { buildHighways, deckAt } from './Neon.js';
 import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
 import { createCity } from './City.js';
 import { EDGE, districtAt } from './Layout.js';
@@ -293,6 +294,7 @@ export function createWorld(scene) {
   kit.build(scene);
   const jumps = createJumps(scene, colliders);
   const city = createCity(scene, colliders);
+  const highways = buildHighways(scene, colliders);
 
   // A small car, solid and smashable like the rest.
   const park = (type, color, x, z, deg, scale = 1) => {
@@ -316,7 +318,10 @@ export function createWorld(scene) {
     ['police', undefined, 60, -30, 180], ['monster', 'red', 22, 71, 90], ['flatbed', undefined, -28, 49, 90], ['dozer', undefined, 4.5, -36, 0]]
     .forEach((car) => park(...car));
 
-  function groundAt(x, z) {
+  // y: how high the asker is. A raised road only carries what is already up at its height.
+  function groundAt(x, z, y) {
+    const deck = y === undefined ? 0 : deckAt(x, z);
+    if (deck && y >= deck - 2.5) return deck;
     const peak = height(x, z);
     if (peak) return peak;
     const big = rampAt(x, z);
@@ -334,5 +339,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, hill, lift, lanes: city.lanes, drivable: city.drivable, districtAt, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
+  return { colliders, groundAt, hill: (x, z, y) => (y !== undefined && deckAt(x, z) && y >= deckAt(x, z) - 2.5 ? { h: deckAt(x, z) } : hill(x, z)), highways, lift, lanes: city.lanes, drivable: city.drivable, districtAt, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
 }

@@ -30,11 +30,15 @@ export const AIRPORT = { x: (whole(-1, 1), -SITE), z: (random() < 0.5 ? -1 : 1) 
 // hash(), not random(), so a saved seed keeps the rest of its map.
 export const AIRPORT2 = { x: -(1 + Math.floor(hash(3, 5) * 2)) * SITE, z: -Math.sign(AIRPORT.z) * 4 * SITE };
 
+// Neon Tokyo (world/Neon.js): a fixed quarter past the freeway, so no big jump takes its squares.
+export const NEON = { x0: 840, x1: 1680, z0: -480, z1: 480 };
+export const inNeon = (x, z) => x > NEON.x0 && x < NEON.x1 && z > NEON.z0 && z < NEON.z1;
+
 const cells = [];
 for (let i = -3; i <= 3; i++)
   for (let j = -3; j <= 3; j++) {
     const airport = j === AIRPORT.z / SITE && Math.abs(i - AIRPORT.x / SITE) <= 1;
-    if ((i || j) && !airport && i !== 1) cells.push([i, j]);   // column 1 is the river
+    if ((i || j) && !airport && i !== 1 && !((i === 2 || i === 3) && Math.abs(j) <= 1)) cells.push([i, j]);   // column 1 is the river
   }
 for (let n = cells.length - 1; n > 0; n--) {
   const k = whole(0, n);
@@ -103,6 +107,7 @@ export function districtAt(x, z) {
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
+  if (inNeon(x, z)) return 'neon';
   if (within(MANSIONS, x, z)) return 'mansions';
   if (within(SHIPYARD, x, z)) return 'shipyard';
   const city = Math.hypot(x - CITY.x, z - CITY.z);

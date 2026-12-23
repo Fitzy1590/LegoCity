@@ -66,8 +66,8 @@ export function createPals(scene, world, burst) {
   scene.add(ramp);
   const base = world.groundAt;
   let own = null;
-  world.groundAt = (x, z) => {
-    const y = base(x, z);
+  world.groundAt = (x, z, h) => {
+    const y = base(x, z, h);
     if (!own) return y;
     const u = (x - own.x) * own.sin + (z - own.z) * own.cos, v = (x - own.x) * own.cos - (z - own.z) * own.sin;
     return u >= 0 && u <= RAMP.len && Math.abs(v) <= RAMP.half ? Math.max(y, u * RAMP.height / RAMP.len) : y;

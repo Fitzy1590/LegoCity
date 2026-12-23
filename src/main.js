@@ -7,7 +7,7 @@ import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { STATION, chooseRide } from './world/Coaster.js';
-import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, SHIPYARD, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, SHIPYARD, inNeon, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
@@ -99,9 +99,16 @@ const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, 
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
 if (night) toggleNight();
+let neonDusk = false;   // Neon Tokyo turns the lights down while you are there
+function neonLight(s) {
+  const there = inNeon(s.x, s.z);
+  if (there === neonDusk) return;
+  neonDusk = there;
+  if (!night && !!scene.userData.night !== there) toggleNight();
+}
 nightButton.addEventListener('click', () => {
   toggleNight();
-  night = !night;
+  night = !!scene.userData.night;
   localStorage.setItem('legocity.night', night ? 'on' : 'off');
 });
 const input = createInput(document);
@@ -522,6 +529,8 @@ document.getElementById('places').addEventListener('click', (e) => {
     oval: () => { const [x, z] = toWorld(OVAL.e, OVAL.n - OVAL.b - 45); return { x, z, heading: 0 }; },
     desert: () => world.roadPoint(DESERT.x, DESERT.z),
     // Heading north up the middle of the quarter.
+    // At the foot of the highway, looking up it.
+    neon: () => ({ x: (NEON.x0 + NEON.x1) / 2, z: NEON.z0 - 150, heading: 0 }),
     mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 210, heading: 0 }),
     shipyard: () => ({ x: SHIPYARD.x + 30, z: SHIPYARD.z - 210, heading: 0 }),
   }[place]());
@@ -1155,6 +1164,8 @@ function loop(now) {
   sky.update(dt, s);
   signs.update(dt, s);
   townSigns(dt, s);
+  neonLight(s);
+  world.highways(s.x, s.z);
   train.update(dt, s);
   railway.update(dt, s, input.state);
   if (!s.airborne && s.y < 2 && car.group.visible && Math.hypot(s.x - boarding.x, s.z - boarding.z) < 8) rideCoaster();
@@ -1328,6 +1339,8 @@ function stroll(dt, raw, now) {
   sky.update(dt, s);
   signs.update(dt, s);
   townSigns(dt, s);
+  neonLight(s);
+  world.highways(s.x, s.z);
   train.update(dt, s);
   railway.update(dt, s);
   weather.update(dt, s);
