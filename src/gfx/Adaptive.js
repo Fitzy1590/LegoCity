@@ -2,6 +2,7 @@
 // Smoothness wins: it steps down quickly when frames are slow and creeps back up when they are not.
 const MIN = 0.75;          // render pixels per CSS pixel, the softest it may go
 const START = 1.8;
+const CRISP = 1.2;         // shadows give way before the picture goes softer than this
 const SETTLE_MS = 4000;    // loading is always jerky and says nothing about the phone
 const KEY = 'legocity.scale';   // what this phone managed last time
 const WINDOW_MS = 500;
@@ -12,7 +13,9 @@ export function createAdaptive(dpr, onChange) {
   const lean = Math.min(dpr, 1.5);                  // last resort on a phone that cannot keep up
   let saved = 0;
   try { saved = Number(localStorage.getItem(KEY)) || 0; } catch { /* private mode, or no storage */ }
-  const api = { scale: Math.max(MIN, Math.min(max, saved || START)), output: full, shadowEvery: 2, farView: true, frame };
+  const wantFsr = typeof location === 'undefined' || !/[?&]fsr=0/.test(location.search);
+  // Starting at CRISP or better: one bad session must not stay blurry.
+  const api = { scale: Math.max(MIN, Math.min(max, Math.max(CRISP, saved || START))), output: full, shadowEvery: 2, farView: true, fsr: wantFsr, frame };
   const changed = () => {
     try { localStorage.setItem(KEY, api.scale.toFixed(2)); } catch { /* not remembered */ }
     onChange();
@@ -40,8 +43,11 @@ export function createAdaptive(dpr, onChange) {
       bad = 0;
       if (blame) patience = Math.min(patience * 2, 16);   // that step up was too much: wait longer
       raised = 0;
-      if (api.scale > MIN) api.scale = Math.max(MIN, api.scale * (average > 30 ? 0.75 : 0.87));
+      const step = average > 30 ? 0.75 : 0.87;
+      if (api.scale > CRISP) api.scale = Math.max(CRISP, api.scale * step);
       else if (api.shadowEvery < 4) api.shadowEvery = 4;
+      else if (api.fsr) api.fsr = false;   // its two passes cost some frame time themselves
+      else if (api.scale > MIN) api.scale = Math.max(MIN, api.scale * step);
       else if (api.output > lean) api.output = lean;
       else if (api.farView) api.farView = false;
       else return;
@@ -54,7 +60,9 @@ export function createAdaptive(dpr, onChange) {
       calm = 0;
       raised = 8;
       if (!api.farView) api.farView = true;
+      else if (api.scale < Math.min(max, CRISP)) api.scale = Math.min(max, api.scale * 1.15);   // sharpness first
       else if (api.output < full) api.output = full;
+      else if (wantFsr && !api.fsr) api.fsr = true;
       else if (api.shadowEvery > 2) api.shadowEvery = 2;
       else if (api.scale < max) api.scale = Math.min(max, api.scale * 1.08);
       else return;

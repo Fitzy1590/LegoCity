@@ -6,6 +6,7 @@ import { createSkyTexture } from './Textures.js';
 import { createBrickMaterial } from './LegoMaterials.js';
 import { createAdaptive } from './Adaptive.js';
 import { createDiag } from './Diag.js';
+import { createUpscaler } from './Upscale.js';
 
 // The one full-screen pass: draws the 3D picture up to the screen's own resolution. It sharpens
 // while upscaling, blurs top and bottom for the miniature look, grades and tone maps.
@@ -28,6 +29,9 @@ const Final = {
     uniform float blur;
     uniform float sharpen;
     varying vec2 vUv;
+    #ifdef TO_TEXTURE
+      #include <tonemapping_pars_fragment>
+    #endif
     void main() {
       // Sharp band half-height 0.22 around the middle of the screen.
       float amount = clamp((abs(vUv.y - 0.5) - 0.22) * 3.0, 0.0, 1.0);
@@ -54,8 +58,12 @@ const Final = {
       float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(mix(vec3(lum), c, 1.22), 0.0) * vec3(1.02, 1.0, 0.98);
       gl_FragColor = vec4(c, 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
+      #ifdef TO_TEXTURE
+        gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(c), 1.0));   // three skips both off screen
+      #else
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      #endif
     }`,
 };
 
@@ -124,6 +132,12 @@ export function createScene(canvas) {
   // Night only: lamps, windows and neon glow.
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.85);
   bloom.enabled = false;
+  // When the 3D picture is smaller than the screen, FSR scales it up instead of the plain stretch.
+  const upscaler = createUpscaler();
+  const graded = new THREE.ShaderMaterial({ ...Final, defines: { TO_TEXTURE: '' },
+    uniforms: { ...final.uniforms, toneMappingExposure: { value: renderer.toneMappingExposure } } });
+  const gradedQuad = new FullScreenQuad(graded);
+  let fsr = false;
   const adaptive = createAdaptive(window.devicePixelRatio || 1, applySize);
   let width = 1, height = 1;
 
@@ -138,7 +152,10 @@ export function createScene(canvas) {
     target.setSize(w, h);
     bloom.setSize(w, h);
     final.uniforms.texel.value.set(1 / w, 1 / h);
-    final.uniforms.sharpen.value = 0.12 + 0.2 * Math.min(1, Math.max(0, output / scale - 1));
+    const out = renderer.domElement;
+    fsr = adaptive.fsr && out.width > w * 1.05;
+    if (fsr) upscaler.setSize(w, h, out.width, out.height);
+    final.uniforms.sharpen.value = fsr ? 0 : 0.12 + 0.2 * Math.min(1, Math.max(0, output / scale - 1));
   }
 
   function resize() {
@@ -220,8 +237,14 @@ export function createScene(canvas) {
     renderer.setRenderTarget(target);
     renderer.render(shown, eye);
     if (bloom.enabled) bloom.render(renderer, null, target);
-    renderer.setRenderTarget(null);
-    quad.render(renderer);
+    if (fsr) {
+      renderer.setRenderTarget(upscaler.small);
+      gradedQuad.render(renderer);
+      upscaler.run(renderer);
+    } else {
+      renderer.setRenderTarget(null);
+      quad.render(renderer);
+    }
     diag?.frame();
   }
 
