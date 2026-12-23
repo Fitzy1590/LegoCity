@@ -4,6 +4,7 @@ import { note } from '../fx/Sound.js';
 import { addBoost, inJumpLane } from './Jumps.js';
 import { hash, roadsAt, districtAt } from './Layout.js';
 import { carriage } from './Train.js';
+import { MOMENTS } from '../fx/Voices.js';
 
 // The long railway: one closed line snaking round the city, a different shape every load. City.js
 // lays it chunk by chunk with level crossings, and ramps and pads that jump the car over the trains.
@@ -155,6 +156,36 @@ export function createRailway(scene, effects, { car, world }) {
     return g;
   }));
 
+  // Steam from the engines' chimneys: one pool of soft white puffs, drawn in one go.
+  const PUFFS = 48;
+  const steam = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }), PUFFS);
+  steam.userData.debris = true;
+  steam.frustumCulled = false;
+  steam.count = 0;
+  scene.add(steam);
+  const puffs = [];
+  let puffAt = [0, 0], puffing = 0, rolled = 0;
+  function puff(engine, big) {
+    const h = engine.rotation.y;
+    if (puffs.length >= PUFFS) puffs.shift();
+    puffs.push({ x: engine.position.x + Math.sin(h) * 4.5 + Math.random() - 0.5, y: 11.6, z: engine.position.z + Math.cos(h) * 4.5 + Math.random() - 0.5,
+      age: 0, life: 1.4 + Math.random() * 0.5, size: big ? 2.6 : 1.5 });
+  }
+  function smoke(dt) {
+    for (let i = puffs.length - 1; i >= 0; i--) if ((puffs[i].age += dt) > puffs[i].life) puffs.splice(i, 1);
+    puffs.forEach((p, i) => {
+      const t = p.age / p.life;
+      dummy.position.set(p.x, p.y + p.age * 9, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(p.size * (0.6 + t * 1.8) * Math.min(1, (1 - t) * 3));
+      dummy.updateMatrix();
+      steam.setMatrixAt(i, dummy.matrix);
+    });
+    dummy.scale.setScalar(1);
+    steam.count = puffs.length;
+    steam.instanceMatrix.needsUpdate = true;
+  }
+
   // The station: a gold square on the rails under an arch.
   const sign = createKit();
   sign.box('yellow', STX, 0.6, STZ, 9, 0.3, 14, 0, STH);
@@ -173,7 +204,7 @@ export function createRailway(scene, effects, { car, world }) {
   off.innerHTML = '<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H6v22h7M14 16h13M21 10l6 6-6 6"/></svg>';
   document.body.append(off);
   const offset = new Array(TRAINS).fill(0);   // how far each train has been driven off its timetable
-  let driving = -1, pace = 0, rest = 0, left = false, was = null;
+  let driving = -1, pace = 0, rest = 0, left = false, was = null, summoned = false;
   off.addEventListener('click', () => { left = true; });
   function leave() {
     driving = -1;
@@ -200,7 +231,7 @@ export function createRailway(scene, effects, { car, world }) {
         car.place(out.x, out.z, out.heading);
         leave();
       }
-    } else if (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.seat && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9) {
+    } else if (summoned || (rest <= 0 && s.type !== 'walker' && s.type !== 'giant' && !s.seat && !s.airborne && s.y < 2 && Math.hypot(s.x - STX, s.z - STZ) < 9)) {
       // Climb aboard: the first train becomes yours, waiting at the station.
       driving = 0;
       pace = 0;
@@ -209,10 +240,16 @@ export function createRailway(scene, effects, { car, world }) {
       car.group.visible = false;
       was = { x: STX, z: STZ, type: s.type };
     }
-    left = false;
+    left = summoned = false;
     if (driving >= 0) {
       pace = input.go ? Math.min(input.boost ? 90 : 60, pace + 24 * dt) : Math.max(0, pace - (input.back ? 60 : 14) * dt);
       offset[driving] += (pace - SPEED) * dt;
+      // Wheels over the rail joints: clickety-clack, quicker and louder with speed.
+      rolled += pace * dt;
+      if (rolled >= 13) {
+        rolled %= 13;
+        MOMENTS.clack(0.16 + Math.min(pace, 90) / 450);
+      }
       const [x, z, h] = where(d + (driving * LAP) / TRAINS + offset[driving]);
       Object.assign(s, { x, z, y: 0, heading: h, speed: 0, airborne: false, vy: 0 });
       was = { x, z, type: s.type };
@@ -234,6 +271,21 @@ export function createRailway(scene, effects, { car, world }) {
       g.rotation.y = h;
       cars.push(g);
     }));
+
+    // The engines puff as they go, harder the faster they run.
+    trains.forEach((set, n) => {
+      if (!set[0].visible) return;
+      const speed = near[n].n === driving ? pace : SPEED;
+      puffAt[n] += dt * (2 + speed / 10);
+      if (puffAt[n] >= 1) {
+        puffAt[n] = 0;
+        puff(set[0], false);
+        if (near[n].n === driving && speed > 4) MOMENTS.chuff(0.16);
+      }
+      if (near[n].n === driving && puffing > 0) puff(set[0], true);
+    });
+    puffing -= dt;
+    smoke(dt);
 
     // Run into a train and it bowls you into the air; nothing ever holds the car.
     if (driving < 0 && rest < 4 && hurt <= 0 && s.y < 9) {
@@ -282,8 +334,16 @@ export function createRailway(scene, effects, { car, world }) {
   }
 
   function horn() {
-    if (driving >= 0) [311, 370, 466].forEach((f) => note(f, 0, 0.8, 'triangle', 0.1));
+    if (driving < 0) return;
+    MOMENTS.steamHorn(0.45);
+    puffing = 0.5;   // and a big burst of steam
+  }
+  // The TRAIN game mode: climb aboard at once, from anywhere.
+  function drive() {
+    if (driving >= 0) leave();
+    summoned = true;
+    rest = 0;
   }
 
-  return { update, horn, station: { x: STX - Math.sin(STH) * 30, z: STZ - Math.cos(STH) * 30, heading: STH } };
+  return { update, horn, drive, get driving() { return driving >= 0; }, station: { x: STX - Math.sin(STH) * 30, z: STZ - Math.cos(STH) * 30, heading: STH } };
 }

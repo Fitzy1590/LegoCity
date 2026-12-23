@@ -300,6 +300,13 @@ Object.assign(MOMENTS, {
   alight: sound([0, { len: 0.22, f: line(150, 60, 0.16), noise: 2, low: 0.1, rise: 0.003, fall: 0.18, drive: 2 }], [0.07, { len: 0.12, noise: 1.5, low: 0.35, fall: 0.1 }]),
 });
 
+// The steam train: a three-note steam whistle, twice, and one chuff.
+Object.assign(MOMENTS, {
+  steamHorn: sound(...[[0, 0.35], [0.45, 0.9]].flatMap(([at, len]) => [311, 370, 466].map((hz) => [at, { len, f: wobble(() => hz, 5, 0.006), saw: 0.4, noise: 0.5, low: 0.5, rise: 0.05, fall: 0.2, drive: 0.5 }]))),
+  clack: sound(...[0, 0.085].map((at) => [at, { len: 0.05, f: line(210, 90, 0.04), saw: 0.3, noise: 2.5, low: 0.35, rise: 0.002, fall: 0.04, drive: 2 }])),
+  chuff: sound([0, { len: 0.13, noise: 4, low: 0.2, rise: 0.008, fall: 0.11 }]),
+});
+
 // Rushing air. Call every frame while it should blow; it dies away by itself when the calls stop.
 let air = null;
 export function wind(volume, pitch) {

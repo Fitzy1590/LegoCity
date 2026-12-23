@@ -165,7 +165,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -593,6 +593,13 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Train mode: aboard the steam train at the station. HORN blows its whistle; the arrow button gets off.
+missions.addMode('TRAIN', 'assets/missions/train.jpg', () => {
+  setGarage(false);
+  if (BOATS[car.state.type]) { car.setType('red', paint.red); label(); }
+  jumpTo(railway.station, '');
+  railway.drive();
+});
 // Web swinging and cape gliding (vehicle/Aerial.js), from the picker or as modes.
 heroModes = createHeroModes(scene, {
   world, walker, aerial, heroes, missions,
@@ -966,16 +973,16 @@ function loop(now) {
   }
   eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
-  const s = car.update(dt * sliders.values.speed / 100, input.state, world);
+  const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
   let blast;
-  engine(s, input.state, dt / raw || 1);
+  engine(railway.driving ? null : s, input.state, dt / raw || 1);   // on the train the wheels and chuffs are the engine
   effects.drive(s, input.state.go && input.state.boost, dt);
   const towing = actions.towing;
   actions.update(dt, car);
   if (towing !== actions.towing) label();
   weapons.update(dt, car, input.state);
   boosters.update(car, input.state.boost);
-  const floating = boat.update(dt, car, world);
+  const floating = !railway.driving && boat.update(dt, car, world);   // the train crosses the river on its deck
   if (floating !== afloat) { afloat = floating; label(); }
   // The everyday planes fire with the second button; everything else with the first.
   arsenal.update(dt, car, !walking && (GUNS[s.type]?.side ? input.state.missile && !claimed.missile : input.state.action));
