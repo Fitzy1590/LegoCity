@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { roll } from '../gfx/Kit.js';
+import { RACE_SPECS } from './Racers.js';
 import { FLIERS } from './Plane.js';
 import { BOATS, sailBoat } from './Boats.js';
 import { sizeOf } from './Scale.js';
@@ -194,7 +195,8 @@ export function createVehicle(scene, type = 'red') {
     if (flying) input = {};
     const boosting = input.go && input.boost;
     const ringBoost = state.ringTimer > 0;
-    const cap = boosting || ringBoost ? BOOST_SPEED : MAX_SPEED;
+    const quick = RACE_SPECS[state.type]?.[1] || 1;   // race cars are faster than everything else
+    const cap = (boosting || ringBoost ? BOOST_SPEED : MAX_SPEED) * quick;
     if (input.go) state.speed = Math.min(cap, state.speed + (boosting ? 2 : 1) * ACCEL * dt);
     else if (input.back) state.speed = Math.max(-MAX_REVERSE, state.speed - ACCEL * dt);
     else if (flying) state.speed = state.jump.speed;
@@ -205,7 +207,7 @@ export function createVehicle(scene, type = 'red') {
     if (state.padTimer && !input.back) state.speed = Math.max(state.speed, state.padSpeed);
 
     const turn = input.turn || 0;
-    state.heading += turn * (input.steer || 1) * TURN_RATE * (state.speed / MAX_SPEED) * dt;  // negative speed reverses steering
+    state.heading += turn * (input.steer || 1) * TURN_RATE * (quick > 1 ? Math.max(-1, Math.min(1, state.speed / MAX_SPEED)) : state.speed / MAX_SPEED) * dt;   // quick cars don't twitch  // negative speed reverses steering
 
     // Loop entry: driving in at speed from the left, at ground level, heading along +x.
     const L = w.loop;

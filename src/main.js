@@ -371,7 +371,7 @@ document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pres
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 // The Tesla section swaps the paint dots for Tesla's own colours.
 function paints(tab) {
-  if (!['car', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
   garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
 }
 garageUI.addEventListener('click', (e) => {
