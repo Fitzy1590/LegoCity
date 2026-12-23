@@ -86,6 +86,7 @@
     .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
     #foes::after { content: "ENEMIES"; }
+    #learning::after { content: "LEARNING"; }
     #slowmo::after { content: "SLOW MO"; }
     #to-friend::after { content: "MULTIPLAYER"; font-size: 11px; }
     #side #to-friend { background: #10B981; }
@@ -133,7 +134,7 @@
     #to-horses::after { content: "HORSES"; }
     body.walking.riding #controls #swing { display: none; }
     #heroes .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
-    #music.off, #foes.off, #slowmo.off { opacity: .55; text-decoration: line-through; }
+    #music.off, #foes.off, #slowmo.off, #learning.off { opacity: .55; text-decoration: line-through; }
     #rain.off { opacity: .55; }
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
     #rain-tint[hidden] { display: none; }
@@ -257,6 +258,7 @@
       <button class="btn small" id="snap" aria-label="Take a photo"><svg viewBox="0 0 48 34" width="1.3em" height="0.95em" aria-hidden="true"><path fill="#2b2e33" d="M3 8h10l4-6h14l4 6h10v24H3z"/><circle cx="24" cy="19" r="9" fill="#f4f4f4"/><circle cx="24" cy="19" r="5" fill="#0055bf"/><rect x="37" y="11" width="5" height="4" fill="#f2cd37"/></svg></button>
       <button class="btn small" id="foes" aria-label="Enemies on or off" title="Enemies"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#8a3fc0" d="M4 14 16 5l12 9v10l-4 4H8l-4-4z"/><g fill="#f2cd37"><circle cx="11" cy="18" r="3.5"/><circle cx="21" cy="18" r="3.5"/></g></svg></button>
       <button class="btn small off" id="slowmo" aria-label="Slow motion crashes on or off" title="Slow motion"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true" fill="none" stroke="#1b1d22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4h16M8 28h16M10 4c0 7 4 8 6 12-2 4-6 5-6 12M22 4c0 7-4 8-6 12 2 4 6 5 6 12"/></svg></button>
+      <button class="btn small" id="learning" aria-label="Learning games on or off" aria-pressed="true"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#0055bf" d="M4 8h24v20H4z M7 4h7v4H7z M18 4h7v4h-7z"/><text x="16" y="23" font-size="11" font-weight="900" font-family="system-ui,sans-serif" text-anchor="middle" fill="#fff">ABC</text></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small" id="steering-open" aria-label="Controls"></button>
