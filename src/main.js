@@ -58,9 +58,12 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
 import { createLayout } from './controls/Layout.js';
+import { createEditor } from './controls/Editor.js';
+import { createPan } from './controls/Pan.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
+import { createUnstick } from './vehicle/Unstick.js';
 import { createInteriors } from './world/Interiors.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
@@ -98,6 +101,8 @@ nightButton.addEventListener('click', () => {
 const input = createInput(document);
 const steering = createSteering(input);
 const layout = createLayout(steering);
+const editor = createEditor(steering.sheet);
+const pan = createPan(camera, canvas);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -208,6 +213,7 @@ const heroes = createHeroes(scene, walker, burst);
 const aerial = createAerial(scene, walker, heroes);
 let heroModes = null;
 const horses = createHorses(scene, walker);
+const unstick = createUnstick(car, world);
 // Doors on the landmarks and airports, and the rooms behind them (walk mode only).
 const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
@@ -598,6 +604,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
   layout.reset();
+  editor.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
@@ -953,6 +960,7 @@ let waited = 0;   // frames spent in the garage
 const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 function loop(now) {
+  pan.restore();
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
   friends.update(raw);
@@ -989,7 +997,7 @@ function loop(now) {
     update();
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || editor.on || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && (!walking || horses.riding) && !views.first) {   // show the camera sliders working
       aim(walking ? walker.state : car.state, 0);
@@ -1050,6 +1058,8 @@ function loop(now) {
   input.state.steer = sliders.values.steer / 100;
   const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
   car.spin(dt * sliders.values.speed / 100, input.state.turn);
+  // Stuck on something? Back onto the road by itself (land vehicles, driving only).
+  if (!railway.driving && car.group.visible && !BOATS[s.type] && !FLIERS[s.type]) unstick(dt, input.state, s);
   let blast;
   engine(railway.driving ? null : s, input.state, dt / raw || 1);   // on the train the wheels and chuffs are the engine
   effects.drive(s, input.state.go && input.state.boost, dt);
@@ -1187,6 +1197,7 @@ function loop(now) {
   follow(target);
 
   mountains.update(dt, s, camera);
+  pan.apply(raw, target, s.speed, views.first);
   update();
   extras.frame();
 }
@@ -1294,6 +1305,7 @@ function stroll(dt, raw, now) {
   effects.update(dt, camera);
   follow(walker.group.position);
   mountains.update(dt, walker.state, camera);
+  pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
 
 window.booted = true;

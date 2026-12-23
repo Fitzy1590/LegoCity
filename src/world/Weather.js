@@ -20,7 +20,7 @@ export function createWeather(scene, world, burst, button, tint) {
   for (let i = 0; i < DROPS; i++) at.set([(Math.random() - 0.5) * AREA, Math.random() * 60, (Math.random() - 0.5) * AREA], i * 3);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(lines, 3));
-  const streaks = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.6 }));
+  const streaks = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0.6, depthWrite: false }));   // no depth: the ink pass would outline every drop
   streaks.frustumCulled = false;
   const puddles = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
     new THREE.MeshStandardMaterial({ color: 0x5b86b8, metalness: 0.85, roughness: 0.05, transparent: true, opacity: 0.75 }), PUDDLES);
