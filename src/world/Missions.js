@@ -26,10 +26,10 @@ import { startTaxi, startPigs, startBuild, startBoards } from './modes/TownModes
 const BOARDS = 20;
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
-  fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
-  police: ['POLICE', 'Catch the robber! Bump the black car.', 120, 'CATCH THE ROBBER'],
+  fire: ['FIRE', 'Fires! Follow the arrow and press water.', 150, 'PUT OUT THE FIRES'],
+  police: ['POLICE', 'Catch the robber! Bump the black car.', 240, 'CATCH THE ROBBER'],
   garbage: ['RUBBISH', 'Pick up the bricks with your rubbish truck.', 240, 'PICK UP BRICKS'],
-  delivery: ['PIZZA', 'Pizza time! Follow the arrow and toss the pizza.', 90, 'DELIVER PIZZAS'],
+  delivery: ['PIZZA', 'Pizza time! Follow the arrow and toss the pizza.', 160, 'DELIVER PIZZAS'],
   taxi: ['TAXI', 'Someone needs a ride.', 260, 'PICK UP THE RIDER'],
   pigs: ['PIGS', 'Someone got out! Find them.', 220, 'FIND THEM'],
   build: ['BUILD', 'Time to build.', 220, 'FETCH BRICKS'],
@@ -43,7 +43,7 @@ const LIST = {
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
-const OWN_WORDS = ['pigs', 'build', 'boards'];   // these say what turned up today
+const OWN_WORDS = ['pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
 
 // Points every 20 units along every road.
 function roadPoints(lanes) {

@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { createColorMaterial } from '../../gfx/LegoMaterials.js';
 import { note } from '../../fx/Sound.js';
 
-// Pizza Delivery Dash: drive to each hungry customer and toss them their box (TOSS, or just pull
+// Pizza Delivery Dash: drive to each hungry customer (a neighbour, someone up on a tower, a dinosaur,
+// a runner who keeps moving) and toss them their box (TOSS, or just pull
 // up beside them). ctx comes from Missions.js.
 
 const HOMES = 4, TOSS = 34, DOOR = 11, FLIGHT = 0.8;
@@ -33,17 +34,35 @@ export function startPizza(ctx, s) {
   shop.add(roof);
   sign(roof, 15, 4.5);
 
+  const kinds = ['door', 'tower', 'dino', 'runner'].sort(() => Math.random() - 0.5);
   const homes = [];
   let from = s;
   for (let i = 0; i < HOMES; i++) {
     const road = spot(from, 60, 110, (p) => homes.every((h) => Math.hypot(p.x - h.road.x, p.z - h.road.z) > 45));
     const door = beside(road, 12);
     const g = group(door.x, door.z, Math.atan2(road.x - door.x, road.z - door.z));
-    figure(g, [0xfe8a18, 0x0055bf, 0xe4509a, 0x287f46][i]);
+    const kind = kinds[i];
+    let up = 0, sky = 11;
+    if (kind === 'tower') {
+      box(g, 0x9aa0a6, 0, 0, 0, 7, 12, 7);
+      box(g, 0xc91a09, 0, 12, 0, 8, 1, 8);
+      const top = new THREE.Group();
+      top.position.y = 13;
+      g.add(top);
+      figure(top, 0x0055bf);
+      up = 13; sky = 23;
+    } else if (kind === 'dino') {
+      [-2, 2].forEach((x) => box(g, 0x287f46, x, 0, -2, 2, 4, 3));
+      box(g, 0x4bb543, 0, 4, -3, 6, 5, 8);
+      box(g, 0x4bb543, 0, 8, 0, 3, 6, 3);
+      box(g, 0x4bb543, 0, 13, 2, 5, 4, 6);
+      [-2.6, 2.6].forEach((x) => box(g, 0x1b1d22, x, 15.4, 2.6, 0.3, 0.9, 0.9));
+      up = 11; sky = 22;
+    } else figure(g, kind === 'runner' ? 0xe4509a : 0xfe8a18);
     const want = new THREE.Group();
     g.add(want);
-    sign(want, 11, 2.6);
-    homes.push({ road, door, g, want });
+    sign(want, sky, 2.6);
+    homes.push({ road, door, g, want, kind, up, start: { x: door.x, z: door.z } });
     from = road;
   }
 
@@ -59,6 +78,7 @@ export function startPizza(ctx, s) {
     note(300, 0, FLIGHT * 0.8, 'sine', 0.1, 900);
   }
   claim('action', 'TOSS', toss);
+  speak({ door: 'A pizza for the neighbour.', tower: 'Throw it up high!', dino: 'Feed the hungry dinosaur!', runner: 'Catch the runner!' }[here().kind]);
   show(0, HOMES);
   target(here().road);
 
@@ -69,10 +89,16 @@ export function startPizza(ctx, s) {
       h.want.visible = i >= fed;
       if (i < fed) h.g.position.y = Math.abs(Math.sin(clock * 6 + i)) * 1.2;   // happy hops
       else h.want.rotation.y = clock * 2;
+      if (h.kind === 'runner' && i === fed && !flying) {   // jogs up and down the pavement
+        const d = Math.sin(clock * 0.7) * 14;
+        h.door.x = h.start.x + h.road.ux * d;
+        h.door.z = h.start.z + h.road.uz * d;
+        h.g.position.set(h.door.x, Math.abs(Math.sin(clock * 9)) * 0.8, h.door.z);
+      }
     });
     if (flying) {
       const h = here(), u = Math.min(1, (flying.t += dt) / FLIGHT);
-      flying.g.position.set(flying.x + (h.door.x - flying.x) * u, flying.y * (1 - u) + 4 * u + Math.sin(u * Math.PI) * 12, flying.z + (h.door.z - flying.z) * u);
+      flying.g.position.set(flying.x + (h.door.x - flying.x) * u, flying.y * (1 - u) + (4 + h.up) * u + Math.sin(u * Math.PI) * 12, flying.z + (h.door.z - flying.z) * u);
       flying.g.rotation.y = u * 12;
       if (u < 1) return;
       flying = null;
@@ -84,7 +110,7 @@ export function startPizza(ctx, s) {
         return done('delivery', 'Yum! Everyone has pizza.', 'PIZZA CHAMPION!');
       }
       target(here().road);
-      if (fed === 1) speak('Yum! Next pizza.');
+      speak({ door: 'A pizza for the neighbour.', tower: 'Throw it up high!', dino: 'Feed the hungry dinosaur!', runner: 'Catch the runner!' }[here().kind]);
       return;
     }
     const d = reach();

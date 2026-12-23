@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { createColorMaterial } from '../../gfx/LegoMaterials.js';
 import { note } from '../../fx/Sound.js';
 
-// Fire Engine Inferno Dash: put out every fire before the time is up. The water tank drains while
+// Fire Engine Inferno Dash: put out the fires (a wall, a crate, a tree, a parked car), then one huge
+// one, then fetch the cat down. The water tank drains while
 // spraying and fills again beside a yellow hydrant. ctx comes from Missions.js.
 
-const FIRES = 8, HYDRANTS = 4;
+const FIRES = 5, HYDRANTS = 4, STEPS = FIRES + 2;
 const TANK = 100, USE = 10, FILL = 25, SPRAY_FOR = 4, NEEDS = 1.5, RANGE = 34;
 
 export function startFire(ctx, s) {
@@ -23,25 +24,35 @@ export function startFire(ctx, s) {
   const fires = [];
   let from = s;
   const apart = (p, list, d) => list.every((o) => Math.hypot(p.x - o.x, p.z - o.z) > d);
-  for (let i = 0; i < FIRES; i++) {
+  // What can be on fire: each draws itself and says how high its flames start.
+  const BURNING = [
+    (g) => { box(g, 0xe4cd9e, 0, 0, 0, 10, 9, 4); return 9; },
+    (g) => { box(g, 0x8a5a30, 0, 0, 0, 6, 3, 6); return 3; },
+    (g) => { box(g, 0x8a5a30, 0, 0, 0, 2, 6, 2); box(g, 0x287f46, 0, 6, 0, 8, 4, 8); return 10; },
+    (g) => { box(g, 0x0055bf, 0, 1, 0, 9, 3, 5); box(g, 0x9fd8ff, -1, 4, 0, 5, 2.4, 4.6); [-3, 3].forEach((x) => box(g, 0x1b1d22, x, 0, 0, 2.2, 2.2, 5.6)); return 5; },
+    (g) => { box(g, 0xf4f4f4, 0, 0, 0, 12, 6, 6); box(g, 0xc91a09, 0, 6, 0, 13, 2, 7); return 8; },
+  ];
+  // A fire beside the road near `from`; the huge one is three times the work.
+  function light(i, big) {
     const road = spot(from, 45, 80, (p) => apart(p, fires, 35));
-    const at = beside(road, 13);
-    // A burning wall or a burning street crate, turn and turn about.
-    const g = group(at.x, at.z, Math.atan2(road.ux, road.uz));
-    const top = i % 2 ? 3 : 9;
-    box(g, i % 2 ? 0x8a5a30 : 0xe4cd9e, 0, 0, 0, i % 2 ? 6 : 10, top, i % 2 ? 6 : 4);
+    const at = beside(road, big ? 18 : 13);
+    const g = group(at.x, at.z, Math.atan2(road.ux, road.uz), big ? 2.2 : 1);
+    const top = BURNING[i](g) * (big ? 2.2 : 1);
     const flames = group(at.x, at.z);
     for (let k = 0; k < 5; k++) {
       const m = new THREE.Mesh(cone, paint[k % 3]);
-      m.position.set((k % 3 - 1) * 2.6, top, (k % 2) * 2.4 - 1.2);
+      m.position.set((k % 3 - 1) * (big ? 6 : 2.6), top, (k % 2) * 2.4 - 1.2);
+      m.userData.size = big ? 2.6 : 1;
       flames.add(m);
     }
-    fires.push({ x: road.x, z: road.z, at, top, flames, wet: 0, out: false, steam: null, age: 0 });
+    fires.push({ x: road.x, z: road.z, at, top, flames, needs: big ? NEEDS * 3 : NEEDS, wet: 0, out: false, steam: null, age: 0 });
     from = road;
   }
+  const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < FIRES; i++) light(order[i % 4], false);
   const hydrants = [];
   for (let i = 0; i < HYDRANTS; i++) {
-    const road = spot(fires[i * 2], 20, 45, (p) => apart(p, hydrants, 30));
+    const road = spot(fires[i], 20, 45, (p) => apart(p, hydrants, 30));
     const at = beside(road, 8);
     const g = group(at.x, at.z);
     box(g, 0xf2cd37, 0, 0, 0, 2.4, 4, 2.4);
@@ -56,8 +67,8 @@ export function startFire(ctx, s) {
   for (let i = 0; i < 40; i++) water.add(new THREE.Mesh(drop, blue));
   water.visible = false;
 
-  let tank = TANK, spraying = 0, clock = 0, out = 0, filling = false, dry = false;
-  show(0, FIRES);
+  let tank = TANK, spraying = 0, clock = 0, out = 0, filling = false, dry = false, huge = false, cat = null;
+  show(0, STEPS);
   gauge('water', 1);
   const nearest = (list, p) => list.reduce((a, b) => (Math.hypot(b.x - p.x, b.z - p.z) < Math.hypot(a.x - p.x, a.z - p.z) ? b : a));
 
@@ -91,21 +102,21 @@ export function startFire(ctx, s) {
       });
       if (aim) {
         fire.wet += dt;
-        if (fire.wet >= NEEDS) {
+        if (fire.wet >= fire.needs) {
           fire.out = true;
           fire.flames.clear();
           fire.steam = puff(fire.flames, 9);
           fire.flames.position.y = fire.top;
           note(900, 0, 0.6, 'sine', 0.08, 200);
-          show(++out, FIRES);
+          show(++out, STEPS);
         }
       }
     }
 
     for (const f of fires) {
       if (!f.out) {
-        const size = 1 - (f.wet / NEEDS) * 0.6;
-        f.flames.children.forEach((m, i) => m.scale.setScalar(size * (1 + Math.sin(clock * 9 + i * 2) * 0.25)));
+        const size = 1 - (f.wet / f.needs) * 0.6;
+        f.flames.children.forEach((m, i) => m.scale.setScalar(m.userData.size * size * (1 + Math.sin(clock * 9 + i * 2) * 0.25)));
       } else if (f.steam && (f.age += dt) < 2.5) {
         f.steam.forEach((m, i) => { m.position.y += dt * (3 + (i % 3)); m.scale.setScalar(1 - f.age / 2.5); });
       } else if (f.steam) {
@@ -118,8 +129,43 @@ export function startFire(ctx, s) {
     lit(tank > 0 && reach < RANGE && !wetting);
     if (tank === 0 && !dry) speak('More water! Find a yellow hydrant.');
     dry = tank === 0;
-    const left = fires.filter((f) => !f.out);
-    target(!left.length ? null : tank === 0 || (atHydrant && tank < 90) ? nearest(hydrants, car) : nearest(left, car));
-    if (!left.length) done('fire', 'Hooray! All the fires are out.', 'HERO FIREFIGHTER!');
+    let left = fires.filter((f) => !f.out);
+    if (!left.length && !huge) {
+      huge = true;
+      from = car;
+      light(4, true);
+      tank = TANK;
+      speak('Look! A huge fire!');
+      left = fires.filter((f) => !f.out);
+    }
+    if (!left.length && !cat) {   // last job: the cat stuck up a pole
+      const road = spot(car, 45, 80), at = beside(road, 10);
+      const pole = group(at.x, at.z);
+      box(pole, 0x8a5a30, 0, 0, 0, 1.6, 12, 1.6);
+      const puss = group(at.x, at.z);
+      box(puss, 0xfe8a18, 0, 0, 0, 2.4, 2, 3);
+      box(puss, 0xfe8a18, 0, 1.4, 1.8, 2.2, 1.8, 1.6);
+      [-0.7, 0.7].forEach((x) => { box(puss, 0xfe8a18, x, 3.2, 1.8, 0.5, 0.8, 0.5); box(puss, 0x1b1d22, x * 0.7, 2.3, 2.65, 0.3, 0.3, 0.1); });
+      box(puss, 0xfe8a18, 0, 1.6, -1.8, 0.5, 2.4, 0.5);
+      puss.position.y = 12;
+      cat = { road, puss, down: 0 };
+      speak('Now save the cat!');
+    }
+    target(cat ? (cat.down ? null : cat.road) : tank === 0 || (atHydrant && tank < 90) ? nearest(hydrants, car) : nearest(left, car));
+    if (!cat) return;
+    const p = cat.puss.position;
+    if (!cat.down) {
+      p.y = 12 + Math.abs(Math.sin(clock * 3)) * 0.6;
+      if (Math.hypot(cat.road.x - car.x, cat.road.z - car.z) > 12 || car.y > 8) return;
+      cat.down = dt;
+      note(700, 0, 0.3, 'triangle', 0.12, 1100);
+      show(STEPS, STEPS);
+      return;
+    }
+    cat.down += dt;   // hops down onto the truck roof
+    const k = Math.min(1, dt * 5);
+    p.x += (car.x - p.x) * k; p.z += (car.z - p.z) * k; p.y += (car.y + 9 - p.y) * k;
+    cat.puss.rotation.y = car.heading;
+    if (cat.down > 1.8) done('fire', 'Hooray! The fires are out and the cat is safe.', 'HERO FIREFIGHTER!');
   };
 }

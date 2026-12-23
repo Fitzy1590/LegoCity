@@ -3,10 +3,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createColorMaterial } from '../../gfx/LegoMaterials.js';
 import { note } from '../../fx/Sound.js';
 
-// Garbage Truck Recycler Dash: drive over the dropped bricks until the hopper is full, take them to
-// the recycling plant and press the action button. Three loads wins. ctx comes from Missions.js.
+// Garbage Truck Recycler Dash: a red load, a blue load and a yellow load. Drive over that colour until
+// the hopper is full, tip it at the plant, and the plant makes a toy out of it. ctx comes from Missions.js.
 
-const HOPPER = 20, LOADS = 3, ON_ROAD = 24;
+const HOPPER = 12, LOADS = 3, ON_ROAD = 16;
+const SORT = [['red', 0xc91a09], ['blue', 0x0055bf], ['yellow', 0xf2cd37]];
 
 export function startGarbage(ctx, s) {
   const { group, box, spot, beside, target, show, done, goal, gauge, lit, input, burst, speak } = ctx;
@@ -14,7 +15,7 @@ export function startGarbage(ctx, s) {
   const parts = [new THREE.BoxGeometry(3.2, 1.2, 1.6)];
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) parts.push(new THREE.CylinderGeometry(0.28, 0.28, 0.3, 8).translate(i * 0.8 - 1.2, 0.75, j * 0.8 - 0.4));
   const geometry = mergeGeometries(parts);
-  const colours = [0xc91a09, 0x0055bf, 0xf2cd37, 0x9bbf2a, 0xe4509a].map((c) => createColorMaterial(c));
+  const colours = SORT.map(([, c]) => createColorMaterial(c));
 
   const home = spot(s, 50, 90), at = beside(home, 17);
   const plant = group(at.x, at.z);
@@ -33,7 +34,8 @@ export function startGarbage(ctx, s) {
     const p = spot(from, 35, 110, (q) => Math.hypot(q.x - home.x, q.z - home.z) > 30
       && litter.children.every((m) => Math.hypot(q.x - m.position.x, q.z - m.position.z) > 22));
     for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(geometry, colours[n++ % 5]);
+      const m = new THREE.Mesh(geometry, colours[Math.min(loads, LOADS - 1)]);
+      n++;
       m.position.set(p.x + p.ux * i * 4, 1, p.z + p.uz * i * 4);
       m.rotation.y = n;
       litter.add(m);
@@ -43,16 +45,26 @@ export function startGarbage(ctx, s) {
     box(bin, 0x4a4f57, 0, 0, 0, 3, 3.6, 3);
     box(bin, 0x9bbf2a, 0.4, 3.6, 0, 2.4, 1, 1.6);
   }
-  for (let i = 0, from = s; i < ON_ROAD / 4; i++) {
-    drop(from);
-    from = litter.children[litter.children.length - 1].position;
-  }
-
   let hopper = 0, total = 0, loads = 0, waiting = 0, clock = 0;
+  function scatter(from) {
+    for (let i = 0; i < ON_ROAD / 4; i++) {
+      drop(from);
+      from = litter.children[litter.children.length - 1].position;
+    }
+  }
+  scatter(s);
+  // What the plant makes from each load, set out in front of it.
+  const toys = group(at.x, at.z);
+  const TOY = [
+    (c) => { box(toys, c, -7, 0, 10, 4, 2, 6); box(toys, c, -7, 2, 9, 3, 2, 3); [-8.5, -5.5].forEach((x) => box(toys, 0x1b1d22, x, 0, 10, 1, 1.4, 5)); },
+    (c) => { box(toys, c, 0, 0, 10, 2, 3, 2); box(toys, c, 0, 3, 10, 5, 3, 3); box(toys, c, 0, 6, 10, 3, 3, 3); },
+    (c) => { box(toys, c, 7, 0, 10, 5, 3, 4); box(toys, c, 7, 3, 11, 3, 3, 3); box(toys, 0xfe8a18, 7, 3.6, 13, 1.4, 1, 1.4); },
+  ];
+  speak(`Pick up the ${SORT[0][0]} bricks.`);
   show(0, LOADS);
   const card = () => {
     gauge('bin', hopper / HOPPER);
-    goal(hopper === HOPPER ? `FULL! GO DUMP · ${total}` : `BIN ${hopper}/${HOPPER} · TOTAL ${total}`);
+    goal(hopper === HOPPER ? 'FULL! GO DUMP' : `${SORT[Math.min(loads, LOADS - 1)][0].toUpperCase()} BRICKS`);
   };
   card();
 
@@ -85,8 +97,14 @@ export function startGarbage(ctx, s) {
       burst.shatter(Array.from({ length: 24 }, (_, i) => ({ x: at.x + (i % 6) - 3, y: 12 + Math.floor(i / 6), z: at.z, w: 1.6, h: 0.8, d: 1, color: i % 2 ? 0x287f46 : 0x9bbf2a })), 0, 0);
       note(120, 0, 0.8, 'sawtooth', 0.1, 60);
       hopper = 0;
+      TOY[loads](SORT[loads][1]);
       show(++loads, LOADS);
       card();
+      if (loads < LOADS) {
+        litter.clear();
+        scatter(car);
+        speak(`Now the ${SORT[loads][0]} bricks.`);
+      }
       if (loads === LOADS) {
         for (let k = 0; k < 3; k++) burst.shatter(Array.from({ length: 30 }, () => ({ x: car.x + Math.random() * 30 - 15, y: 8 + Math.random() * 16, z: car.z + Math.random() * 30 - 15, w: 1, h: 0.3, d: 1, color: k % 2 ? 0x39ff88 : 0x287f46 })), 0, 0);
         done('garbage', 'The city is all clean!', 'ALL CLEAN!');
