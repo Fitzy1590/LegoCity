@@ -1064,6 +1064,8 @@ function stroll(dt, raw, now) {
   mountains.update(dt, walker.state, camera);
 }
 
+window.booted = true;
+document.getElementById('stuck')?.remove();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

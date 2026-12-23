@@ -1,6 +1,13 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v139';
+const CACHE = 'legocity-v140';
 const SHELL = [
+  './src/vendor/three/build/three.module.js',
+  './src/vendor/three/examples/jsm/environments/RoomEnvironment.js',
+  './src/vendor/three/examples/jsm/postprocessing/Pass.js',
+  './src/vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js',
+  './src/vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
+  './src/vendor/three/examples/jsm/shaders/CopyShader.js',
+  './src/vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js',
   './src/net/Multiplayer.js',
   './src/vendor/peerjs.min.js',
   './src/vendor/qrcode.mjs',
@@ -162,7 +169,6 @@ const SHELL = [
   './src/world/Train.js',
   './src/world/Weather.js', './src/world/Mountains.js',
   './src/fx/Effects.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/environments/RoomEnvironment.js',
   './assets/models/index.json',
   ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
     'dozer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
@@ -192,19 +198,13 @@ const SHELL = [
   './src/vehicle/Vehicle.js',
   './src/gfx/Textures.js',
   './src/gfx/Kit.js', './src/vehicle/Models.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
   './src/world/StuntSet.js',
   './src/fx/BrickBurst.js',
   './src/fx/ComicText.js',
-  'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/Pass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js',
-  'https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js',
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...new Set(SHELL)].map((u) => new Request(u, { cache: 'no-cache' })))));
   self.skipWaiting();
 });
 
@@ -217,7 +217,8 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
-// Network first, cache as offline fallback: edits show on reload, offline still works.
+// Network first, cache as fallback when the network fails or stalls. Own files are revalidated,
+// so a new release never mixes with old files from the browser's HTTP cache.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   // Button pictures: saved copy first, so no button waits on the network. A new version refetches them.
@@ -228,13 +229,14 @@ self.addEventListener('fetch', (e) => {
     }))));
     return;
   }
-  e.respondWith(
-    fetch(e.request).then((res) => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' }))
-  );
+  const saved = () => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' });
+  const own = new URL(e.request.url).origin === location.origin;
+  // Done only once the whole body has arrived, so a half-sent file counts as stalled too.
+  const net = fetch(own ? e.request.url : e.request, own ? { cache: 'no-cache' } : undefined).then(async (res) => {
+    if (res.ok) await caches.open(CACHE).then((c) => c.put(e.request, res.clone())).catch(() => {});
+    return res;
+  });
+  const slow = new Promise((done) => setTimeout(done, 4000)).then(saved).then((hit) => hit || net);
+  e.respondWith(Promise.race([net, slow]).catch(saved));
+  e.waitUntil(net.catch(() => {}));
 });
