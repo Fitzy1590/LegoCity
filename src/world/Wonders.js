@@ -1,12 +1,14 @@
 import * as THREE from 'three';
+import { castle, dragon } from './Castle.js';
 
 // Famous places, each on its own open square with a road round it (LANDMARKS in Layout.js):
 // the pyramids and Sphinx, Uluru, the Colosseum, the Eiffel Tower, the Sydney Opera House,
 // Big Ben and the Statue of Liberty. Our own brick versions.
 
-const FLOOR = { pyramids: 0xd9b56c, uluru: 0xc8763a, colosseum: 0xc9b99a, eiffel: 0x3f9b3f, opera: 0x0f7fd6, bigben: 0xc9c2b0, liberty: 0x0f7fd6 };
+const FLOOR = { pyramids: 0xd9b56c, uluru: 0xc8763a, colosseum: 0xc9b99a, eiffel: 0x3f9b3f, opera: 0x0f7fd6, bigben: 0xc9c2b0, liberty: 0x0f7fd6, castle: 0x58ab41 };
 
 const BUILD = {
+  castle,
   pyramids(k, x, z, solid) {
     [[-42, 28, 88], [44, 40, 68], [46, -46, 52]].forEach(([dx, dz, base]) => {
       const steps = Math.floor(base / 6);
@@ -119,5 +121,6 @@ export function buildWonders(scene, makeKit, solid, landmarks) {
     BUILD[kind](kit, x, z, solid);
     kit.build();
     scene.children.slice(before).forEach((m) => { m.userData.debris = true; });   // landmarks never smash
+    if (kind === 'castle') dragon(scene, x, z);
   }
 }

@@ -170,6 +170,7 @@ export const HORNS = {
   tanker: honk('ship', [0.95, 1.19], ONE(1), 0.35),
   tank: honk('blare', 0.5, TWO(0.3, 0.1), 0.6),
   models: honk('beep', 1.12, ONE(0.3)), model3: honk('beep', 1.22, TWO(0.1, 0.05)), modelx: honk('beep', 0.92, ONE(0.4)), modely: honk('beep', 1.04, TWO(0.16, 0.06)),
+  racearrow: honk('beep', 0.7, TWO(0.1)), racecomet: honk('beep', 0.77, THREE(0.07)), racefalcon: honk('beep', 0.84, ONE(0.35)), racebolt: honk('beep', 0.91, TWO(0.1)), raceblaze: honk('beep', 0.98, THREE(0.07)), racethunder: honk('beep', 1.05, ONE(0.35)), racebruiser: honk('beep', 1.12, TWO(0.1)), racerally: honk('beep', 1.19, THREE(0.07)), racestocker: honk('beep', 1.26, ONE(0.35)), racezoom: honk('beep', 1.33, TWO(0.1)), raceslider: honk('beep', 1.4, THREE(0.07)), racespeedster: honk('beep', 1.47, ONE(0.35)), racehotrod: honk('beep', 1.54, TWO(0.1)), racedragster: honk('beep', 1.61, THREE(0.07)), racestreak: honk('beep', 1.68, ONE(0.35)),
   cybertruck: honk('beep', 0.58, TWO(0.22, 0.08)), roadster: honk('beep', 1.5, THREE(0.08)), teslasemi: honk('beep', 0.4, ONE(0.8)),
   jeep: honk('beep', 1.35, TWO(0.12, 0.06)),
   rockettruck: honk('blare', 0.95, THREE(0.16), 0.5),

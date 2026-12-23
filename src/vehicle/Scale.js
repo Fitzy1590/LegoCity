@@ -2,11 +2,13 @@
 // Up to 12 m everything is true to scale. Longer things are squeezed (square root), or an A380
 // would be 260 units long and wider than the city blocks; the size order stays right.
 // Each row: [real length in metres, length of the model in units, widest it may be on the road].
+import { RACE_SPECS } from './Racers.js';
 
 const UNITS = 16 / 4.5;
 export const target = (metres) => (metres <= 12 ? metres * UNITS : 12 * UNITS * Math.sqrt(metres / 12));
 
 const SIZES = {
+  ...Object.fromEntries(Object.entries(RACE_SPECS).map(([t, [, , m, units]]) => [t, [m, units]])),
   models: [5, 19], model3: [4.7, 17], modelx: [5.1, 18.6], modely: [4.8, 17.4], cybertruck: [5.7, 21], roadster: [4.4, 17.4], teslasemi: [8, 26],
   red: [4.5, 16], purple: [4.5, 16], custom: [4.5, 16], police: [4.9, 16], batmobile: [5, 19], motorbike: [2.2, 14],
   bouncy: [4, 17], lunar: [4.8, 17], stealth: [5.4, 18],
