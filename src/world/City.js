@@ -13,7 +13,8 @@ import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
 import { buildWonders } from './Wonders.js';
-import { HOMES, civic, lighthouse, mansion, shipyard } from './Estates.js';
+import { lighthouse, mansion, shipyard } from './Estates.js';
+import { LOTS, cityAt, lotAt, special } from './Buildings.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -233,7 +234,10 @@ function block(kit, type, x, z, put) {
       [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(([dx, dz]) => put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz)));
       return;
     }
-    if (hash(z + 3, x - 1) < 0.5) return civic(kit, x, z, put);   // half the blocks: something else
+    if (special(x, z)) {   // most blocks: one of many different buildings
+      const b = cityAt(x, z);
+      return put(x, z, b.w, b.d, b.h, () => b.draw(kit));
+    }
     [-11, 11].forEach((dx, i) => {
       const floors = tall ? 5 + Math.floor(hash(x + dx, z) * 8) : 2 + Math.floor(hash(x + dx, z) * 4);
       const wall = pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue', 'grey'], hash(z, x + i));
@@ -251,12 +255,11 @@ function block(kit, type, x, z, put) {
       });
     });
   } else if (type === 'suburb') {
-    [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([dx, dz], i) => {
+    LOTS.forEach(([dx, dz], i) => {
       if (hash(x + dx, z + dz) > 0.8) put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz));
       else put(x + dx, z + dz, 18, 16, 16, () => {
-        const style = Math.floor(hash(x + dz, z - dx) * (HOMES.length + 2));
-        (HOMES[style] || house)(kit, x + dx, z + dz,
-          pick(['white', 'tan', 'yellow', 'sand', 'lime'], hash(x + i, z)), pick(['red', 'blue', 'brown', 'dark'], hash(z + i, x)));
+        const lot = lotAt(x, z, dx, dz, i);
+        (lot.draw || house)(kit, x + dx, z + dz, lot.wall, lot.top);
       });
     });
   } else if (type === 'country') {

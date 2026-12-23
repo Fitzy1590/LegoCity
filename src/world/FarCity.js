@@ -4,6 +4,8 @@ import { adelaideBlock } from './AdelaideMap.js';
 import { CORE, EDGE, FREEWAY, districtAt, hash, roadsAt } from './Layout.js';
 import { railBlocked } from './Rail.js';
 import { siteAt } from './Sites.js';
+import { LOTS, cityAt, lotAt, outline, special } from './Buildings.js';
+import { mansion } from './Estates.js';
 import { RAIL } from './Train.js';
 
 // The distant city: one plain box or cone per building, with no studs or shadows, drawn wherever the
@@ -65,18 +67,23 @@ export function createFarCity(scene, built, grounds, road) {
   const tree = (x, z) => cone(hash(x, z) > 0.5 ? 'leaf' : 'green', x, 3, z, 8, 8, 8);
   const home = (x, z, wall, roof) => { box(wall, x, 0, z, 18, 9, 16); cone(roof, x, 9, z, 19, 6, 17); };
 
+  const stand = (draw) => outline(draw).forEach(([c, ...at]) => box(c === 'glass' || c === 'lamp' ? 'sand' : c, ...at));
+
   function block(type, x, z) {
     const r = hash(x, z);
     if (type === 'downtown' || type === 'midtown') {
       if (r > 0.86) return [[-16, -16], [16, 16]].forEach(([dx, dz]) => tree(x + dx, z + dz));
+      if (special(x, z)) return stand(cityAt(x, z).draw);
       [-11, 11].forEach((dx, i) => {
         const n = type === 'downtown' ? 5 + Math.floor(hash(x + dx, z) * 8) : 2 + Math.floor(hash(x + dx, z) * 4);
         box(pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue', 'grey'], hash(z, x + i)), x + dx, 0, z, 18, n * 7, 36);
       });
     } else if (type === 'suburb') {
-      [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([dx, dz], i) => {
-        if (hash(x + dx, z + dz) > 0.8) tree(x + dx, z + dz);
-        else home(x + dx, z + dz, pick(['white', 'tan', 'yellow', 'sand', 'lime'], hash(x + i, z)), pick(['red', 'blue', 'brown', 'dark'], hash(z + i, x)));
+      LOTS.forEach(([dx, dz], i) => {
+        if (hash(x + dx, z + dz) > 0.8) return tree(x + dx, z + dz);
+        const lot = lotAt(x, z, dx, dz, i);
+        if (lot.draw) stand((k) => lot.draw(k, x + dx, z + dz, lot.wall, lot.top));
+        else home(x + dx, z + dz, lot.wall, lot.top);
       });
     } else if (type === 'forest' || type === 'dino' || type === 'snow' || type === 'kingdom' || (type === 'country' && r <= 0.4)) {
       if (type === 'snow' && r > 0.6) return home(x, z, 'brick', 'white');
@@ -90,8 +97,7 @@ export function createFarCity(scene, built, grounds, road) {
     } else if (type === 'fair') {
       if (r > 0.5) cone(pick(['red', 'blue', 'green', 'orange'], hash(z, x)), x, 0, z, 20, 17, 20);
     } else if (type === 'mansions') {
-      box(pick(['white', 'tan', 'yellow', 'sand', 'brick'], hash(z - 3, x)), x, 0, z - 8, 30, 15, 13);
-      cone('dark', x, 15, z - 8, 30, 7, 14);
+      stand((k) => mansion(k, x, z, (px, pz, w, d, top, draw) => { if (top) draw(); }));
     } else if (type === 'shipyard') {
       if (r > 0.5) box('yellow', x, 28, z, 38, 3, 4);
       box('grey', x, 0, z, 30, 9, 20);
