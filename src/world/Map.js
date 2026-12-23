@@ -1,71 +1,146 @@
-import { AIRPORT, AIRPORT2, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
-import { ADELAIDE, OVAL, adelaideBlock, toWorld } from './AdelaideMap.js';
+import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, SHIPYARD, NEON } from './Layout.js';
+import { ADELAIDE } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
-import { VOLCANO } from './Mountains.js';
+import { namedTowns } from './TownSigns.js';
 
-// The whole map, in the menu: every city, the sea, the desert and where you are. Tap to go there.
-const COLOURS = { mountain: '#7d848c', sea: '#0f7fd6', harbour: '#5f86a8', desert: '#d9b56c', canyon: '#c0683a', snow: '#eef4fa', forest: '#256b2e',
-  dino: '#2f7d32', kingdom: '#4a9e45', country: '#8ab34a', suburb: '#c9c2b0', midtown: '#8d9298', downtown: '#4a4f57',
-  fair: '#8a5fc0', airport: '#26282e', mansions: '#b5e08c', neon: '#ff2bd6', shipyard: '#d9772e' };
+// The map in the menu: each area in its own colour, with the same picture as its button and its
+// name. It shows the part of the world where the places are; the few further off sit on the edge,
+// pointing the way. Tap a picture to go there, or anywhere else to be put on the nearest road.
+const VIEW = 3400;   // half size of what is drawn, in world units
+const LAND = '#3f9b3f';
+const ADL = { x: ADELAIDE.x - (ADELAIDE.west + ADELAIDE.east) / 2, z: ADELAIDE.z + (ADELAIDE.south + ADELAIDE.north) / 2 };
 
 export function createMap(canvas, car, travel) {
-  const g = canvas.getContext('2d'), W = canvas.width, step = 3;
-  const world = (px) => (px / W) * 2 * EDGE - EDGE, pixel = (v) => ((v + EDGE) / (2 * EDGE)) * W;
-  let land = null;
-  const dot = (x, z, r, fill) => {
-    g.beginPath();
-    g.arc(pixel(x), pixel(z), r, 0, Math.PI * 2);
-    g.fillStyle = fill;
-    g.fill();
-    g.lineWidth = 3;
-    g.strokeStyle = '#fff';
-    g.stroke();
-  };
+  canvas.width = canvas.height = 720;
+  const g = canvas.getContext('2d'), W = canvas.width;
   // North (+z is the way the car first faces) is drawn at the top, so left stays left.
-  function draw() {
-    if (!land) {
-      for (let px = 0; px < W; px += step) {
-        for (let py = 0; py < W; py += step) {
-          g.fillStyle = COLOURS[districtAt(-world(px + step / 2), -world(py + step / 2))] || '#3f9b3f';
-          g.fillRect(px, py, step, step);
-        }
-      }
-      // Too thin for the pixels above, so drawn over them: the river and the freeway.
-      const strip = (x, z0, z1, wide, fill) => { g.fillStyle = fill; g.fillRect(pixel(-x) - wide / 2, pixel(-z1), wide, pixel(-z0) - pixel(-z1)); };
-      strip((RIVER.x0 + RIVER.x1) / 2, MOUNTAINS.z + MOUNTAINS.r, EDGE, 7, COLOURS.sea);
-      strip((RIVER.x0 + RIVER.x1) / 2, -EDGE, MOUNTAINS.z - MOUNTAINS.r, 7, COLOURS.sea);
-      strip(FREEWAY.x, FREEWAY.z0, FREEWAY.z1, 5, '#2b2f36');
-      // Adelaide, in finer pixels so the river and the parklands show.
-      for (let e = ADELAIDE.west; e < ADELAIDE.east; e += 60) {
-        for (let n = ADELAIDE.south; n < ADELAIDE.north; n += 60) {
-          const [x, z] = toWorld(e + 30, n + 30), what = adelaideBlock(x, z);
-          g.fillStyle = { water: COLOURS.sea, park: '#3f9b3f', green: '#3f9b3f', oval: '#10b981' }[what] || '#c9c2b0';
-          g.fillRect(pixel(-x) - 0.8, pixel(-z) - 0.8, 1.7, 1.7);
-        }
-      }
-      land = g.getImageData(0, 0, W, W);
+  const px = (x) => ((VIEW - x) / (2 * VIEW)) * W, pz = (z) => ((VIEW - z) / (2 * VIEW)) * W, size = (v) => (v / (2 * VIEW)) * W;
+  const circle = (x, y, r, fill) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); };
+  const rect = (x0, z0, x1, z1, fill) => { g.fillStyle = fill; g.fillRect(px(x1), pz(z1), size(x1 - x0), size(z1 - z0)); };
+
+  const icons = new Map();
+  // The picture on the place's own button, in white.
+  function icon(place) {
+    if (icons.has(place)) return icons.get(place);
+    const svg = document.querySelector(`#places [data-place="${place}"] svg`)?.cloneNode(true);
+    let img = null;
+    if (svg) {
+      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svg.setAttribute('stroke', '#fff');
+      img = new Image();
+      img.onload = () => draw();
+      img.src = `data:image/svg+xml,${encodeURIComponent(svg.outerHTML)}`;
     }
-    g.putImageData(land, 0, 0);
-    const mark = (x, z, r, fill) => dot(-x, -z, r, fill);
-    for (let i = -4; i <= 4; i++) {
-      for (let j = -4; j <= 4; j++) {
-        const town = townNear(i * TOWNS, j * TOWNS);
-        if (town && districtAt(town.x, town.z) === 'downtown') mark(town.x, town.z, 6, '#f59e0b');
-      }
-    }
-    mark(CITY.x, CITY.z, 8, '#f59e0b');
-    LANDMARKS.forEach((l) => mark(l.x, l.z, 7, '#a855f7'));
-    mark(...toWorld(OVAL.e, OVAL.n), 8, '#10b981');
-    mark(MOUNTAINS.x - 300, MOUNTAINS.z - 150, 9, '#ffffff');   // the snowy peak
-    mark(VOLCANO.x, VOLCANO.z, 9, '#ff6a00');
-    [AIRPORT, AIRPORT2].forEach((a) => mark(a.x, a.z, 7, '#00b8d4'));
-    SITES.filter((s) => s.kind === 'zoo').forEach((s) => mark(s.x, s.z, 7, '#10b981'));
-    mark(car.state.x, car.state.z, 10, '#e0201a');
+    icons.set(place, img);
+    return img;
   }
+
+  const zoo = SITES.find((s) => s.kind === 'zoo');
+  const landmark = { colosseum: 'COLOSSEUM', liberty: 'LIBERTY', eiffel: 'EIFFEL', opera: 'OPERA', bigben: 'BIG BEN', castle: 'CASTLE', coaster: 'COASTER', pyramids: 'PYRAMIDS', uluru: 'ULURU' };
+  // [button, name, x, z, colour]
+  const places = () => [
+    ['neon', 'NEON TOKYO', (NEON.x0 + NEON.x1) / 2, 0, '#d6249f'],
+    ['mansions', 'MANSIONS', MANSIONS.x, MANSIONS.z, '#4d7c0f'],
+    ['shipyard', 'SHIP YARD', SHIPYARD.x, SHIPYARD.z, '#c2410c'],
+    ['home', 'START', 0, 0, '#287f46'],
+    ['city', 'LEGO CITY', CITY.x, CITY.z, '#475569'],
+    ['airport', 'AIRPORT', AIRPORT.x, AIRPORT.z, '#0e7490'],
+    ['airport', 'AIRPORT', AIRPORT2.x, AIRPORT2.z, '#0e7490'],
+    ...(zoo ? [['zoo', 'ZOO', zoo.x, zoo.z, '#047857']] : []),
+    ...LANDMARKS.map((l) => [l.kind, landmark[l.kind], l.x, l.z, '#7e22ce']),
+    ['desert', 'DESERT', DESERT.x, DESERT.z, '#a16207'],
+    ['river', 'RIVER', (RIVER.x0 + RIVER.x1) / 2, -2400, '#1d4ed8'],
+    ['freeway', 'FREEWAY', FREEWAY.x, -2900, '#1f2937'],
+    ['adelaide', 'ADELAIDE', ADL.x, ADL.z, '#b91c1c'],
+    ['mountains', 'MOUNTAINS', MOUNTAINS.x, MOUNTAINS.z, '#64748b'],
+  ];
+
+  let shown = [];
+  const labels = [];
+  function label(text, x, y, big = false) {
+    g.font = `900 ${big ? 30 : 18}px system-ui, sans-serif`;
+    const w = g.measureText(text).width + 8, h = big ? 34 : 22;
+    x = Math.max(w / 2, Math.min(W - w / 2, x));
+    const box = [x - w / 2, y - h / 2, w, h];
+    if (box[1] < 0 || y + h / 2 > W) return false;
+    if (labels.some(([u, v, a, b]) => box[0] < u + a && box[0] + w > u && box[1] < v + b && box[1] + h > v)) return false;
+    labels.push(box);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 6;
+    g.lineJoin = 'round';
+    g.strokeStyle = '#0f172a';
+    g.strokeText(text, x, y);
+    g.fillStyle = '#fff';
+    g.fillText(text, x, y);
+    return true;
+  }
+
+  function draw() {
+    labels.length = 0;
+    g.fillStyle = LAND;
+    g.fillRect(0, 0, W, W);
+    // The areas, each a plain patch of its own colour.
+    circle(px(DESERT.x), pz(DESERT.z), size(2100), '#d9b56c');
+    circle(px(CITY.x), pz(CITY.z), size(1400), '#c9c2b0');
+    circle(px(CITY.x), pz(CITY.z), size(800), '#94a3b8');
+    const towns = namedTowns().filter((t) => Math.max(Math.abs(t.x), Math.abs(t.z)) < VIEW);
+    towns.forEach((t) => circle(px(t.x), pz(t.z), size(t.r), '#c9c2b0'));
+    rect((RIVER.x0 + RIVER.x1) / 2 - 90, -VIEW, (RIVER.x0 + RIVER.x1) / 2 + 90, VIEW, '#0f7fd6');
+    rect(FREEWAY.x - 40, -VIEW, FREEWAY.x + 40, FREEWAY.z1, '#2b2f36');
+    rect(NEON.x0, NEON.z0, NEON.x1, NEON.z1, '#ff2bd6');
+    [MANSIONS, SHIPYARD].forEach((a, i) => rect(a.x - 90, a.z - 240, a.x + 90, a.z + 240, i ? '#f59e0b' : '#bef264'));
+    [AIRPORT, AIRPORT2].forEach((a) => rect(a.x - 545, a.z - 215, a.x + 545, a.z + 215, '#334155'));
+
+    // A round badge for each place, moved apart where two would cover each other.
+    const R = 21, edge = R + 4;
+    shown = [];
+    for (const [place, name, x, z, colour] of places()) {
+      let u = px(x), v = pz(z);
+      const off = u < edge || u > W - edge || v < edge || v > W - edge;
+      u = Math.max(edge, Math.min(W - edge, u));
+      v = Math.max(edge, Math.min(W - edge, v));
+      for (let k = 0; k < 40; k++) {
+        const hit = shown.find((s) => Math.hypot(s.u - u, s.v - v) < R * 2 + 4);
+        if (!hit) break;
+        const away = Math.atan2(v - hit.v, u - hit.u) || k;
+        u = Math.max(edge, Math.min(W - edge, hit.u + Math.cos(away + k * 0.3) * (R * 2 + 6)));
+        v = Math.max(edge, Math.min(W - edge, hit.v + Math.sin(away + k * 0.3) * (R * 2 + 6)));
+      }
+      shown.push({ place, name, u, v, colour, off, x: px(x), z: pz(z) });
+    }
+    for (const s of shown) {
+      if (s.off) {   // an arrow out past the edge, towards the real place
+        const a = Math.atan2(s.z - s.v, s.x - s.u);
+        g.beginPath();
+        [[R + 14, 0], [R + 1, 0.5], [R + 1, -0.5]].forEach(([r, turn], i) => g[i ? 'lineTo' : 'moveTo'](s.u + Math.cos(a + turn) * r, s.v + Math.sin(a + turn) * r));
+        g.fillStyle = '#fff';
+        g.fill();
+      }
+      circle(s.u, s.v, R + 3, '#fff');
+      circle(s.u, s.v, R, s.colour);
+      const img = icon(s.place);
+      if (img?.complete) g.drawImage(img, s.u - 16, s.v - 16, 32, 32);
+    }
+    // Names go under their picture, or above or beside it where that is taken; Lego City's first.
+    shown.forEach((s) => labels.push([s.u - R, s.v - R, R * 2, R * 2]));
+    const city = shown.find((s) => s.place === 'city');
+    [-48, 50, -84, 86, 122, -120, 158, -156].some((dy) => [0, -80, 80].some((dx) => label('LEGO CITY', city.u + dx, city.v + dy, true)));
+    shown.filter((s) => s !== city).forEach((s) => [[0, R + 13], [0, -R - 13], [R + 62, 0], [-R - 62, 0]].some(([dx, dy]) => label(s.name, s.u + dx, s.v + dy)));
+    towns.forEach((t) => label(t.name, px(t.x), pz(t.z)));
+
+    // You are here.
+    const u = Math.max(14, Math.min(W - 14, px(car.state.x))), v = Math.max(14, Math.min(W - 14, pz(car.state.z)));
+    circle(u, v, 15, '#fff');
+    circle(u, v, 11, '#e0201a');
+  }
+
   canvas.addEventListener('click', (e) => {
     const box = canvas.getBoundingClientRect();
-    const at = (v) => -world(Math.max(8, Math.min(W - 8, (v / box.width) * W)));
-    travel(at(e.clientX - box.left), at(e.clientY - box.top));
+    const u = ((e.clientX - box.left) / box.width) * W, v = ((e.clientY - box.top) / box.height) * W;
+    const near = shown.filter((s) => Math.hypot(s.u - u, s.v - v) < 40).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];
+    const at = (p) => VIEW - (p / W) * 2 * VIEW;
+    travel(at(u), at(v), near?.place);
   });
   return { draw };
 }

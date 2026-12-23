@@ -25,6 +25,25 @@ function road(x, z, along) {
   return null;
 }
 
+// Every named town but Lego City and Adelaide: its middle and how far out it reaches.
+let named = null;
+export function namedTowns() {
+  if (named) return named;
+  named = [];
+  let n = 0;
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+    const town = townNear(i * TOWNS, j * TOWNS);
+    if (town && districtAt(town.x, town.z) === 'downtown') named.push({ name: name(n++), x: town.x, z: town.z, r: 900 });
+  }
+  // Little city centres out in the countryside.
+  for (let i = -18; i <= 18; i++) for (let j = -18; j <= 18; j++) {
+    const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, town = townNear(x, z);
+    if (Math.hypot(x - CITY.x, z - CITY.z) < 1700 || (town && Math.hypot(x - town.x, z - town.z) < 1200)) continue;
+    if (districtAt(x, z) === 'downtown') named.push({ name: name(n++), x, z, r: CELL / 2 });
+  }
+  return named;
+}
+
 function places() {
   const list = [];
   // Four ways in: on the roads that run through the middle, r out from it.
@@ -46,17 +65,7 @@ function places() {
   const mx = (NEON.x0 + NEON.x1) / 2 - 60;
   list.push({ x: mx, z: NEON.z0 + 30, along: 'z', town: 'Neon Tokyo' }, { x: mx, z: NEON.z1 - 30, along: 'z', town: 'Neon Tokyo' },
     { x: NEON.x0 + 30, z: 60, along: 'x', town: 'Neon Tokyo' }, { x: NEON.x1 - 30, z: 60, along: 'x', town: 'Neon Tokyo' });
-  let n = 0;
-  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
-    const town = townNear(i * TOWNS, j * TOWNS);
-    if (town && districtAt(town.x, town.z) === 'downtown') ways(name(n++), town.x, town.z, 870);
-  }
-  // Little city centres out in the countryside.
-  for (let i = -18; i <= 18; i++) for (let j = -18; j <= 18; j++) {
-    const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, town = townNear(x, z);
-    if (Math.hypot(x - CITY.x, z - CITY.z) < 1700 || (town && Math.hypot(x - town.x, z - town.z) < 1200)) continue;
-    if (districtAt(x, z) === 'downtown') ways(name(n++), x, z, CELL / 2);
-  }
+  namedTowns().forEach((t) => ways(t.name, t.x, t.z, t.r === 900 ? 870 : t.r));
   return list;
 }
 
