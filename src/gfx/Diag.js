@@ -57,7 +57,7 @@ export function createDiag(renderer, target, adaptive, tier) {
     renderer.info.reset();
     if (now - since < 1000) return;
     const line = `${Math.round((frames * 1000) / (now - since))} fps  worst ${Math.round(worst)} ms  stalls ${stalls}\n`
-      + `3D ${target.width}x${target.height}  screen ${renderer.domElement.width}x${renderer.domElement.height}\n`
+      + `3D ${target.viewport.z}x${target.viewport.w}  screen ${renderer.domElement.width}x${renderer.domElement.height}\n`
       + `draws ${calls}  tris ${Math.round(triangles / 1000)}k  shadows 1/${adaptive.shadowEvery}  fsr ${adaptive.fsr ? 'on' : 'off'}  effects ${adaptive.rich ? 'on' : 'off'}`;
     box.textContent = `${line}\ntap to export`;
     log.push(`${new Date().toISOString()} ${line.replace(/\n/g, ' | ')}`);

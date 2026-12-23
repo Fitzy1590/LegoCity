@@ -47,7 +47,7 @@ export const INK = /* glsl */`
   uniform vec2 view;        // tangents of half the view angle, across and up
   uniform vec2 range;       // camera near and far
   uniform float inkWidth;   // line width in picture pixels, a whole number
-  float inv(vec2 o) { return (range.y - texture2D(tDepth, vUv + o * texel).x * (range.y - range.x)) / (range.x * range.y); }
+  float inv(vec2 o) { return (range.y - texture2D(tDepth, min(uv + o * texel, crop - 0.5 * texel)).x * (range.y - range.x)) / (range.x * range.y); }
   vec3 face(float wx, float wy, float w) {
     vec2 at = (vUv * 2.0 - 1.0) * view;
     return normalize(vec3(wx, wy, w - wx * at.x - wy * at.y));
@@ -59,7 +59,7 @@ export const INK = /* glsl */`
     float gap = max(abs(wr + wl - 2.0 * w0), abs(wu + wd - 2.0 * w0)) / w0;
     if (gap < 0.0008) return c;   // a flat face: nothing more to work out
     float far = 1.0 / max(w0, 0.0005);
-    vec2 per = 1.0 / (2.0 * view * R * texel);
+    vec2 per = 1.0 / (2.0 * view * R * texel / crop);
     float ar = (wr - w0) * per.x, al = (w0 - wl) * per.x, au = (wu - w0) * per.y, ad = (w0 - wd) * per.y;
     float fold = 1.0 - min(dot(face(ar, au, w0), face(al, ad, w0)), dot(face(ar, ad, w0), face(al, au, w0)));
     float outline = smoothstep(0.012, 0.03, gap) * (1.0 - smoothstep(350.0, 900.0, far));
