@@ -13,6 +13,7 @@ import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
 import { buildWonders } from './Wonders.js';
+import { HOMES, civic, lighthouse, mansion, shipyard } from './Estates.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -24,7 +25,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { mansions: 0x58ab41, shipyard: 0x8d9298, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -212,7 +213,13 @@ function block(kit, type, x, z, put) {
       kit.cyl('dark', x - 5, 9, z, 1.4, 5);
     });
   } else if (type === 'harbour') {
-    harbour(kit, x, z, r, put);
+    if (r > 0.9) lighthouse(kit, x, z, put);
+    else if (r > 0.7) shipyard(kit, x, z, put);
+    else harbour(kit, x, z, r, put);
+  } else if (type === 'shipyard') {
+    shipyard(kit, x, z, put);
+  } else if (type === 'mansions') {
+    mansion(kit, x, z, put);
   } else if (type === 'downtown' || type === 'midtown') {
     const tall = type === 'downtown';
     if (r > 0.86) {
@@ -226,6 +233,7 @@ function block(kit, type, x, z, put) {
       [[-16, -16], [16, -16], [-16, 16], [16, 16]].forEach(([dx, dz]) => put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz)));
       return;
     }
+    if (hash(z + 3, x - 1) < 0.5) return civic(kit, x, z, put);   // half the blocks: something else
     [-11, 11].forEach((dx, i) => {
       const floors = tall ? 5 + Math.floor(hash(x + dx, z) * 8) : 2 + Math.floor(hash(x + dx, z) * 4);
       const wall = pick(['white', 'sand', 'dark', 'brick', 'tan', 'blue', 'grey'], hash(z, x + i));
@@ -245,8 +253,11 @@ function block(kit, type, x, z, put) {
   } else if (type === 'suburb') {
     [[-11, -11], [11, -11], [-11, 11], [11, 11]].forEach(([dx, dz], i) => {
       if (hash(x + dx, z + dz) > 0.8) put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz));
-      else put(x + dx, z + dz, 18, 16, 14, () => house(kit, x + dx, z + dz,
-        pick(['white', 'tan', 'yellow', 'sand', 'lime'], hash(x + i, z)), pick(['red', 'blue', 'brown', 'dark'], hash(z + i, x))));
+      else put(x + dx, z + dz, 18, 16, 16, () => {
+        const style = Math.floor(hash(x + dz, z - dx) * (HOMES.length + 2));
+        (HOMES[style] || house)(kit, x + dx, z + dz,
+          pick(['white', 'tan', 'yellow', 'sand', 'lime'], hash(x + i, z)), pick(['red', 'blue', 'brown', 'dark'], hash(z + i, x)));
+      });
     });
   } else if (type === 'country') {
     if (r > 0.75) put(x, z, 24, 18, 16, () => house(kit, x, z, 'red', 'dark'));
@@ -678,7 +689,7 @@ export function createCity(scene, colliders) {
         return;
       }
       if (GROUND[type]) {
-        const size = ['sea', 'desert', 'river', 'freeway', 'mountain'].includes(type) ? 60 : 44;
+        const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.
@@ -700,11 +711,11 @@ export function createCity(scene, colliders) {
         return;
       }
       if (railway || type === 'mountain') return;
-      if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40) && !railBlocked(x, z, 40, 40)) streetDetail(kit, x, z);
+      if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair', 'mansions'].includes(type) && !inJumpLane(x, z, 40, 40) && !railBlocked(x, z, 40, 40)) streetDetail(kit, x, z);
       block(kit, type, x, z, (px, pz, w, d, top, draw) => {
         if (inJumpLane(px, pz, w, d) || railBlocked(px, pz, w, d)) return;
         draw();
-        solid(px, pz, w, d, top);
+        if (top) solid(px, pz, w, d, top);   // 0: drawn only where clear, nothing to hit
       });
     }));
     layBatch();
