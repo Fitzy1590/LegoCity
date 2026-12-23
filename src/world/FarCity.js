@@ -89,6 +89,12 @@ export function createFarCity(scene, built, grounds, road) {
       if (r > 0.45) box('orange', x, 0, z, 18, 4.5 * (2 + Math.floor(hash(z, x) * 4)), 16);
     } else if (type === 'fair') {
       if (r > 0.5) cone(pick(['red', 'blue', 'green', 'orange'], hash(z, x)), x, 0, z, 20, 17, 20);
+    } else if (type === 'mansions') {
+      box(pick(['white', 'tan', 'yellow', 'sand', 'brick'], hash(z - 3, x)), x, 0, z - 8, 30, 15, 13);
+      cone('dark', x, 15, z - 8, 30, 7, 14);
+    } else if (type === 'shipyard') {
+      if (r > 0.5) box('yellow', x, 28, z, 38, 3, 4);
+      box('grey', x, 0, z, 30, 9, 20);
     } else if (type === 'harbour') {
       box('grey', x, 0, z, 30, 8, 20);
     }
@@ -112,7 +118,7 @@ export function createFarCity(scene, built, grounds, road) {
             }
             if (type === 'airport' || siteAt(x, z)) continue;
             if (grounds[type]) {
-              const size = ['sea', 'desert', 'river', 'freeway', 'mountain'].includes(type) ? 60 : 44;
+              const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
               put(floors, grounds[type], x, 0.12, z, size, 1, size);
             }
             const [low, left] = roadsAt(x, z);

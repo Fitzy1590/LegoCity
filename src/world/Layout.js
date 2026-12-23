@@ -74,10 +74,13 @@ for (const kind of ['pyramids', 'uluru']) {
     .find((p) => clear(p.x, p.z));
   if (spot) LANDMARKS.push({ kind, ...spot });
 }
+// The mansion quarter and the ship yard: always on the far bank of the river, a short drive away.
+export const MANSIONS = { x: 570, z: 960 }, SHIPYARD = { x: 570, z: -960 };
+const within = (a, x, z) => Math.abs(x - a.x) < 90 && Math.abs(z - a.z) < 240;
 const landmarkAt = (x, z) => LANDMARKS.some((l) => Math.abs(x - l.x) < 120 && Math.abs(z - l.z) < 120);
 
 const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'kingdom', 'dino', 'fair',
-  'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown'];
+  'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown', 'mansions', 'shipyard'];
 
 // More cities right out to the edges, one to every TOWNS square, so it is never countryside for long.
 export const TOWNS = 2200;
@@ -100,10 +103,13 @@ export function districtAt(x, z) {
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
+  if (within(MANSIONS, x, z)) return 'mansions';
+  if (within(SHIPYARD, x, z)) return 'shipyard';
   const city = Math.hypot(x - CITY.x, z - CITY.z);
   if (city < 450) return 'downtown';
   if (city < 800) return 'midtown';
-  if (city < 1400) return 'suburb';
+  // Leafy quarters of big houses among the suburbs.
+  if (city < 1400) return hash(Math.floor(x / 360) + 5, Math.floor(z / 360) - 2) < 0.2 ? 'mansions' : 'suburb';
   if (Math.hypot(x - DESERT.x, z - DESERT.z) < 2100) return 'desert';
   const town = townNear(x, z);
   if (town) {
