@@ -342,6 +342,13 @@ label();
 const settings = document.getElementById('settings');
 document.getElementById('menu').addEventListener('click', () => { settings.hidden = false; });
 settings.addEventListener('click', (e) => { if (e.target.closest('button')) settings.hidden = true; });
+// Full screen hides the browser bar and the phone's own bars. iPhone Safari has no such call, so no button there.
+const full = document.getElementById('fullscreen');
+full.hidden = !document.documentElement.requestFullscreen;
+full.addEventListener('click', () => {
+  (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pressed', !!document.fullscreenElement));
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
