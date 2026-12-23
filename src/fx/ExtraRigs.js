@@ -70,6 +70,24 @@ const flags = (colour, other) => (root, { W, H, L }) => {
   });
 };
 
+// A passenger trots up, the door swings open and the roof sign flashes. paint: the door;
+// side: half the body's width; roof: how high the sign sits.
+const cab = (paint, side = 3.9, roof = 9) => (root) => {
+  const sign = box(root, WHITE, [4, 1.6, 2], [0, roof, -0.8]);
+  const door = pivot(root, side, 4.4, 2);
+  box(door, paint, [0.3, 4.6, 4], [0, 0, -2]);
+  const rider = pivot(root, 12, 0, 0);
+  box(rider, BLUE, [1.4, 1.8, 1], [0, 0.9, 0]);
+  box(rider, GREEN, [1.8, 2.2, 1.2], [0, 2.9, 0]);
+  ball(rider, YELLOW, 1.6, [0, 4.7, 0]);
+  return (t, k) => {
+    door.rotation.y = -1.2 * k;
+    sign.visible = Math.sin(t * 8) > -0.4;
+    rider.position.set(Math.max(4, 12 - t * 4), Math.abs(Math.sin(t * 10)) * 0.6, 0);
+    rider.visible = k > 0.05 && t < 2.6;
+  };
+};
+
 export const EXTRA_RIGS = {
   red: boost(RED), purple: boost(PURPLE), custom: boost(DARK), batmobile: boost(DARK), rocketcar: boost(RED),
   monster: flags(BLUE, WHITE), gravedigger: wings(WHITE, GREY), dragon: wings(RED, ORANGE), unicorn: wings(PINK, WHITE),
@@ -206,21 +224,7 @@ export const EXTRA_RIGS = {
       lamps.forEach((l, i) => { l.visible = k > 0.1 && Math.sin(t * 9 + (i % 2) * Math.PI) > 0; });
     };
   },
-  taxi(root) {   // a passenger trots up, the door swings open and the roof sign flashes
-    const sign = box(root, WHITE, [4, 1.6, 2], [0, 9, -0.8]);
-    const door = pivot(root, 3.9, 4.4, 2);
-    box(door, YELLOW, [0.3, 4.6, 4], [0, 0, -2]);
-    const rider = pivot(root, 12, 0, 0);
-    box(rider, BLUE, [1.4, 1.8, 1], [0, 0.9, 0]);
-    box(rider, GREEN, [1.8, 2.2, 1.2], [0, 2.9, 0]);
-    ball(rider, YELLOW, 1.6, [0, 4.7, 0]);
-    return (t, k) => {
-      door.rotation.y = -1.2 * k;
-      sign.visible = Math.sin(t * 8) > -0.4;
-      rider.position.set(Math.max(4, 12 - t * 4), Math.abs(Math.sin(t * 10)) * 0.6, 0);
-      rider.visible = k > 0.05 && t < 2.6;
-    };
-  },
+  taxi: cab(YELLOW), blackcab: cab(0x16171a, 3.9, 11), maxitaxi: cab(WHITE, 4.2, 11.6), tuktuk: cab(GREEN, 3.2, 10.2), pedicab: cab(RED, 2.8, 10),
   tram(root) {   // the pantograph rises and sparks on the wire while the doors slide
     const arm = pivot(root, 0, 11.6, -6);
     box(arm, DARK, [0.4, 5, 0.4], [0, 2.5, 0]);

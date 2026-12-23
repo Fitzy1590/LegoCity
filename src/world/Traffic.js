@@ -8,12 +8,13 @@ import { MODELS } from '../vehicle/Models.js';
 // the road grid keeping left, queue behind each other and the player, give way at junctions and
 // wait at level crossings. A small pool is reused around the player.
 
-const CITY = ['taxi', 'taxi', 'bus', 'schoolbus', 'mailvan', 'icecream', 'police', 'garbage', 'ambulance', 'fire', 'red', 'red', 'red'];
+const CITY = ['taxi', 'blackcab', 'maxitaxi', 'tuktuk', 'pedicab', 'bus', 'schoolbus', 'mailvan', 'icecream', 'police', 'garbage', 'ambulance', 'fire', 'red', 'red', 'red'];
 const OUTSKIRTS = ['red', 'red', 'red', 'mailvan', 'schoolbus', 'taxi', 'monster', 'tipper', 'tow', 'mixer'];
 const DESERT = ['tipper', 'tanker', 'mixer', 'red', 'monster', 'tow'];
-const COLOURS = { taxi: ['yellow'], police: ['blue'], bus: ['red'], schoolbus: ['yellow'], mailvan: ['red'], icecream: ['pink'],
-  garbage: ['green'], ambulance: ['white'], fire: ['red'], red: ['yellow', 'blue', 'white'], monster: ['red'], tipper: ['orange'],
-  tow: ['lime'], mixer: ['purple'], tanker: ['red'] };
+// Emergency vehicles and the school bus keep their colours; everyone else is painted at random.
+const ANY = ['red', 'blue', 'yellow', 'lime', 'orange', 'purple', 'white', 'pink', 'black'];
+const COLOURS = { police: ['blue'], fire: ['red'], ambulance: ['white'], schoolbus: ['yellow'], taxi: ['yellow', 'white', 'orange'],
+  blackcab: ['black'], maxitaxi: ['white', 'yellow'], tuktuk: ['green', 'red', 'blue', 'yellow'], pedicab: ['red', 'blue', 'pink', 'lime'] };
 // Cars wanted round the player, cruising speed and vehicle mix, by district.
 const AREAS = { downtown: [18, 14, CITY], midtown: [16, 16, CITY], suburb: [14, 18, OUTSKIRTS], desert: [4, 26, DESERT],
   airport: [0, 14, CITY], sea: [0, 14, CITY], mountain: [0, 14, CITY] };
@@ -131,7 +132,7 @@ export function createTraffic(scene, world) {
       const away = Math.hypot(spot.x - player.x, spot.z - player.z);
       if (away < closest || away > 150) continue;
       if (cars.some((c) => c !== car && c.wait <= 0 && Math.hypot(c.mesh.position.x - spot.x, c.mesh.position.z - spot.z) < 24)) continue;
-      const type = pick(area[2]), shape = look(type, pick(COLOURS[type]));
+      const type = pick(area[2]), shape = look(type, pick(COLOURS[type] || ANY));
       car.shape = shape;
       car.parts = shape.parts;
       car.mesh.userData.size = shape.size;
