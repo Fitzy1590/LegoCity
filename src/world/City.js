@@ -9,6 +9,8 @@ import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
 import { siteAt } from './Sites.js';
 import { buildPlace, placeAt } from './Town.js';
 import { inOcean } from './Ocean.js';
+import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
+import { adelaideLandmarks } from './Adelaide.js';
 import { createFarCity } from './FarCity.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
@@ -20,7 +22,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -546,6 +548,7 @@ export function createCity(scene, colliders) {
   landmarks(makeKit, solid, ground);
   airport(makeKit, solid, ground, AIRPORT, true);
   airport(makeKit, solid, ground, AIRPORT2);
+  adelaideLandmarks(scene, makeKit, solid);
   // Edge of the world.
   [-EDGE, EDGE].forEach((e) => { solid(0, e, 2 * EDGE, 2, 6).wall = true; solid(e, 0, 2, 2 * EDGE, 6).wall = true; });
   const standing = colliders.slice();   // what never goes away: the start area, landmarks and airport
@@ -573,7 +576,7 @@ export function createCity(scene, colliders) {
   // road for the run-up and the landing.
   function boostFor(i, j) {
     const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
-    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz)) return null;
+    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz) || districtAt(cx, cz) === 'adelaide') return null;
     const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
     for (let d = -40; d <= 140; d += 10) {
       const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;
@@ -604,6 +607,28 @@ export function createCity(scene, colliders) {
   let version = 0;
   const farCity = createFarCity(scene, chunks, GROUND, ROAD);
 
+  // One block of Adelaide: its ground, its streets and whatever stands there.
+  function adelaide(kit, x, z, put) {
+    const what = adelaideBlock(x, z), [low, left] = roadsAt(x, z);
+    if (what === 'water') ground(GROUND.river, x, z, 60, 60, 0.12);
+    else if (what !== 'oval') ground(what === 'downtown' || what === 'midtown' ? GROUND.paving : GROUND.park, x, z, 60, 60, 0.12);
+    if (low) ground(ROAD, x, z - 30, 60, 16, 0.24);
+    if (left) ground(ROAD, x - 30, z, 16, 60, 0.23);
+    for (let t = -12; t <= 12; t += 12) {
+      if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
+      if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
+    }
+    if (what === 'water') {
+      if (low) [-9, 9].forEach((o) => kit.box('white', x, 0, z - 30 + o, 60, 1.4, 1));
+      if (left) [-9, 9].forEach((o) => kit.box('white', x - 30 + o, 0, z, 1, 1.4, 60));
+    } else if (what === 'park' || what === 'green') {
+      [[-14, -12], [12, 14]].forEach(([dx, dz]) => { if (hash(x + dx, z + dz) > 0.35) put(x + dx, z + dz, 4, 4, 11, () => pine(kit, x + dx, z + dz)); });
+    } else if (what === 'downtown' || what === 'midtown' || what === 'suburb') {
+      if (what !== 'suburb') streetDetail(kit, x, z);
+      block(kit, what, x, z, put);
+    }
+  }
+
   function buildChunk(i, j) {
     const before = scene.children.length, first = colliders.length;
     const kit = makeKit();
@@ -621,6 +646,10 @@ export function createCity(scene, colliders) {
       }
       // The ring of blocks the railway runs through stays open grass.
       const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
+      if (type === 'adelaide') {
+        adelaide(kit, x, z, (px, pz, w, d, top, draw) => { draw(); solid(px, pz, w, d, top); });
+        return;
+      }
       if (GROUND[type]) {
         const size = ['sea', 'desert', 'river', 'freeway', 'mountain'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
@@ -706,6 +735,7 @@ export function createCity(scene, colliders) {
       return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
     }
     const type = districtAt(x, z);
+    if (type === 'adelaide') return adelaideWater(x, z);
     if (type === 'river') return x > RIVER.x0 + 9 && x < RIVER.x1 - 9 && !onBridge(z);
     return districtAt(centre(x), centre(z)) === 'sea';
   }

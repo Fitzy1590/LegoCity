@@ -1,4 +1,5 @@
 import { AIRPORT, AIRPORT2, FREEWAY, RIVER, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
+import { ADELAIDE, OVAL, adelaideBlock, toWorld } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
 import { VOLCANO } from './Mountains.js';
 
@@ -34,6 +35,14 @@ export function createMap(canvas, car, travel) {
       strip((RIVER.x0 + RIVER.x1) / 2, MOUNTAINS.z + MOUNTAINS.r, EDGE, 7, COLOURS.sea);
       strip((RIVER.x0 + RIVER.x1) / 2, -EDGE, MOUNTAINS.z - MOUNTAINS.r, 7, COLOURS.sea);
       strip(FREEWAY.x, FREEWAY.z0, FREEWAY.z1, 5, '#2b2f36');
+      // Adelaide, in finer pixels so the river and the parklands show.
+      for (let e = ADELAIDE.west; e < ADELAIDE.east; e += 60) {
+        for (let n = ADELAIDE.south; n < ADELAIDE.north; n += 60) {
+          const [x, z] = toWorld(e + 30, n + 30), what = adelaideBlock(x, z);
+          g.fillStyle = { water: COLOURS.sea, park: '#3f9b3f', green: '#3f9b3f', oval: '#10b981' }[what] || '#c9c2b0';
+          g.fillRect(pixel(-x) - 0.8, pixel(-z) - 0.8, 1.7, 1.7);
+        }
+      }
       land = g.getImageData(0, 0, W, W);
     }
     g.putImageData(land, 0, 0);
@@ -45,6 +54,7 @@ export function createMap(canvas, car, travel) {
       }
     }
     mark(CITY.x, CITY.z, 8, '#f59e0b');
+    mark(...toWorld(OVAL.e, OVAL.n), 8, '#10b981');
     mark(MOUNTAINS.x - 300, MOUNTAINS.z - 150, 9, '#ffffff');   // the snowy peak
     mark(VOLCANO.x, VOLCANO.z, 9, '#ff6a00');
     [AIRPORT, AIRPORT2].forEach((a) => mark(a.x, a.z, 7, '#00b8d4'));
