@@ -16,6 +16,27 @@ export function spare(x, z) {
   for (let dx = -2; dx <= 2; dx++) for (let dz = -1; dz <= 1; dz++) people.add(`${Math.round(x) + dx},${Math.round(z) + dz}`);
 }
 
+// Buildings have health: the bigger, the more hits. Small props (and anything tiny) go in one.
+export const health = (c) => { const w = worth(c); return w < 80 ? 1 : Math.min(8, 2 + Math.floor(w / 80)); };
+
+// Hurt what stands on collider c. Until its health is gone it only loses bricks near `at`; then it
+// blows up and comes off the map. True if it came down. This is for weapons: driving or flying into
+// something still brings it straight down.
+export function damage(world, c, amount, by, at = by) {
+  const max = health(c);
+  c.hp = (c.hp ?? max) - amount;
+  if (c.hp > 0) {
+    world.smash.chip(c, at);
+    return false;
+  }
+  c.hp = undefined;   // whole again if it is ever put back
+  world.smash(c, by);
+  const i = world.colliders.indexOf(c);
+  if (i >= 0) world.colliders.splice(i, 1);
+  if (max > 1) world.blow?.((c.minX + c.maxX) / 2, Math.min(14, c.top / 2), (c.minZ + c.maxZ) / 2, 40 + max * 8);
+  return true;
+}
+
 export function createSmash(scene, burst) {
   const v = new THREE.Vector3(), tint = new THREE.Color();
   const gone = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -101,6 +122,36 @@ export function createSmash(scene, burst) {
     crumble();
     burst.shatter(found, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
   }
+  // A hit that does not bring it down: the few bricks nearest the blow come off.
+  smash.chip = (c, at) => {
+    const cells = index();
+    const x = Math.max(c.minX, Math.min(at.x, c.maxX)), z = Math.max(c.minZ, Math.min(at.z, c.maxZ));
+    const y = Math.max(2, Math.min(at.y ?? 4, (c.top || 4) - 1));
+    const near = [];
+    for (let gx = Math.floor((x - 7) / CELL); gx <= Math.floor((x + 7) / CELL); gx++) {
+      for (let gz = Math.floor((z - 7) / CELL); gz <= Math.floor((z + 7) / CELL); gz++) {
+        for (const part of cells.get(`${gx},${gz}`) || []) {
+          if (part.gone || part.x < c.minX - PAD || part.x > c.maxX + PAD || part.z < c.minZ - PAD || part.z > c.maxZ + PAD) continue;
+          const d = Math.hypot(part.x - x, part.y - y, part.z - z);
+          if (d < 7) near.push({ part, d });
+        }
+      }
+    }
+    const loose = near.sort((a, b) => a.d - b.d).slice(0, 24).map(({ part }) => {
+      const { o, i } = part, matrix = new THREE.Matrix4();
+      o.getMatrixAt(i, matrix);
+      part.gone = true;
+      o.setMatrixAt(i, gone);
+      o.instanceMatrix.addUpdateRange(i * 16, 16);
+      o.instanceMatrix.needsUpdate = true;
+      return { geometry: o.geometry, matrix, color: brickColor(o, i).getHex() };
+    });
+    // A one-piece model has no bricks to lose, so it sheds some in the toy colours.
+    for (let n = loose.length; n < 6; n++) loose.push({ x: x + Math.random() * 3 - 1.5, y: y + Math.random() * 3, z: z + Math.random() * 3 - 1.5, w: 1.6, h: 1, d: 1.6, color: [0xc91a09, 0xf2cd37, 0x0055bf][n % 3] });
+    crumble();
+    burst.shatter(loose, 0, 0);
+  };
+
   // A huge blast at (bx, bz) that the city comes back from. Call step(dt, front) with the shockwave's
   // radius: bricks it has passed are thrown (the biggest number that can fly; the rest just vanish
   // until later). rebuild(k) flies them home as k goes 0 to 1, and restore() puts everything back.
