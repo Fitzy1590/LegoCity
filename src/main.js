@@ -33,7 +33,6 @@ import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
-import { createMud } from './fx/Mud.js';
 import { gloss } from './gfx/LegoPerformanceEngine.js';
 import { createBrickMaterial } from './gfx/LegoMaterials.js';
 import { createInstall } from './fx/Install.js';
@@ -796,7 +795,6 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 const trailers = createTrailers(scene, world);
-const mud = createMud(scene, world, burst, { splash: () => MOMENTS.splat(0.4) });
 const dive = createDive({ addGold: pickups.addGold });
 createInstall(document.getElementById('side'));
 // Under water the trick button is UP.
@@ -1103,7 +1101,6 @@ function loop(now) {
     pop();
   }
   const washing = wash.update(dt, s);
-  mud.update(dt, car, washing, floating);
   gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
   tyres.update(dt, car, input.state, !railway.driving);
