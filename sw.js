@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v149';
+const CACHE = 'legocity-v151';
 const SHELL = [
   './src/world/Signs.js',
   './assets/thumbs/blackcab.webp',
@@ -160,11 +160,11 @@ const SHELL = [
   './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js', './src/fx/EndScreen.js', './src/world/Dogfight.js', './src/world/Flight.js', './assets/missions/flight.jpg', './assets/missions/dogfight.jpg',
   './src/world/Smash.js',
   './src/world/Garage.js',
-  './src/world/Party.js',
+  './src/world/Events.js', './src/world/Party.js',
   './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
-  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
+  './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Score.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',

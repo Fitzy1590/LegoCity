@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createKit, piecesOf } from '../gfx/Kit.js';
 import { ARMED } from '../fx/Weapons.js';
 import { GUNS } from '../fx/Arsenal.js';
+import { score } from '../fx/Score.js';
 import { BOATS } from '../vehicle/Boats.js';
 import { FLIERS } from '../vehicle/Plane.js';
 import { build as buildRaider } from './Dogfight.js';
@@ -118,6 +119,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     effects.explode(f.x, y, f.z, 80);
     remove(i);
     onBeaten();
+    score(f.air ? 300 : 200);
     if (!foes.length) wait = BREAK;
     return true;
   }
@@ -173,7 +175,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
         for (let k = world.colliders.length - 1; k >= 0; k--) {
           const c = world.colliders[k];
           if (c.wall || f.x < c.minX - 5 || f.x > c.maxX + 5 || f.z < c.minZ - 5 || f.z > c.maxZ + 5) continue;
-          world.smash(c, { heading: f.heading, speed: 20 });
+          world.smash(c, { heading: f.heading, speed: 20, nobody: true });
           world.colliders.splice(k, 1);
         }
         if (world.isWater(f.x, f.z)) { f.x = px; f.z = pz; f.think = 0; }   // buggies stay dry too

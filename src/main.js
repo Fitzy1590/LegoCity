@@ -15,6 +15,7 @@ import { createStuntSet } from './world/StuntSet.js';
 import { picture } from './ui/Pictures.js';
 import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
+import { createEvents } from './world/Events.js';
 import { createTraffic } from './world/Traffic.js';
 import { createSigns } from './world/Signs.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
@@ -496,6 +497,7 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
+const events = createEvents(scene, world, { burst, party, gold: (n) => pickups.addGold(n) });
 enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
 const arsenal = createArsenal(scene, {
@@ -955,6 +957,7 @@ function loop(now) {
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
   enemies.update(dt, s, foesOn && roaming && !byZoo);
+  events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z));
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
@@ -1132,6 +1135,7 @@ function stroll(dt, raw, now) {
   pals.update(dt, s);
   skyPlanes.update(dt, s);
   traffic.update(dt, { x: s.x, y: 100, z: s.z, heading: s.heading, speed: s.speed, foot: true }, () => {}, [...liveCrossings, ...train.gates]);   // nobody gets run over: they stop
+  events.update(dt, s, false);
   views.lens();
   heroes.step(dt, world, effects);
   world.smash.update(dt, s.x, s.z, world.colliders);
