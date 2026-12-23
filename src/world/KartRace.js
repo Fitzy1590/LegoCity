@@ -80,7 +80,7 @@ body.kart #gold, body.kart #mission, body.kart #replay { display: none; }
 body.kart-podium #controls { display: none; }
 `;
 
-export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, renderer, environment, paintOf, onStart, onChoose, onExit }) {
+export function createKart(scene, { car, effects, camera, actions, views, follow, riders, boosters, input, renderer, environment, paintOf, onStart, onChoose, onExit, rival = () => null, waitFor = () => false, onBegin = () => {} }) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -280,7 +280,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
   const actionButton = document.querySelector('[data-action="action"]');
 
   let state = null;   // 'count' | 'race' | 'podium' | 'done'
-  let racers = [], me = null, cup = null, laps = 3, sheet = null, chosen = null, clock = 0, cool = 0, shown = 0, nitro = 0, slam = false, seek = null, back = null, own = null, finishers = 0;
+  let racers = [], me = null, cup = null, laps = 3, sheet = null, chosen = null, clock = 0, cool = 0, shown = 0, lane = 5, held0 = 0, trackNo = 0, nitro = 0, slam = false, seek = null, back = null, own = null, finishers = 0;
   const podium = new THREE.Group();
   group.add(podium);
   let confetti = [], orbit = 0;
@@ -354,7 +354,8 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     return list.slice(0, 5).map((t, i) => ({ type: t, paint: t === 'red' ? PAINTS[Math.floor(Math.random() * PAINTS.length)] : undefined, pace: PACE[i], points: 0 }));
   }
 
-  function begin(grand) {
+  // Two players: `join` is the track the other one is already lined up on.
+  function begin(grand, join) {
     closePicker();
     onStart();
     if (!state) {
@@ -364,8 +365,12 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     }
     const type = chosen || (FLIERS[own] || BOATS[own] ? 'red' : own);
     cup = { grand, type, race: 0, rivals: draw5(type), me: { points: 0 } };
-    useTrack(grand ? CUP[0] : Math.floor(Math.random() * TRACKS.length));
+    lane = join === undefined ? 5 : 4;   // side by side on the back row
+    trackNo = join ?? (grand ? CUP[0] : Math.floor(Math.random() * TRACKS.length));
+    useTrack(trackNo);
     grid();
+    held0 = performance.now();
+    onBegin(trackNo, join !== undefined);
   }
 
   // Line everyone up for the next race.
@@ -383,11 +388,11 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     // Two columns, three rows; the player starts at the back.
     const slot = (i) => ({ d: -12 - Math.floor(i / 2) * 18, side: i % 2 ? -8 : 8 });
     racers = cup.rivals.map((entry, i) => {
-      const r = { entry, type: entry.type, paint: entry.paint, ...slot(i), travelled: slot(i).d, lane: slot(i).side, shove: 0, pace: entry.pace, speed: 0, spin: 0, frozen: 0, y: 0, vy: 0, finished: 0, mesh: model(entry.type, entry.paint) };
+      const r = { entry, type: entry.type, paint: entry.paint, ...slot(i === lane ? 5 : i), travelled: slot(i).d, lane: slot(i).side, shove: 0, pace: entry.pace, speed: 0, spin: 0, frozen: 0, y: 0, vy: 0, finished: 0, mesh: model(entry.type, entry.paint) };
       group.add(r.mesh);
       return r;
     });
-    const p = slot(5);
+    const p = slot(lane);
     me = { entry: cup.me, type, paint: paintOf(type), player: true, side: p.side, travelled: p.d, last: track.round(p.d), finished: 0 };
     racers.push(me);
     const spot = track.point(p.d, p.side);
@@ -426,7 +431,8 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     const born = performance.now();
     button(sheet, 'NEXT RACE', () => {
       if (performance.now() - born < 700) return;   // a thumb still on GO does not skip it
-      useTrack(CUP[++cup.race]);
+      trackNo = CUP[++cup.race];
+      useTrack(trackNo);
       grid();
     });
     document.body.append(sheet);
@@ -604,10 +610,33 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     return s;
   }
 
+  // The other player takes over one rival's car for as long as they are on this track.
+  function meet() {
+    const them = rival(), seated = racers.find((r) => r.remote);
+    if (!them || them.track !== trackNo) { if (seated) seated.remote = false; return; }
+    if (seated) return;
+    const r = racers.find((o) => !o.player);
+    r.mesh.removeFromParent();
+    r.type = r.entry.type = them.type;
+    r.paint = r.entry.paint = them.paint;
+    r.mesh = model(r.type, r.paint);
+    group.add(r.mesh);
+    Object.assign(r, { remote: true, travelled: them.travelled, side: them.side });
+  }
+
   function driveRivals(dt) {
+    meet();
     const rank = place(), s = car.state;
     for (const r of racers) {
       if (r.player) continue;
+      if (r.remote) {
+        const them = rival(), k = Math.min(1, dt * 10);
+        r.travelled += (them.travelled - r.travelled) * k;
+        r.side += (them.side - r.side) * k;
+        r.y = them.y;
+        seat(r, dt);
+        continue;
+      }
       // Catch-up: the further behind the leader, the quicker. Player behind third: the rivals ahead
       // ease off. Player in the lead: the chasers push harder.
       const behind = r.travelled < me.travelled;
@@ -651,6 +680,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     }
   }
   function shift(r, by, s) {
+    if (r.remote) return;   // their own device moves them
     if (!r.player) { r.shove += by * 6; return; }
     const t = track.tan[Math.floor(r.last / track.stride) % SAMPLES];
     const to = THREE.MathUtils.clamp(r.side + by * 0.5, -HALF + 4, HALF - 4) - r.side;
@@ -748,6 +778,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     car.group.visible = state === 'count' || state === 'race';
     if (!car.group.visible) return celebrate(dt);
     clock += dt;
+    if (state === 'count' && waitFor(trackNo) && performance.now() - held0 < 20000) clock = 0;   // hold the start for them
     if (state === 'count') {
       const left = Math.ceil(3 - clock);
       if (left < shown && left > 0) {
@@ -796,6 +827,9 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
 
   return {
     choose, stop, update, ability, group,
+    join: (n) => { stop(); onStart(); chosen = null; begin(false, n); },
+    // Where this player is in the race, for the other device.
+    get seat() { return state && me ? { track: trackNo, type: me.type, paint: me.paint, travelled: me.travelled, side: me.side, y: car.state.y } : null; },
     get active() { return !!state; },
     get picking() { return !!picker; },
   };

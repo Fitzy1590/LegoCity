@@ -499,6 +499,7 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     update, stop, choose,
     roll() { if (on && kind === 'comet' && roll <= 0) { roll = 0.8; note([300, 900], 0, 0.2, 'triangle', 0.08); } },
     get on() { return on; },
+    get plane() { return on ? me : null; },
     get picking() { return !!picker; },
   };
 }
