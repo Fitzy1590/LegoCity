@@ -3,6 +3,9 @@ import { CEL } from './CelShaderEngine.js';
 
 // Core LEGO colours plus the extra brick colours seen in the mock screenshots.
 export const PALETTE = {
+  // Neon Tokyo: the glowing ones are drawn unlit.
+  night: 0x1d1a3a, neonPink: 0xff2bd6, neonCyan: 0x00f2fe, neonPurple: 0x9d4bff, neonGreen: 0x39ff88, neonOrange: 0xff8a1e,
+  neonBlue: 0x3a6bff, neonRed: 0xff2a3d, neonYellow: 0xffe53b, neonWhite: 0xf4f8ff,
   red: 0xc91a09,
   yellow: 0xf2cd37,
   blue: 0x0055bf,
@@ -98,6 +101,7 @@ const glossy = (shader) => { bevel(shader); shine(shader); };
 // Returns a cached glossy ABS plastic material for a palette key.
 export function createBrickMaterial(colorKey = 'red') {
   if (cache.has(colorKey)) return cache.get(colorKey);
+  if (colorKey === 'neon') { cache.set(colorKey, new THREE.MeshBasicMaterial({ color: 0xffffff })); return cache.get(colorKey); }
   const color = PALETTE[colorKey];
   if (color === undefined) throw new Error(`Unknown LEGO color: ${colorKey}`);
   const mat = new THREE.MeshStandardMaterial({

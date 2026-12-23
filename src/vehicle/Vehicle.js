@@ -237,9 +237,9 @@ export function createVehicle(scene, type = 'red') {
     state.z += Math.cos(state.heading) * state.speed * dt;
     collide(w.colliders, w.rampAt);
     // Mountains: slower uphill, and a cliff stops you.
-    const slope = w.hill?.(state.x, state.z);
+    const slope = w.hill?.(state.x, state.z, state.y);
     if (slope && !state.airborne) {
-      const run = Math.hypot(state.x - fromX, state.z - fromZ), grade = run > 0.01 ? (slope.h - w.groundAt(fromX, fromZ)) / run : 0;
+      const run = Math.hypot(state.x - fromX, state.z - fromZ), grade = run > 0.01 ? (slope.h - w.groundAt(fromX, fromZ, state.y)) / run : 0;
       if (grade > 0.75) Object.assign(state, { x: fromX, z: fromZ, speed: -state.speed * 0.25 });
       else if (grade > 0) state.speed *= 1 - grade * dt * 0.7;
     }
@@ -253,7 +253,7 @@ export function createVehicle(scene, type = 'red') {
 
     // Vertical: ride the ramp surface, launch when the ground drops away, fall with gravity.
     state.landedAir = 0;
-    const g = w.groundAt(state.x, state.z);
+    const g = w.groundAt(state.x, state.z, state.y);
     const lip = climbing && !w.rampAt(state.x, state.z);
     if (lip) {
       const j = ramp.jump;

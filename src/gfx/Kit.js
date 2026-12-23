@@ -129,7 +129,7 @@ export function createKit({ layered = false } = {}) {
   function add(shape, geometry, color, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
     // One batch per shape, each brick carrying its own colour: far fewer draw calls than one
     // batch per colour. Lamps glow, and black and glass shine differently, so they stay apart.
-    const skin = color === 'lamp' || color === 'black' || color === 'glass' ? color : 'plain';
+    const skin = color === 'lamp' || color === 'black' || color === 'glass' ? color : String(color).startsWith('neon') ? 'neon' : 'plain';
     const key = shape + skin;
     if (!batches.has(key)) batches.set(key, { geometry, skin, list: [], colors: [] });
     batches.get(key).colors.push(color);
@@ -221,7 +221,7 @@ export function createKit({ layered = false } = {}) {
       b.list.forEach((mx, i) => {
         mesh.setMatrixAt(i, mx);
         // Skins with their own colour take white, so the material's colour shows as it is.
-        tint.set(b.skin === 'plain' ? PALETTE[b.colors[i]] : 0xffffff);
+        tint.set(b.skin === 'plain' || b.skin === 'neon' ? PALETTE[b.colors[i]] : 0xffffff);
         // No two bricks are moulded quite alike: a few per cent of shade, the same every time.
         const at = mx.elements;
         if (b.skin === 'plain') tint.multiplyScalar(0.93 + 0.11 * Math.abs(Math.sin(at[12] * 12.9898 + at[13] * 4.1414 + at[14] * 78.233) * 43758.5453 % 1));
