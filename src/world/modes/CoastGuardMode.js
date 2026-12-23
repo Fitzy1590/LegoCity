@@ -3,16 +3,19 @@ import { createColorMaterial } from '../../gfx/LegoMaterials.js';
 import { note } from '../../fx/Sound.js';
 import { OCEAN, inOcean, waveAt } from '../Ocean.js';
 
-// Coast Guard Rescue: fly the rescue chopper over the sea, winch up each swimmer (hover over them,
+// Coast Guard Rescue: fly the rescue chopper over the sea, winch up each swimmer, puppy and duck (hover over them,
 // or press WINCH) and fly them to the helipad. ctx comes from Missions.js.
 
 const NEAR = 14, REACH = 28, PAD_R = 16;
 // Where the swimmers bob, from the middle of the sea, clear of the islands.
-const SPOTS = [[90, 80], [-140, 40], [-40, -150], [150, -40]];
+const PLACES = [[90, 80], [-140, 40], [-40, -150], [150, -40], [40, 160], [-110, -90], [110, -120], [-90, 130]];
 
 export function startCoast(ctx, s) {
   const { group, box, figure, target, show, done, speak, lit, claim, jumpTo, world, onStop } = ctx;
   const home = { x: s.x, z: s.z };
+  const SPOTS = [...PLACES].sort(() => Math.random() - 0.5).slice(0, 5);
+  // Who needs help today.
+  const WHO = ['person', 'person', 'puppy', 'duck', 'puppy'].sort(() => Math.random() - 0.5);
   jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: Math.atan2(SPOTS[0][0], SPOTS[0][1]) });
   onStop((car) => { if (inOcean(car.x, car.z)) jumpTo(world.roadPoint(home.x, home.z)); });
 
@@ -26,7 +29,14 @@ export function startCoast(ctx, s) {
   const torus = new THREE.TorusGeometry(3, 1.1, 8, 16).rotateX(Math.PI / 2), orange = createColorMaterial(0xfe8a18);
   const people = SPOTS.map(([x, z], i) => {
     const g = group(OCEAN.x + x, OCEAN.z + z, 0, 1.6);
-    figure(g, [0xc91a09, 0x0055bf, 0x287f46, 0xe4509a][i]);
+    if (WHO[i] === 'person') figure(g, [0xc91a09, 0x0055bf, 0x287f46, 0xe4509a, 0xfe8a18][i]);
+    else {
+      const fur = WHO[i] === 'duck' ? 0xf2cd37 : 0x8a5a30;
+      box(g, fur, 0, 2, 0, 2.6, 2.2, 3.4);
+      box(g, fur, 0, 3.8, 1.6, 2, 2, 1.8);
+      box(g, WHO[i] === 'duck' ? 0xfe8a18 : 0x1b1d22, 0, 4.3, 2.8, 1, 0.6, 0.8);
+      [-0.55, 0.55].forEach((ex) => box(g, 0x1b1d22, ex, 5, 2.55, 0.3, 0.3, 0.1));
+    }
     const float = new THREE.Mesh(torus, orange);
     float.position.y = 2.6;
     g.add(float);
@@ -70,7 +80,7 @@ export function startCoast(ctx, s) {
       rope.scale.y = len;
       if (Math.hypot(car.x - OCEAN.x, car.z - OCEAN.z) > PAD_R) return;
       // Set down on a corner of the deck, out from under the chopper.
-      carried.g.position.set(OCEAN.x - 9 + saved * 6, 3, OCEAN.z - 11);
+      carried.g.position.set(OCEAN.x - 10 + saved * 5, 3, OCEAN.z - 11);
       carried.g.children.at(-1).visible = false;
       carried.saved = true;
       carried = null;
