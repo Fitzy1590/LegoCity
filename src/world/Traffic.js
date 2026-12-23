@@ -1,4 +1,5 @@
 import { inOcean } from './Ocean.js';
+import { EDGE } from './Layout.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, brickColor } from '../gfx/Kit.js';
@@ -132,7 +133,7 @@ export function createTraffic(scene, world, signs) {
       const x = Math.round((player.x + (Math.random() - 0.5) * 300) / GRID) * GRID;
       const z = Math.round((player.z + (Math.random() - 0.5) * 300) / GRID) * GRID;
       const way = Math.floor(Math.random() * 4);
-      if (inOcean(x, z) || !open(x, z, way)) continue;   // the roads stop at the sea
+      if (inOcean(x, z) || Math.abs(x) > EDGE || !open(x, z, way)) continue;   // no roads at sea or off the map
       Object.assign(car, { x, z, way, t: 12 + Math.random() * (GRID - 30) });
       place(car, spot);
       const away = Math.hypot(spot.x - player.x, spot.z - player.z);
