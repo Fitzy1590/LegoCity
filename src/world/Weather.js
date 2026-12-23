@@ -49,13 +49,9 @@ export function createWeather(scene, world, burst, button, tint) {
     puddles.instanceMatrix.needsUpdate = true;
   }
 
-  // The storm lives in the sky, so the city stays clear: layered dark clouds along the top of the
-  // screen, and forked lightning down one side with a soft glow. No white flashing.
+  // A storm is forked lightning down one side with a soft glow. No cloud band over the screen, no white flashing.
   const sky = document.createElement('div');
-  const cloud = (x, y, w, h, colour) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${colour} 55%, transparent 100%)`;
-  sky.style.cssText = 'position:absolute;left:0;right:0;top:0;height:20%;background:'
-    + [cloud(8, 0, 24, 62, '#1e293b'), cloud(36, 4, 22, 50, '#334155'), cloud(62, 0, 28, 70, '#1e293b'), cloud(92, 6, 22, 56, '#334155'),
-      cloud(22, 0, 34, 88, 'rgba(71,85,105,.85)'), cloud(78, 0, 36, 92, 'rgba(71,85,105,.85)'), 'linear-gradient(rgba(15,23,42,.75), transparent 85%)'].join();
+  sky.style.cssText = 'position:absolute;left:0;right:0;top:0;height:20%';
   sky.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;left:0;top:25%;width:100%;height:150%;opacity:0;fill:none;stroke-linejoin:round;filter:drop-shadow(0 0 6px #7dd3fc)"><path stroke="#e0f2fe" stroke-width="3.5" vector-effect="non-scaling-stroke"/></svg>';
   sky.hidden = true;
   tint.append(sky);
