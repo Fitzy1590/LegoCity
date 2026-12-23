@@ -76,7 +76,7 @@ export function createHeroes(scene, walker, burst) {
   view.visible = false;
   scene.add(view);
   let swinging = 0;
-  const giants = createGiants(walker, burst), act = document.getElementById('swing');
+  const giants = createGiants(walker, burst, scene), act = document.getElementById('swing');
 
   const sheet = document.getElementById('heroes');
   const mark = () => sheet.querySelectorAll('[data-hero], [data-sword]')
