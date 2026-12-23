@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v168';
+const CACHE = 'legocity-v169';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -15,6 +15,22 @@ const SHELL = [
   './assets/thumbs/cybertruck.webp',
   './assets/thumbs/roadster.webp',
   './assets/thumbs/teslasemi.webp',
+  './assets/thumbs/racearrow.webp',
+  './assets/thumbs/racecomet.webp',
+  './assets/thumbs/racefalcon.webp',
+  './assets/thumbs/racebolt.webp',
+  './assets/thumbs/raceblaze.webp',
+  './assets/thumbs/racethunder.webp',
+  './assets/thumbs/racebruiser.webp',
+  './assets/thumbs/racerally.webp',
+  './assets/thumbs/racestocker.webp',
+  './assets/thumbs/racezoom.webp',
+  './assets/thumbs/raceslider.webp',
+  './assets/thumbs/racespeedster.webp',
+  './assets/thumbs/racehotrod.webp',
+  './assets/thumbs/racedragster.webp',
+  './assets/thumbs/racestreak.webp',
+  './src/vehicle/Racers.js',
   './src/vendor/three/build/three.module.js',
   './src/vendor/three/examples/jsm/environments/RoomEnvironment.js',
   './src/vendor/three/examples/jsm/postprocessing/Pass.js',
