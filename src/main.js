@@ -114,9 +114,21 @@ let camHeading = 0;
 let lastX = 0;
 camera.position.set(0, CHASE_UP, -CHASE_BACK);   // start in place, no fly-in
 const sliders = createSliders();
-// A camera distance with the player's height and zoom sliders applied: [back, up].
+// The zoom slider widens or narrows the lens, so it shows in every view: chase, first person, on foot
+// and the game modes, even where a building stops the camera moving.
+function zoomLens() {
+  const zoom = 100 / sliders.values.zoom;
+  if (camera.zoom === zoom) return;
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
+}
+// Opened from the garage, go out to the city so the camera sliders have something to show.
+document.getElementById('adjust').addEventListener('click', () => {
+  if (!document.getElementById('garage').hidden) document.querySelector('#garage [data-drive]').click();
+});
+// A camera distance with the player's height slider applied: [back, up].
 function rig(back, up) {
-  const reach = Math.hypot(back, up) * sliders.values.zoom / 100;
+  const reach = Math.hypot(back, up);   // the zoom slider works on the lens (see zoomLens)
   const angle = Math.min(1.4, Math.max(0.17, Math.atan2(up, back) + sliders.values.tilt * Math.PI / 180));
   return [reach * Math.cos(angle), reach * Math.sin(angle)];
 }
@@ -875,6 +887,7 @@ function loop(now) {
 
   input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
   steering.craft(walking ? 'foot' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
+  zoomLens();
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
