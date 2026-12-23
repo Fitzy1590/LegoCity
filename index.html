@@ -73,6 +73,7 @@
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
     #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
+    #fullscreen::after { content: "FULL SCREEN"; font-size: 11px; } #fullscreen[aria-pressed="true"]::after { content: "EXIT FULL"; }
     #settings { z-index: 19; }
     /* Sliders sit low (or to the side) over the paused game, so each change shows. */
     #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
@@ -243,6 +244,7 @@
       <button class="btn small" id="steering-open" aria-label="Choose how to steer"></button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
+      <button class="btn small" id="fullscreen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 11V3h8M21 3h8v8M29 21v8h-8M11 29H3v-8"/></svg></button>
       <button class="btn small" id="to-friend" aria-label="Play with a friend"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
