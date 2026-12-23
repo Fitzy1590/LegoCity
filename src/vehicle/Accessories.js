@@ -87,6 +87,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 // is taken out, so they sit in an open cockpit with their legs tucked inside.
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
+  pedicab: [3.4, 1.6, 0.7],
   tank: [8.4, -3, 0.65], jeep: [3.4, -0.5, 0.7], rockettruck: [6, 7, 0.6], armoured: [6.6, -1, 0.65], amphib: [7.4, -3, 0.65],
   fighter: [4, 4, 0.6], twinjet: [4, 4, 0.6], swingwing: [4, 4, 0.6], stealthjet: [3.8, 5, 0.55], bomber: [4.6, 3, 0.55], gunship: [3.4, 6, 0.6],
   lighttank: [5.2, -2, 0.6], heavytank: [10, -4, 0.7], rockettank: [6.4, 5, 0.6], aatank: [7.4, -2, 0.65],
@@ -108,7 +109,7 @@ const SEATS = {
 const ROOF = {
   red: [-1, 0.75], purple: [-1, 0.75], police: [-1, 0.75], fire: [5, 0.75], digger: [0, 0.7],
   garbage: [5, 0.75], dozer: [-1, 0.75], snowplough: [2, 0.75], logger: [4, 0.75], flatbed: [4, 0.75],
-  hovercraft: [2, 0.65], taxi: [-1, 0.7], mailvan: [5, 0.65], schoolbus: [6, 0.7], tram: [10, 0.7], bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
+  hovercraft: [2, 0.65], taxi: [-1, 0.7], blackcab: [-1, 0.65], maxitaxi: [3, 0.65], tuktuk: [1.6, 0.55], mailvan: [5, 0.65], schoolbus: [6, 0.7], tram: [10, 0.7], bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
 
 const CLOSED = ['models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi', 'airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus', 'schoolbus', 'tram', 'airship', 'saucer', 'robot'];

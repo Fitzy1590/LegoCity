@@ -181,6 +181,9 @@ const RECIPES = {
     ...[0.7, 2].map((at) => [at, { len: 0.5, f: line(110, 40, 0.3), noise: 3, low: 0.12, rise: 0.004, fall: 0.4, drive: 3.5 }])],
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
+RECIPES.blackcab = RECIPES.maxitaxi = RECIPES.tuktuk = RECIPES.taxi;
+// A rickshaw has a bicycle bell.
+RECIPES.pedicab = () => [0, 0.16, 0.9, 1.06].map((at) => [at, note(2100, 0.25)]);
 for (const [type, recipe] of Object.entries(RECIPES)) {
   const made = {};
   TRICKS[type] = (t = 2) => {

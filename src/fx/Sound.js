@@ -118,6 +118,7 @@ export const HORNS = {
   bus: honk('signal', [0.62, 0.78], ONE(0.7), 0.4),
   schoolbus: honk('signal', [0.7, 0.88], TWO(0.3, 0.1), 0.4),
   taxi: honk('beep', 1, TWO(0.14, 0.08)),
+  blackcab: honk('beep', 0.82, ONE(0.35)), maxitaxi: honk('beep', 0.9, TWO(0.2, 0.1)), tuktuk: honk('beep', 1.7, THREE(0.07)), pedicab: honk('beep', 2.1, TWO(0.06, 0.05)),
   tram: () => { note(1480, 0, 0.25, 'triangle', 0.14); note(1480, 0.28, 0.35, 'triangle', 0.14); },
   mailvan: honk('beep', 0.9, TWO(0.2, 0.1)),
   scooter: honk('beep', 1.5, TWO(0.1, 0.08)),
