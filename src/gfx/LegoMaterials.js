@@ -27,6 +27,7 @@ export const PALETTE = {
   plain: 0xffffff,   // white base for bricks that carry their own colour
   sage: 0xb3c48c,
   olive: 0x8a9650,
+  army: 0x55632f,
   rust: 0x7d3b23,
   leaf: 0x1d6b37,
   fern: 0x3f9c46,

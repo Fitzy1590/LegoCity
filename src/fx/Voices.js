@@ -2,6 +2,7 @@
 // All made here from scratch (no recordings, no film clips): each is rendered once, then replayed.
 import { FX, TRICKS, SHOTS, audio, out } from './Sound.js';
 import { render, sfx } from './Engine.js';
+import { MORE_TANKS } from '../vehicle/MoreTanks.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -220,6 +221,10 @@ Object.assign(SHOTS, {
   stealthjet: gun([0, pew(2600, 900, 0.16, 0, { am: 60 })]),
   bomber: gun([0, pew(1300, 280, 0.42)], [0.4, crack(0.25, 0.1, 3)]),
   battleship: gun([0, crack(1.3, 0.025, 6)], [0, pew(80, 24, 1.1, 0.5)], [0.12, crack(0.6, 0.06, 3)]),
+});
+
+Object.values(MORE_TANKS).forEach(({ shot: [, size] }, i) => {
+  SHOTS[Object.keys(MORE_TANKS)[i]] = gun([0, crack(size * 0.35, 0.25 / size, 2 + size)], [0, pew(120 + i * 14 - size * 10, 24 + i * 3, size * 0.25, 0.3 + (i % 3) * 0.2)]);
 });
 
 // Playable giants: a roar and a footfall each. Beasts growl and rasp; the three monsters have their own.

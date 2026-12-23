@@ -3,6 +3,7 @@
 // once into buffers: each blast is then a single node, with a cap on how many ring at once.
 import { audio, out, note, buffers } from './Sound.js';
 import { FLIERS } from '../vehicle/Plane.js';
+import { MORE_TANKS } from '../vehicle/MoreTanks.js';
 
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
@@ -36,6 +37,11 @@ export const ENGINES = {
   jet: ['rocket', 1.5, 2.6], airliner: ['turbo', 0.6, 0.95, 1.2], heli: ['rotor', 1, 1.2, 1.2],
   xwing: ['hover', 1.5, 2.7], tie: ['turbo', 2.2, 3.6, 0.9], falcon: ['deep', 1.8, 2.9],
 };
+// The famous tanks: bigger shells, lower engines, no two alike.
+Object.entries(MORE_TANKS).forEach(([type, spec], i) => {
+  const idle = 0.6 - spec.shot[1] * 0.07 + i * 0.006;
+  ENGINES[type] = [['race1', 'deep', 'mech', 'growl', 'chug'][i % 5], idle, idle * 1.9, 1.3];
+});
 
 const loop = (level) => {
   const g = audio().createGain();

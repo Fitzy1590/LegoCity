@@ -3,6 +3,7 @@ import { MACHINES } from './Machines.js';
 import { EVERYDAY } from './Everyday.js';
 import { SKIES } from './Skies.js';
 import { TANKS } from './Tank.js';
+import { MORE_TANK_MODELS } from './MoreTanks.js';
 import { MILITARY } from './Military.js';
 import { rescue, lunar, stealth, courier } from './Rescue.js';
 import { FUN } from './Fun.js';
@@ -134,7 +135,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { ...RACERS, ...TESLAS, ...TANKS, ...MILITARY, ...MACHINES, ...EVERYDAY, ...SKIES, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
+export const MODELS = { ...RACERS, ...TESLAS, ...TANKS, ...MORE_TANK_MODELS, ...MILITARY, ...MACHINES, ...EVERYDAY, ...SKIES, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {

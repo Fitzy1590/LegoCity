@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { note, SHOTS } from './Sound.js';
 import { damage } from '../world/Smash.js';
+import { MORE_TANKS, measures } from '../vehicle/MoreTanks.js';
 
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
@@ -35,6 +36,14 @@ export const GUNS = {
   battleship: gun({ label: 'BIG GUNS', speed: 150, gravity: 45, lob: true, every: 1.4, size: 3, colors: [0xfe8a18], trail: 0x9aa0a6, damage: 3, reach: 12,
     muzzles: [[-3, 14, 18], [0, 14, 20], [3, 14, 18]], sound: () => { note([55, 82], 0, 0.6, 'sawtooth', 0.2, 25); note(400, 0.05, 0.3, 'square', 0.05, 60); } }),
 };
+
+// The famous tanks: each its own pace, shell and bang. The desert Abrams throws a fiery one.
+Object.entries(MORE_TANKS).forEach(([type, spec], i) => {
+  const [every, size, speed, damage] = spec.shot, m = measures(spec);
+  GUNS[type] = gun({ label: 'CANNON', every, size, speed, damage, gravity: 34, reach: 5 + size * 2,
+    colors: [spec.flash ? 0xfe8a18 : 0x16171a], trail: spec.flash ? 0xfff3b0 : undefined,
+    muzzles: [[0, m.gunY, m.muzzle + 1]], sound: () => note([60 + i * 7, 45 + i * 5], 0, 0.2 + size / 10, 'sawtooth', 0.16, 30) });
+});
 
 // The everyday planes shoot too, with the second button, so their own trick stays on the first.
 // Their shots seek whatever is in the sky ahead.

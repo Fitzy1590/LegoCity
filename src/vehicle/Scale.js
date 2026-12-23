@@ -4,6 +4,8 @@
 // Each row: [real length in metres, length of the model in units, widest it may be on the road].
 import { RACE_SPECS } from './Racers.js';
 
+import { MORE_TANKS, measures } from './MoreTanks.js';
+
 const UNITS = 16 / 4.5;
 export const target = (metres) => (metres <= 12 ? metres * UNITS : 12 * UNITS * Math.sqrt(metres / 12));
 
@@ -34,6 +36,12 @@ const WIDTHS = { hovercraft: 12, schoolbus: 10, tram: 10, bus: 12, bendybus: 12,
   ambulance: 11, logger: 6, flatbed: 6, snowplough: 8, tractor: 12, crane: 12, steamroller: 12, combine: 16, sweeper: 10, groomer: 13,
   forklift: 10, miningtruck: 16, transporter: 11,
   tank: 12.6, lighttank: 10.4, heavytank: 15.4, rockettank: 12.8, aatank: 12.4, rockettruck: 11.4, armoured: 12.2, amphib: 12.6 };
+
+for (const [type, spec] of Object.entries(MORE_TANKS)) {
+  const m = measures(spec);
+  SIZES[type] = [spec.metres, m.length, 16];
+  WIDTHS[type] = m.width;
+}
 
 // How much to enlarge (or shrink) a model so it is the right size next to the others.
 export function sizeOf(type) {

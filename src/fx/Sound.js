@@ -1,6 +1,7 @@
 // Horns and vehicle action sounds with Web Audio. All files are cached by sw.js, so it works offline.
 
 let ctx = null, noiseBuffer = null, master = null;
+import { MORE_TANKS } from '../vehicle/MoreTanks.js';
 const buses = {}, levels = { sound: 1, music: 1 };
 
 // Everything goes through one limiter, so engines, music and blasts never clip together.
@@ -220,6 +221,11 @@ export const HORNS = {
   tie: () => { note(420, 0, 0.7, 'sawtooth', 0.07, 900); note(430, 0, 0.7, 'sawtooth', 0.07, 300); },
   falcon: () => note([110, 165, 220], 0, 0.8, 'triangle', 0.14, 260),
 };
+
+// The famous tanks: each its own blast of the horn.
+Object.keys(MORE_TANKS).forEach((type, i) => {
+  HORNS[type] = honk(['blare', 'signal', 'ship', 'beep', 'siren', 'bell'][i % 6], 0.38 + i * 0.047, [ONE(0.8), TWO(0.2, 0.07), THREE(0.13)][i % 3], 0.55);
+});
 
 // Filled in by fx/Voices.js: the action button sound and gun shot of each vehicle.
 export const TRICKS = {}, SHOTS = {};
