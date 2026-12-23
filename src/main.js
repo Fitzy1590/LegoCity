@@ -7,6 +7,7 @@ import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
+import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
@@ -30,6 +31,8 @@ import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
 import { createMud } from './fx/Mud.js';
+import { gloss } from './gfx/LegoPerformanceEngine.js';
+import { createBrickMaterial } from './gfx/LegoMaterials.js';
 import { createInstall } from './fx/Install.js';
 import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
@@ -96,6 +99,7 @@ const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
+const tyres = createTyres(scene);
 const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
@@ -371,7 +375,7 @@ document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pres
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 // The Tesla section swaps the paint dots for Tesla's own colours.
 function paints(tab) {
-  if (!['car', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
   garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
 }
 garageUI.addEventListener('click', (e) => {
@@ -655,6 +659,14 @@ function enterMoon() {
 moon.again = enterMoon;
 moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
 missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
+missions.addMode('MOON BUGGY', 'assets/missions/moonbuggy.jpg', () => {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  moon.drive();
+});
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
@@ -896,7 +908,7 @@ function loop(now) {
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
   input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
-  steering.craft(walking ? 'foot' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
+  steering.craft(walking ? 'foot' : moon.phase === 'buggy' ? 'wheel' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
   zoomLens();
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -928,7 +940,7 @@ function loop(now) {
     return;
   }
   if (moon.phase) {
-    engine(null);
+    if (moon.phase !== 'buggy') engine(null);   // the rover has its own motor
     world.city.update(car.state.x, car.state.z);
     burst.update(dt);
     moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
@@ -1008,7 +1020,9 @@ function loop(now) {
   }
   const washing = wash.update(dt, s);
   mud.update(dt, car, washing, floating);
+  gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
+  tyres.update(dt, car, input.state, !railway.driving);
   if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
@@ -1034,6 +1048,7 @@ function loop(now) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
+    if (s.hitAt) [blast[0], blast[2]] = s.hitAt;
     effects.explode(...blast);
     actions.tyres(blast[0], blast[1], blast[2]);
     buzz([60, 40, 90]);
