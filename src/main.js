@@ -55,6 +55,7 @@ import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
+import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -92,6 +93,7 @@ nightButton.addEventListener('click', () => {
 });
 const input = createInput(document);
 const steering = createSteering(input);
+const layout = createLayout(steering);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -373,7 +375,7 @@ document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pres
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 // The Tesla section swaps the paint dots for Tesla's own colours.
 function paints(tab) {
-  if (!['car', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
   garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
 }
 garageUI.addEventListener('click', (e) => {
@@ -568,6 +570,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (!foesOn) press('foes');
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
+  layout.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();

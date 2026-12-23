@@ -1,3 +1,4 @@
+import { RACE_SPECS } from '../vehicle/Racers.js';
 import * as THREE from 'three';
 import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
@@ -120,6 +121,12 @@ Object.assign(ACTIONS, {
 
 Object.assign(ACTIONS, MACHINE_ACTIONS);
 Object.assign(RIGS, MACHINE_RIGS);
+
+// Race cars: a nitro burst, each with its own flame.
+const FLAMES = [[0xfff3b0, 0xffc21c, 0xff7a12], [0x7fd0ff, 0x2f9be8, 0xffffff], [0xb6ff5a, 0x35a352, 0xffffff], [0xe4509a, 0x8a3fc0, 0xffffff], RAINBOW];
+Object.keys(RACE_SPECS).forEach((type, i) => {
+  ACTIONS[type] = { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, tilt: -0.04, spray: puff([0, 0.3, -1.1], [3, 3, -30], FLAMES[i % FLAMES.length], i % 2 ? 'ball' : 'cube', 80, 1.7, -4) };
+});
 
 // Guns are held, not triggered: fx/Arsenal.js fires them. These rows only name the button.
 for (const [type, label] of [['tank', 'CANNON'], ['jeep', 'PAINT'], ['rockettruck', 'ROCKETS'], ['armoured', 'WATER'], ['amphib', 'BUBBLES'], ['fighter', 'DARTS'], ['gunship', 'STUDS'], ['lighttank', 'POP GUN'], ['heavytank', 'BIG BOOM'], ['rockettank', 'ROCKETS'], ['aatank', 'FLAK'], ['twinjet', 'MISSILES'], ['swingwing', 'STAR SPRAY'], ['stealthjet', 'ZAP'], ['bomber', 'BOMBS'], ['pirate', 'CANNON'], ['battleship', 'BIG GUNS'], ...['models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi'].map((t) => [t, 'LASER'])]) {

@@ -260,7 +260,7 @@
       <button class="btn small off" id="slowmo" aria-label="Slow motion crashes on or off" title="Slow motion"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true" fill="none" stroke="#1b1d22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4h16M8 28h16M10 4c0 7 4 8 6 12-2 4-6 5-6 12M22 4c0 7-4 8-6 12 2 4 6 5 6 12"/></svg></button>
       <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
-      <button class="btn small" id="steering-open" aria-label="Choose how to steer"></button>
+      <button class="btn small" id="steering-open" aria-label="Controls"></button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
       <button class="btn small" id="fullscreen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 11V3h8M21 3h8v8M29 21v8h-8M11 29H3v-8"/></svg></button>
@@ -288,12 +288,13 @@
       <button class="btn place" data-place="opera"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 26h28M5 26Q7 10 18 26M13 26q2-22 15 0"/></svg><span>OPERA</span></button>
       <button class="btn place" data-place="bigben"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M11 29V9l5-6 5 6v20M7 29h18"/><circle cx="16" cy="14" r="3"/></svg><span>BIG BEN</span></button>
       <button class="btn place" data-place="liberty"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 29h12M12 29l2-14h4l2 14M16 15v-4M19 14l4-9M22 4h3M13 9l3-2 3 2"/></svg><span>LIBERTY</span></button>
+      <button class="btn place" data-place="castle"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 29V8h4v4h3V8h4v4M28 29V8h-4v4h-3V8h-4v4M4 29h24M11 14h10M13 29v-6a3 3 0 0 1 6 0v6"/></svg><span>CASTLE</span></button>
     </div>
     <small>Adelaide streets and river from &copy; OpenStreetMap contributors (openstreetmap.org/copyright)</small>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="steering" class="sheet" hidden>
-    <h2>How do you want to steer?</h2>
+    <h2>Controls</h2>
     <div></div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -364,6 +365,7 @@
       <button class="btn wide-btn close" id="friend-leave">LEAVE</button>
     </div>
     <p id="friend-status" role="status"></p>
+    <button class="btn wide-btn close" id="friend-update">UPDATE GAME</button>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="stickers" class="sheet" hidden>
@@ -408,6 +410,7 @@
     </div>
     <div class="tabs">
       <button class="tab picked" data-tab="car">CARS</button>
+      <button class="tab" data-tab="race">RACE</button>
       <button class="tab" data-tab="tesla">TESLA</button>
       <button class="tab" data-tab="fun">FUN</button>
       <button class="tab" data-tab="truck">TRUCKS</button>
@@ -421,6 +424,23 @@
       <button class="tab" data-tab="map">MAP</button>
     </div>
     <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
+    <div class="cars" data-list="race" hidden>
+      <button class="btn car" data-car="racearrow">ARROW</button>
+      <button class="btn car" data-car="racecomet">COMET</button>
+      <button class="btn car" data-car="racefalcon">FALCON</button>
+      <button class="btn car" data-car="racebolt">BOLT</button>
+      <button class="btn car" data-car="raceblaze">BLAZE</button>
+      <button class="btn car" data-car="racethunder">THUNDER</button>
+      <button class="btn car" data-car="racebruiser">BRUISER</button>
+      <button class="btn car" data-car="racerally">RALLY</button>
+      <button class="btn car" data-car="racestocker">STOCKER</button>
+      <button class="btn car" data-car="racezoom">ZOOM</button>
+      <button class="btn car" data-car="raceslider">SLIDER</button>
+      <button class="btn car" data-car="racespeedster">SPEEDSTER</button>
+      <button class="btn car" data-car="racehotrod">HOT ROD</button>
+      <button class="btn car" data-car="racedragster">DRAGSTER</button>
+      <button class="btn car" data-car="racestreak">STREAK</button>
+    </div>
     <div class="cars" data-list="tesla" hidden>
       <button class="btn car" data-car="models" aria-label="Tesla Model S">MODEL S</button>
       <button class="btn car" data-car="model3" aria-label="Tesla Model 3">MODEL 3</button>

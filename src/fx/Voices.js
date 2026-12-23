@@ -133,6 +133,7 @@ const bubbles = (hz, gap) => (t) => every(t, gap, (at, i) => part(at, { len: 0.1
 const bang = (hz, tail) => (t) => [[0, { len: Math.max(t, tail), f: line(hz, hz * 0.3, 0.4), noise: 5, low: 0.05, rise: 0.004, fall: tail, drive: 3 }]];
 const fireworks = (hz, gap) => (t) => every(t, gap, (at, i) => [[at, { len: 0.45, f: line(hz, hz * 2.6, 0.45), noise: 0.2, low: 0.8 }], [at + 0.45, { len: 0.4, noise: 3, low: 0.6 - (i % 3) * 0.15, rise: 0.004, fall: 0.35 }]]);
 const RECIPES = {
+  racearrow: rush(90, 600, 0.2), racecomet: rush(112, 690, 0.32), racefalcon: rush(134, 780, 0.44), racebolt: rush(156, 870, 0.56), raceblaze: rush(178, 960, 0.2), racethunder: rush(200, 1050, 0.32), racebruiser: rush(222, 1140, 0.44), racerally: rush(244, 1230, 0.56), racestocker: rush(266, 1320, 0.2), racezoom: rush(288, 1410, 0.32), raceslider: rush(310, 1500, 0.44), racespeedster: rush(332, 1590, 0.56), racehotrod: rush(354, 1680, 0.2), racedragster: rush(376, 1770, 0.32), racestreak: rush(398, 1860, 0.44),
   red: rush(220, 900, 0.5), purple: rush(330, 1300, 0.7), custom: rush(160, 760, 0.35), batmobile: rush(90, 420, 0.12), rocketcar: rush(70, 1100, 0.2), motorbike: growl(90, 260, 46),
   plane: rush(400, 700, 0.8), prop: motor(130, 48), glider: rush(300, 520, 0.95), jet: rush(700, 2100, 0.6), airliner: rush(260, 520, 0.25), seaplane: motor(105, 39), b737: melody([659, 784, 988, 0, 988, 1175], 0.18), b747: rush(180, 440, 0.15),
   a380: melody([523, 659, 784, 1047, 784, 1047, 1319, 0], 0.14, 0.5), orion: beeps(1760, 0.9, 0.12),
