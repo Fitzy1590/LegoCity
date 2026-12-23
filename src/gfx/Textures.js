@@ -40,7 +40,7 @@ function paintRoundStud(g, cx, cy, r, tile) {
 // Cartoon: one flat shade behind, one lit face.
 function paintFlatStud(g, css, cx, cy, r, tile) {
   const disc = (x, y, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
-  disc(cx - tile * 0.03, cy + tile * 0.05, 'rgba(30,30,90,0.28)');
+  disc(cx - tile * 0.03, cy + tile * 0.05, 'rgba(30,30,90,0.4)');
   disc(cx, cy, css);
   disc(cx, cy, 'rgba(255,255,255,0.13)');
   g.lineWidth = Math.max(1, tile / 128);
