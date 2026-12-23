@@ -654,6 +654,14 @@ function enterMoon() {
 moon.again = enterMoon;
 moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
 missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
+missions.addMode('MOON BUGGY', 'assets/missions/moonbuggy.jpg', () => {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  moon.drive();
+});
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
@@ -895,7 +903,7 @@ function loop(now) {
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
   input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
-  steering.craft(walking ? 'foot' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
+  steering.craft(walking ? 'foot' : moon.phase === 'buggy' ? 'wheel' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
   zoomLens();
   const inGarage = !garageUI.hidden;
   if (inGarage) {
@@ -927,7 +935,7 @@ function loop(now) {
     return;
   }
   if (moon.phase) {
-    engine(null);
+    if (moon.phase !== 'buggy') engine(null);   // the rover has its own motor
     world.city.update(car.state.x, car.state.z);
     burst.update(dt);
     moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
