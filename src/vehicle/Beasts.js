@@ -80,7 +80,7 @@ export const BEASTS = {
 const TICK = 0.15, FLIGHT = 0.9;
 
 // `flatten(world, x, z, r)` is the giants' own knock down (vehicle/Giants.js).
-export function createPowers(scene, walker, flatten) {
+export function createPowers(scene, walker, flatten, ghost) {
   const tube = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
   const beams = [0, 1, 2].map(() => {
     const beam = new THREE.Group();
@@ -161,7 +161,7 @@ export function createPowers(scene, walker, flatten) {
         const { t, c } = trace(world, from.x, from.z, a, b.range, b.width);
         beam.reach = t;
         beam.end = c ? Math.min(c.top * 0.6, from.y - s.y) : 1;
-        if (c && !c.wall) {
+        if (c && !c.wall && !ghost) {
           const at = { x: from.x + Math.sin(a) * t, y: beam.end, z: from.z + Math.cos(a) * t };
           damage(world, c, b.hit, { heading: a, speed: 26 }, at, true);
           if (boom <= 0) { boom = 0.45; effects.explode(at.x, at.y, at.z, 24); }

@@ -48,6 +48,7 @@ export function createAerial(scene, walker, heroes) {
     return y;
   }
 
+  const webAt = () => (web ? [web.x, web.y, web.z] : null);
   function stop() {
     active = false;
     web = null;
@@ -321,6 +322,7 @@ export function createAerial(scene, walker, heroes) {
 
   return {
     update, press, camera, perch,
+    get web() { return webAt(); },
     stop: () => { stop(); tracking = false; },
     release: () => { tracking = false; },
     get active() { return active; },

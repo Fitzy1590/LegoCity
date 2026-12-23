@@ -62,7 +62,7 @@ Object.assign(GUNS, {
 
 const MAX = 70, LIFE = 2.6, RANGE = 230;
 
-export function createArsenal(scene, { world, effects, traffic, onWreck, foes, hit }) {
+export function createArsenal(scene, { world, effects, traffic, onWreck, foes, hit, ghost }) {
   const paints = new Map();
   const paint = (color, clear) => {
     const key = `${color}${clear ? 'c' : ''}`;
@@ -158,6 +158,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   // At most a few things come down in one frame, so a volley never stutters.
   let breaks = 0;
   function knock(i, shot) {
+    if (ghost) return;   // the other player's shots: their device says what broke
     const by = { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 };
     if (damage(world, world.colliders[i], shot.spec.damage, by, shot.mesh.position)) breaks++;
   }

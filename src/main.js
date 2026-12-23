@@ -78,6 +78,7 @@ import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
 import { createMoon } from './world/modes/MoonMode.js';
 import { createMultiplayer } from './net/Multiplayer.js';
+import { ACTION, MISSILE, BOOST } from './net/Ghosts.js';
 import { MOMENTS } from './fx/Voices.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
@@ -178,7 +179,7 @@ input.on('horn', (down) => {
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
-  if (down && !walking && GUNS[car.state.type]?.cloak) arsenal.cloak(car, actions.abilities);
+  if (down && !walking && GUNS[car.state.type]?.cloak) { arsenal.cloak(car, actions.abilities); friends?.send({ t: 'cloak' }); }
   else if (down && !walking && ACTIONS[car.state.type]?.second) { actions.second(car); label(); }
 });
 // On the armed ships the button is the gun (fx/Weapons.js), held down to keep firing.
@@ -893,13 +894,15 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
   const run = actions[name];
   actions[name] = (c) => { run(c); friends?.send({ t: type }); };
 }
+walker.onSpecial = () => friends?.send({ t: 'power' });
 friends = createMultiplayer({
-  scene, camera, world, traffic, toggleNight, enemies,
+  scene, camera, world, traffic, toggleNight, enemies, effects,
   wreckFx: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
   ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
-    race: kart.seat, air: dogfight.plane,
+    race: kart.seat, air: dogfight.plane, web: aerial.web,
+    fire: walking ? 0 : (input.state.action ? ACTION : 0) | (input.state.missile && !claimed.missile ? MISSILE : 0) | (input.state.boost ? BOOST : 0),
     away: !garageUI.hidden || !!moon.phase || kart.active || dive.on || (!walking && !dogfight.on && !car.group.visible) || !!dogfight.picking,
   }),
   goTo: (at) => {
