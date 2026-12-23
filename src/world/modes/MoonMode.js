@@ -231,11 +231,11 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
 
   // The rollercoaster (world/Coaster.js): two laps from the seat, then the end screen.
   let coaster = null;
-  function ride(x, z) {
+  function ride(x, z, id) {
     end();
     coaster = coaster || createRide(scene, x, z);
-    coaster.start();
-    showScene(scene, coaster.camera);
+    coaster.start(id);
+    showScene(coaster.scene, coaster.camera);
     document.body.classList.add('buggy');
     go('coaster');
   }
@@ -263,15 +263,15 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
     if (phase === 'buggy') { buggy.update(dt, raw, input, aspect); return true; }
     if (phase === 'coaster') {
       const laps = coaster.update(dt, raw, input, aspect);
-      follow(look.copy(coaster.camera.position).setY(0));
+      if (coaster.inPark) follow(look.copy(coaster.camera.position).setY(0));
       if (laps >= 2) {
         end();
         api.off();
-        showEnd({ title: 'WHEEE!', count: 2, labels: { again: 'Ride again' }, onAgain: () => api.rideAgain(), onRoam: () => {},
-          onChoose: () => document.getElementById('play')?.click() });
+        showEnd({ title: 'WHEEE!', count: 2, labels: { again: 'Ride again', choose: 'Other rides' }, onAgain: () => api.rideAgain(), onRoam: () => {},
+          onChoose: () => api.rideOther() });
         return false;
       }
-      effects.update(dt, coaster.camera);
+      if (coaster.inPark) effects.update(dt, coaster.camera);
       return true;
     }
     if (camera.aspect !== aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); }
