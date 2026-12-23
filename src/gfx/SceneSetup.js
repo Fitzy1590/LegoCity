@@ -16,6 +16,7 @@ const Final = {
   uniforms: {
     tDiffuse: { value: null },
     texel: { value: new THREE.Vector2() },   // one source pixel in uv
+    crop: { value: new THREE.Vector2(1, 1) },   // the part of the off-screen picture in use
     blur: { value: 0 },                      // max tilt-shift radius in uv
     sharpen: { value: 0.15 },
     lens: { value: 0 },                      // screen height over width for the round lens blur, 0 for the cheap one
@@ -33,10 +34,13 @@ const Final = {
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform vec2 texel;
+    uniform vec2 crop;
     uniform float blur;
     uniform float sharpen;
     uniform float lens;
     varying vec2 vUv;
+    vec2 uv;   // vUv inside the part in use
+    vec3 src(vec2 p) { return texture2D(tDiffuse, min(p, crop - 0.5 * texel)).rgb; }
     #ifdef TO_TEXTURE
       #include <tonemapping_pars_fragment>
     #endif
@@ -44,16 +48,17 @@ const Final = {
       ${INK}
     #endif
     void main() {
+      uv = vUv * crop;
       // Sharp band half-height 0.22 around the middle of the screen.
       float amount = clamp((abs(vUv.y - 0.5) - 0.22) * 3.0, 0.0, 1.0);
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec3 c = src(uv);
       if (lens > 0.0 && amount * blur > 0.0) {
         // Like a real macro lens: a round blur in which bright spots open up into discs.
         float total = 1.0;
         for (int i = 1; i <= 20; i++) {
           float a = float(i) * 2.39996;
           vec2 off = vec2(cos(a) * lens, sin(a)) * sqrt(float(i) / 20.0) * amount * blur * 2.0;
-          vec3 s = texture2D(tDiffuse, vUv + off).rgb;
+          vec3 s = src(uv + off);
           float w = 1.0 + min(3.0, dot(s, s));
           c += s * w;
           total += w;
@@ -64,15 +69,15 @@ const Final = {
         for (int i = 1; i <= 3; i++) {
           float t = float(i) / 3.0, w = 1.0 - t * 0.5;
           vec2 off = vec2(0.0, t * amount * blur);
-          c += (texture2D(tDiffuse, vUv + off).rgb + texture2D(tDiffuse, vUv - off).rgb) * w;
+          c += (src(uv + off) + src(uv - off)) * w;
           total += 2.0 * w;
         }
         c /= total;
       } else {
-        vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, texel.y)).rgb;
-        vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, texel.y)).rgb;
-        vec3 e = texture2D(tDiffuse, vUv + vec2(texel.x, 0.0)).rgb;
-        vec3 w = texture2D(tDiffuse, vUv - vec2(texel.x, 0.0)).rgb;
+        vec3 n = src(uv + vec2(0.0, texel.y));
+        vec3 s = src(uv - vec2(0.0, texel.y));
+        vec3 e = src(uv + vec2(texel.x, 0.0));
+        vec3 w = src(uv - vec2(texel.x, 0.0));
         // Limited to the neighbours' range, so edges get crisper without halos.
         vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
         c = clamp(c + (4.0 * c - n - s - e - w) * sharpen, lo, hi);
@@ -214,16 +219,32 @@ export function createScene(canvas) {
       renderer.setSize(width, height, false);
     }
     const w = Math.round(width * scale), h = Math.round(height * scale);
-    target.setSize(w, h);
-    bloom.setSize(w, h);
+    // Making new pictures stalls a phone for up to a tenth of a second, so they are made once at the
+    // largest size and only a corner is drawn in. Glow and contact shadows read the whole picture, so
+    // while either is on it is the exact size.
+    const exact = rich || bloom.enabled;
+    const W = exact ? w : Math.round(width * adaptive.max), H = exact ? h : Math.round(height * adaptive.max);
+    size(target, w, h, W, H);
+    if (exact) bloom.setSize(w, h);
     contact.setSize(rich ? w : 2, rich ? h : 2);
     final.uniforms.lens.value = rich ? height / width : 0;
-    final.uniforms.texel.value.set(1 / w, 1 / h);
+    final.uniforms.texel.value.set(1 / W, 1 / H);
+    final.uniforms.crop.value.set(w / W, h / H);
     final.uniforms.inkWidth.value = Math.max(1, Math.round(h / 600));
     const out = renderer.domElement;
     fsr = adaptive.fsr && out.width > w * 1.05;
-    if (fsr) upscaler.setSize(w, h, out.width, out.height);
+    if (fsr) {
+      size(upscaler.small, w, h, W, H);
+      upscaler.setSize(w, h, out.width, out.height);
+    }
     final.uniforms.sharpen.value = fsr ? 0 : 0.12 + 0.2 * Math.min(1, Math.max(0, output / scale - 1));
+  }
+
+  function size(picture, w, h, W, H) {
+    picture.setSize(W, H);   // does nothing when already this size
+    picture.viewport.set(0, 0, w, h);
+    picture.scissor.set(0, 0, w, h);
+    picture.scissorTest = true;
   }
 
   function resize() {
@@ -245,6 +266,7 @@ export function createScene(canvas) {
     night = !night;
     scene.background = night ? nightSky : daySky;
     setBloom();
+    applySize();
     scene.userData.night = night;
     scene.fog.color.set(night ? NIGHT_HAZE : HAZE);
     scene.environment = night || CEL ? darkEnv : env;
@@ -263,6 +285,7 @@ export function createScene(canvas) {
     shown = s;
     eye = c;
     setBloom();
+    applySize();
     renderer.shadowMap.needsUpdate = true;
   }
 
