@@ -2,7 +2,7 @@
 // Everything else waits behind a MORE button that a grown-up holds down. Each screen goes back to
 // simple when it closes.
 const MENU = ['to-friend', 'to-garage', 'play', 'to-map', 'to-walk', 'stunt'];
-const MODES = ['FIRE', 'POLICE', 'RUBBISH', 'BUS', 'KART RACE', 'TRAIN', 'ZOO'];
+const MODES = ['FIRE', 'POLICE', 'RUBBISH', 'BUS', 'BIG AIR', 'KART RACE', 'TRAIN', 'ZOO'];
 const CARS = ['red', 'fire', 'police', 'monster', 'digger', 'heli'];   // until the child has driven six
 const KEY = 'legocity.recent', HOLD = 900;
 

@@ -17,6 +17,7 @@ import { startShow } from './modes/ShowMode.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { startCourier } from './modes/CourierMode.js';
 import { startCoast } from './modes/CoastGuardMode.js';
+import { startAir } from './modes/AirMode.js';
 import { startBus } from './modes/BusMode.js';
 import { startTaxi, startPigs, startBuild, startBoards } from './modes/TownModes.js';
 
@@ -42,10 +43,11 @@ const LIST = {
   fishing: ['FISHING', 'Fishing time! Sail to the splashing water.', 200, 'CATCH FISH'],
   show: ['TRUCK SHOW', 'Monster truck show! Jump over the cars.', 90, 'JUMP THE CARS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
+  air: ['BIG AIR', 'Big air!', 300, 'BIG AIR'],
   bus: ['BUS', 'Bus time! Drive to the bus stop.', 400, 'GO TO THE BUS STOP'],
 };
 
-const OWN_WORDS = ['pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
+const OWN_WORDS = ['air', 'pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
 
 // Points every 20 units along every road.
 function roadPoints(lanes) {
@@ -247,7 +249,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster', bus: 'bendybus' };
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster', bus: 'bendybus', air: 'monster' };
   let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
@@ -278,6 +280,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     build: (s) => startBuild(ctx, s),
     boards: (s) => startBoards(ctx, s),
     bus: (s) => startBus(ctx, s),
+    air: (s) => startAir(ctx, s),
     show: (s) => startShow(ctx, s),
     race(s) {
       // The start line must not sit on a spring or a pad that throws the car.
@@ -390,7 +393,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     tick(0);
     card.hidden = false;
     if (!OWN_WORDS.includes(id)) speak(words);
-    mount(id === 'show' && MONSTERS.includes(s.type) ? null : NEEDS[id], s);   // their own monster truck stays
+    mount((id === 'show' || id === 'air') && MONSTERS.includes(s.type) ? null : NEEDS[id], s);   // their own monster truck stays
     run = START[id](s);
   }
 
@@ -417,7 +420,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'bus', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'air', 'bus', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.
