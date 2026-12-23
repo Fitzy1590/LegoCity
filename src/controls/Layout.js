@@ -62,7 +62,7 @@ export function createLayout(steering) {
   }
   // Ahead of the input handler (capture), so the button it moves here is pressed by this same touch.
   addEventListener('pointerdown', (e) => {
-    if (!set.follow || (e.target.id !== 'scene' && !e.target.classList?.contains('pad')) || e.clientY < innerHeight * REACH) return;
+    if (!set.follow || e.pointerType === 'mouse' || (e.target.id !== 'scene' && !e.target.classList?.contains('pad')) || e.clientY < innerHeight * REACH) return;
     if (getComputedStyle(controls).display === 'none') return;   // garage or clean screen
     const left = e.clientX < innerWidth / 2;
     if (left !== set.swap) {
