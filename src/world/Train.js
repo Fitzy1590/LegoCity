@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit } from '../gfx/Kit.js';
 import { note } from '../fx/Sound.js';
 
@@ -48,21 +49,22 @@ export function createTrain(scene, colliders) {
   const crossings = [];
   [-60, 0, 60].forEach((v) => [-RAIL, RAIL].forEach((r) => crossings.push([v, r, false], [r, v, true])));
   const lamps = [new THREE.MeshBasicMaterial({ color: 0x551111 }), new THREE.MeshBasicMaterial({ color: 0x551111 })];
-  const lamp = new THREE.SphereGeometry(0.9, 10, 8), bar = new THREE.BoxGeometry(1, 0.8, 0.8).translate(0.5, 0, 0);
-  const red = new THREE.MeshStandardMaterial({ color: 0xd9261c }), white = new THREE.MeshStandardMaterial({ color: 0xffffff });
+  const lamp = new THREE.SphereGeometry(0.9, 10, 8);
+  // An arm is six striped lengths in one mesh, the colours carried per point.
+  const stripes = mergeGeometries(Array.from({ length: 6 }, (_, i) => {
+    const g = new THREE.BoxGeometry(2.8, 0.8, 0.8).translate(1.4 + i * 2.8, 0, 0);
+    const c = new THREE.Color(i % 2 ? 0xffffff : 0xd9261c), colours = [];
+    for (let v = 0; v < g.attributes.position.count; v++) colours.push(c.r, c.g, c.b);
+    return g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  }));
+  const painted = new THREE.MeshStandardMaterial({ vertexColors: true });
   const gates = crossings.map(([x, z, alongX]) => {
     const barriers = [], walls = [];
     [-1, 1].forEach((side) => {
       // One barrier each side of the track, hinged at the road's edge.
       const px = alongX ? x + side * 8 : x - 8.5, pz = alongX ? z - 8.5 : z + side * 8;
       kit.box('dark', px, 0, pz, 1.2, 4, 1.2);
-      const arm = new THREE.Group();
-      for (let i = 0; i < 6; i++) {
-        const m = new THREE.Mesh(bar, i % 2 ? white : red);
-        m.scale.x = 2.8;
-        m.position.x = i * 2.8;
-        arm.add(m);
-      }
+      const arm = new THREE.Mesh(stripes, painted);
       arm.position.set(px, 3.6, pz);
       arm.rotation.set(0, alongX ? -Math.PI / 2 : 0, 1.45, 'YXZ');
       const light = new THREE.Mesh(lamp, lamps[side > 0 ? 1 : 0]);
