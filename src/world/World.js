@@ -178,7 +178,6 @@ export function createWorld(scene) {
   const ground = (color, x, z, w, d, y, h = 1) => {
     const tex = createStudTexture(color);
     tex.repeat.set(w / S, d / S);
-    tex.anisotropy = 8;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
       groundDetail(new THREE.MeshStandardMaterial(color === ROAD ? { color: 0x666c74, roughness: 0.6 } : { map: tex, roughness: 0.75 }),
         ...(color === ROAD ? [0.16, 0.3] : [])));

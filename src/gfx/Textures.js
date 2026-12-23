@@ -3,7 +3,17 @@ import * as THREE from 'three';
 // Procedural canvas textures: stud baseplates and a sky gradient. No image files.
 
 // One tile = one stud pitch (8 world units). Use with texture.repeat = size / 8.
-export function createStudTexture(baseHex, tile = 512) {
+// 1024 where there is memory to spare, so studs stay sharp close up in walking and first-person view.
+const TILE = (navigator.deviceMemory || 4) >= 8 ? 1024 : 512;
+const studs = new Map();   // one picture per colour and size; every patch of ground shares it
+export function createStudTexture(baseHex, tile = TILE) {
+  const key = `${new THREE.Color(baseHex).getHexString()}/${tile}`;
+  if (!studs.has(key)) studs.set(key, paintStud(baseHex, tile));
+  const tex = studs.get(key).clone();   // own repeat, same upload
+  tex.needsUpdate = true;
+  return tex;
+}
+function paintStud(baseHex, tile) {
   const c = document.createElement('canvas');
   c.width = c.height = tile;
   const g = c.getContext('2d');
@@ -41,7 +51,7 @@ export function createStudTexture(baseHex, tile = 512) {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 16;
+  tex.anisotropy = 8;
   return tex;
 }
 
