@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createFoam } from './Foam.js';
 import { zap, missile, hit } from './Engine.js';
 import { SHOTS } from './Sound.js';
+import { damage } from '../world/Smash.js';
 
 export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
 const GUN = { speed: 260 }, MISSILE = { speed: 150, every: 0.7, radius: 26 };
@@ -47,46 +48,42 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
   const aim = new THREE.Vector3(), from = new THREE.Vector3();
   let gun = 0, launcher = 0, side = 1, quiet = 0, smashed = 0;
 
-  // The nearest thing inside a cone ahead of the ship, or a spot on the ground out in front.
+  // Straight ahead, unless a baddie is very nearly dead ahead already.
   function target(s) {
-    const fx = Math.sin(s.heading), fz = Math.cos(s.heading);
-    let best = Infinity;
-    const consider = (x, y, z, favour) => {
-      const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
-      if (d < 20 || d > RANGE) return;
-      const off = Math.acos(Math.min(1, (dx * fx + dz * fz) / d));
-      const score = d * (1 + off * 3) * favour;
-      if (off < CONE && score < best) { best = score; aim.set(x, y, z); }
-    };
-    for (const c of world.colliders) {
-      if (!c.wall) consider((c.minX + c.maxX) / 2, Math.max(2, c.top * 0.6), (c.minZ + c.maxZ) / 2, 1);
+    let best = RANGE, found = false;
+    for (const f of baddies?.() ? baddies().foes : []) {
+      const d = Math.hypot(f.x - s.x, f.z - s.z);
+      const ahead = (Math.sin(s.heading) * (f.x - s.x) + Math.cos(s.heading) * (f.z - s.z)) / (d || 1);
+      if (d < best && ahead > (f.air ? 0.93 : 0.985)) { best = d; found = true; aim.set(f.x, f.y + 5, f.z); }
     }
-    for (const car of traffic.cars) {
-      if (car.wait <= 0) consider(car.mesh.position.x, 3, car.mesh.position.z, 0.6);
-    }
-    for (const f of baddies?.() ? baddies().foes : []) consider(f.x, f.y + 5, f.z, 0.2);   // world/Enemies.js
-    // Nothing there: straight ahead, dipping from height so shots still land in view.
-    if (best === Infinity) aim.set(s.x + fx * 160, s.y > 30 ? s.y - 45 : s.y + 4 - (s.pitch || 0) * 160, s.z + fz * 160);
+    if (!found) aim.set(from.x + Math.sin(s.heading) * 160, from.y - (s.airborne ? Math.sin(s.pitch || 0) * 160 : 0), from.z + Math.cos(s.heading) * 160);
     return aim;
   }
 
   function launch(list, car, speed, muzzle) {
     const shot = list.find((b) => !b.mesh.visible);
     if (!shot) return null;
+    const s = car.state;
     from.set(...muzzle).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
+    shot.v.copy(target(s)).sub(from).setLength(speed);
     shot.mesh.position.copy(from);
-    shot.v.copy(target(car.state)).sub(from).setLength(speed);
     shot.mesh.lookAt(aim);
     shot.mesh.visible = true;
-    shot.age = 0;
+    Object.assign(shot, { age: 0, missile: list === rockets, flat: !s.airborne, pad: Math.abs(muzzle[0]) * car.group.scale.x });
+    // Start at the middle of the ship, so something right against the nose is hit too.
+    const p = shot.mesh.position, reach = Math.hypot(from.x - s.x, from.z - s.z);
+    for (let d = 0; d < reach; d += 3) {
+      p.set(s.x + (from.x - s.x) * d / reach, from.y, s.z + (from.z - s.z) * d / reach);
+      if (strike(shot)) { shot.mesh.visible = false; return shot; }
+    }
+    p.copy(from);
     return shot;
   }
 
   // Break one collider (by index) as if struck from the shot's direction.
   function knock(i, shot) {
-    const c = world.colliders[i];
-    world.smash(c, { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 });
-    world.colliders.splice(i, 1);
+    const by = { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 };
+    damage(world, world.colliders[i], shot.missile ? 3 : 1, by, shot.mesh.position);
     smashed++;
   }
   const near = (c, p, r) => p.x > c.minX - r && p.x < c.maxX + r && p.z > c.minZ - r && p.z < c.maxZ + r && p.y < c.top + r;
@@ -99,11 +96,12 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
 
   // Did this shot reach something? If so, break it.
   function strike(shot) {
-    const p = shot.mesh.position;
-    if (baddies?.()?.hit(p, shot.missile ? 14 : 5, shot.missile ? 2 : 1)) { bang(p, 14); return true; }
-    const car = traffic.cars.find((c) => c.wait <= 0 && p.y < 10 && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7);
+    const p = shot.mesh.position, { flat, pad } = shot;
+    if (baddies?.()?.hit(flat ? { x: p.x, y: 5, z: p.z } : p, (shot.missile ? 14 : 5) + pad, shot.missile ? 2 : 1)) { bang(p, 14); return true; }
+    const car = traffic.cars.find((c) => c.wait <= 0 && (flat || p.y < 10) && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7 + pad / 2);
     let i = world.colliders.length - 1;
-    while (i >= 0 && !near(world.colliders[i], p, 1)) i--;
+    const q = flat ? { x: p.x, y: 0, z: p.z } : p;   // from the ground, however low it stands
+    while (i >= 0 && !near(world.colliders[i], q, 1 + pad)) i--;
     if (!car && i < 0 && p.y > 0.5) return false;
     if (car) traffic.wreck(car, onWreck);
     if (shot.missile) {
@@ -154,7 +152,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
       launcher = MISSILE.every;
       side = -side;
       const rocket = launch(rockets, car, MISSILE.speed, [side * 4, 3, 6]);
-      if (rocket) { rocket.missile = true; missile(s.type === 'tie' ? 1.3 : s.type === 'falcon' ? 0.75 : 1); }
+      if (rocket) { missile(s.type === 'tie' ? 1.3 : s.type === 'falcon' ? 0.75 : 1); }
     }
     for (const list of [bolts, rockets]) {
       for (const shot of list) {

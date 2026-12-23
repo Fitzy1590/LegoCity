@@ -96,6 +96,7 @@ const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
+world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
 // Traffic wanders the world's road grid.
