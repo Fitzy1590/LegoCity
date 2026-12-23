@@ -301,8 +301,18 @@ document.getElementById('horse-go').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (walking && !horses.riding && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
-  setWalking(true);
+  walkAsDriver();
 });
+// WALK is always on foot as yourself: the driver picked in the garage, whatever you were before.
+function walkAsDriver() {
+  heroModes.stop(true);
+  heroes.use('driver');
+  if (!walking) return setWalking(true);
+  horses.dismount(world);
+  aerial.stop();
+  heroes.dress(driver);
+  label();
+}
 
 // Bullet time (fx/SlowMo.js) after a crash or a mega jump.
 const BULLET_MS = 2500;
