@@ -289,9 +289,11 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
         jumpTo({ ...lane(0, 0), heading }, 'RACE');   // builds the area, pads included
         if (flat(long)) break;
       }
-      const rivals = [[-7, 'blue', 20], [7, 'yellow', 23]].map(([side, color, speed]) => {
+      const field = ['red', 'bus', 'digger', 'garbage', 'police', 'fire'].sort(() => Math.random() - 0.5);
+      const paints = ['blue', 'yellow', 'green', 'purple'].sort(() => Math.random() - 0.5);
+      const rivals = [[-7, paints[0], 18 + Math.random() * 6], [7, paints[1], 18 + Math.random() * 6]].map(([side, color, speed], i) => {
         const p = lane(0, side);
-        return { g: vehicle('red', color, p.x, p.z, heading), side, speed, d: 0 };
+        return { g: vehicle(field[i], color, p.x, p.z, heading), side, speed, d: 0 };
       });
       const end = lane(LENGTH, 0);
       const gate = group(end.x, end.z, heading);
@@ -304,7 +306,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
         return m;
       });
       // Glowing boost pads, staggered down the three lanes.
-      const pads = [[0.25, 0], [0.4, -7], [0.55, 7], [0.7, 0], [0.82, -7]].map(([f, side]) => {
+      const pads = [0.25, 0.4, 0.55, 0.7, 0.82].map((f) => [f, [-7, 0, 7][Math.floor(Math.random() * 3)]]).map(([f, side]) => {
         const p = lane(LENGTH * f, side);
         box(group(p.x, p.z, heading), 0x39ff88, 0, 0.2, 0, 5, 0.4, 7).material = new THREE.MeshBasicMaterial({ color: 0x39ff88 });
         return p;

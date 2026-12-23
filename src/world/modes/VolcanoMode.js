@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { note } from '../../fx/Sound.js';
 import { SITES } from '../Sites.js';
 
-// Volcano Disaster Escape: drive from the volcano to the safe flag while brick meteors fall and the
+// Volcano Disaster Escape: drive from the volcano to the safe flag, picking up people on the way, while brick meteors fall and the
 // road cracks. A bump only slows the car. ctx comes from Missions.js.
 
 const LEGS = 3, METEORS = 6, EVERY = 1.1, FALL = 1.9, HIGH = 70;
@@ -40,6 +40,13 @@ export function startVolcano(ctx, s) {
     const g = group(camp.position.x + x, camp.position.z + 4);
     figure(g, [0x0055bf, 0xe4509a, 0xfe8a18][i]);
     return g;
+  });
+
+  // Someone waits at each stop on the way, then rides along on the roof.
+  const riders = route.slice(0, -1).map((p, i) => {
+    const g = group(p.x, p.z);
+    figure(g, [0xc91a09, 0x8a3fc0][i]);
+    return { g, on: false };
   });
 
   const rock = new THREE.DodecahedronGeometry(2.6), ring = new THREE.RingGeometry(3.6, 5.4, 20).rotateX(-Math.PI / 2);
@@ -99,17 +106,25 @@ export function startVolcano(ctx, s) {
       }
     }
     crowd.forEach((g, i) => { g.position.y = Math.abs(Math.sin(clock * 5 + i)) * 1.2; });
+    riders.forEach((r, i) => {
+      if (!r.on) { r.g.position.y = Math.abs(Math.sin(clock * 7 + i)); return; }
+      r.g.position.set(car.x + (i - 0.5) * 2.4 * Math.cos(car.heading), car.y + 7, car.z - (i - 0.5) * 2.4 * Math.sin(car.heading));
+      r.g.rotation.y = car.heading;
+      r.g.scale.setScalar(0.6);
+    });
     const next = route[leg];
     if (Math.hypot(next.x - car.x, next.z - car.z) > 16 || car.y > 14) return;
     [659, 988].forEach((f, i) => note(f, i * 0.1, 0.15, 'triangle', 0.12));
+    if (riders[leg]) riders[leg].on = true;
     show(++leg, LEGS);
     if (leg < LEGS) {
       target(route[leg]);
-      if (leg === 1) speak('Keep going!');
+      speak(leg === 1 ? 'Hop in! Keep going!' : 'One more. To the flag!');
       return;
     }
     target(null);
     meteors.forEach((r) => { r.t = -1; r.m.visible = r.mark.visible = false; });
+    riders.forEach((r, i) => { r.on = false; r.g.position.set(safe.x + safe.uz * 8, 0, safe.z - safe.ux * 8 + i * 4); r.g.scale.setScalar(1); });
     done('volcano', 'Phew! Everyone is safe.', 'YOU ESCAPED!');
   };
 }

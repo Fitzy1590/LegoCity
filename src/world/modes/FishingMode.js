@@ -23,6 +23,13 @@ const FISH = [
   ['Swordfish', body('#38bdf8', '#0369a1', `<path d="M158 58l41 9-41 7zM84 33q18-32 44-2z" fill="#0369a1" ${INK}/>`)],
   ['Shark', body('#94a3b8', '#64748b', `<path d="M82 34l20-30 18 30z" fill="#64748b" ${INK}/><path d="M52 78q52 34 112 2q-56 12-112-2z" fill="#fff"/><path d="M128 78l6 9 5-8 6 8 4-9 6 7 4-9z" fill="#fff" ${INK}/>`)],
 ];
+// One catch in every trip is a surprise.
+const SURPRISES = [
+  ['Treasure!', `<rect x="45" y="55" width="110" height="60" rx="8" fill="#a16207" ${INK}/><path d="M45 60q0-40 55-40t55 40z" fill="#ca8a04" ${INK}/><rect x="90" y="52" width="20" height="24" rx="3" fill="#fde047" ${INK}/><circle cx="70" cy="45" r="7" fill="#fde047"/><circle cx="132" cy="44" r="7" fill="#fde047"/>`],
+  ['Octopus', `<g fill="none" stroke="#c026d3" stroke-width="11" stroke-linecap="round">${[52, 76, 100, 124, 148].map((x, i) => `<path d="M${100 + (i - 2) * 12} 70q${(i - 2) * 6} 30 ${x - 100 - (i - 2) * 12} 46"/>`).join('')}</g><ellipse cx="100" cy="52" rx="44" ry="36" fill="#d946ef" ${INK}/>${eye(84, 46)}${eye(116, 46)}${smile(101, 66)}`],
+  ['Old boot', `<path d="M60 14h46v60l48 18q16 8 8 28H60z" fill="#92400e" ${INK}/><path d="M60 108h104" ${INK} fill="none"/><path d="M66 28h34M66 44h34M66 60h34" stroke="#fde047" stroke-width="5"/>`],
+  ['Whale', body('#1d4ed8', '#1d4ed8', `<path d="M128 30q-6-20-22-20M128 30q6-20 22-20" fill="none" stroke="#7dd3fc" stroke-width="6" stroke-linecap="round"/>`)],
+];
 const fishSvg = (art) => `<svg viewBox="0 0 200 130" aria-hidden="true">${art}</svg>`;
 
 const BITE = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#F59E0B" stroke="#fff" stroke-width="6"/><path d="M52 16h16l-4 48h-8z" fill="#fff"/><circle cx="60" cy="78" r="9" fill="#fff"/><path d="M18 100q11-10 21 0t21 0t21 0t21 0" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/></svg>`;
@@ -82,6 +89,7 @@ export function startFishing(ctx, s) {
     }
   }
 
+  const surprise = 1 + Math.floor(Math.random() * (CATCH - 1));   // never the first one
   let phase = 'sail', t = 0, clock = 0, caught = 0, part = 0, fish = null, bag = [], place = newSpot({ x: OCEAN.x, z: OCEAN.z }), car = s;
   function go(next) {
     phase = next;
@@ -98,7 +106,8 @@ export function startFishing(ctx, s) {
     target(next === 'sail' ? place : null);
   }
   function cast() {
-    fish ||= (bag.length ? bag : (bag = [...FISH].sort(() => Math.random() - 0.5))).pop();   // a snapped fish comes back
+    fish ||= caught === surprise ? SURPRISES[Math.floor(Math.random() * SURPRISES.length)]
+      : (bag.length ? bag : (bag = [...FISH].sort(() => Math.random() - 0.5))).pop();   // a snapped fish comes back
     MOMENTS.cast(0.3);
     go('wait');
     t = -(1.2 + Math.random() * 2.2);   // bites when t reaches 0
