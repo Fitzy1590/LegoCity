@@ -143,9 +143,26 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   function burstAt(p, spec, color) {
     for (let i = 0; i < (spec.splat ? 7 : 5); i++) puff(p, color, spec.size * 0.6, 26);
     if (spec.damage >= 1 && !spec.clear && !spec.splat && quiet <= 0) {
-      quiet = 0.25;
-      effects.explode(p.x, p.y, p.z, 8 + spec.damage * 8);
+      quiet = 0.2;
+      effects.explode(p.x, p.y, p.z, 20 + spec.damage * 24);
     }
+  }
+
+  // At most a few things come down in one frame, so a volley never stutters.
+  let breaks = 0;
+  function knock(i, shot) {
+    world.smash(world.colliders[i], { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 });
+    world.colliders.splice(i, 1);
+    breaks++;
+  }
+  // A heavy shell takes its neighbours with it.
+  function devastate(shot) {
+    const p = shot.mesh.position, r = shot.spec.reach + 4;
+    for (let i = world.colliders.length - 1; i >= 0 && breaks < 4; i--) {
+      const c = world.colliders[i];
+      if (!c.wall && p.x > c.minX - r && p.x < c.maxX + r && p.z > c.minZ - r && p.z < c.maxZ + r && p.y < c.top + r) knock(i, shot);
+    }
+    traffic.cars.forEach((c) => { if (c.wait <= 0 && c.mesh.position.distanceTo(p) < r + 4) traffic.wreck(c, onWreck); });
   }
 
   // Whether the shot has arrived at something.
@@ -153,12 +170,13 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
     const p = shot.mesh.position, spec = shot.spec;
     if (hit(p, spec.reach, spec.damage)) return true;
     const car = traffic.cars.find((c) => c.wait <= 0 && p.y < 10 && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7);
-    if (car) { traffic.wreck(car, onWreck); return true; }
+    if (car) { traffic.wreck(car, onWreck); if (spec.damage >= 2) devastate(shot); return true; }
     for (let i = world.colliders.length - 1; i >= 0; i--) {
       const c = world.colliders[i];
       if (p.x < c.minX - 1 || p.x > c.maxX + 1 || p.z < c.minZ - 1 || p.z > c.maxZ + 1 || p.y > c.top + 1) continue;
-      // Only the heavy guns knock buildings down; water, paint and bubbles just splash off.
-      if (spec.damage >= 2 && !c.wall) { world.smash(c, { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 }); world.colliders.splice(i, 1); }
+      // Real ammunition breaks what it hits; water, paint and bubbles just splash off.
+      if (!c.wall && !spec.clear && !spec.splat && spec.label !== 'WATER' && breaks < 3) knock(i, shot);
+      if (spec.damage >= 2) devastate(shot);
       return true;
     }
     return p.y < 0.4;
@@ -180,6 +198,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
     if (hidden > 0 && ((hidden -= dt) <= 0 || !spec?.cloak)) { hidden = 0; abilities.uncloak(); }
     wait -= dt;
     quiet -= dt;
+    breaks = 0;
     if (spec && firing && wait <= 0) { wait = spec.every; volley(car, spec); }
     for (const shot of shots) {
       if (!shot.mesh.visible) continue;

@@ -1,7 +1,9 @@
-// Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
+// Breaks whatever stands on a collider: it comes apart into its own bricks (or, for a single-piece
+// model, its colours).
 import * as THREE from 'three';
 import { brickColor } from '../gfx/Kit.js';
 import { crumble } from '../fx/Engine.js';
+import { score, worth } from '../fx/Score.js';
 
 const PIECES = 30;
 const PAD = 2.5;    // awnings and trim stick out past the collider
@@ -45,6 +47,7 @@ export function createSmash(scene, burst) {
   // `keep` remembers what was there, so it can be put back later (giants; see update below).
   const fallen = [], REBUILD = 30, AWAY = 90;
   function smash(c, car, keep) {
+    if (!car.nobody) score(worth(c));   // not for what baddies or a friend's game knock down
     const was = keep ? { c, parts: [], age: 0 } : null;
     if (was) fallen.push(was);
     const found = [];
@@ -56,15 +59,10 @@ export function createSmash(scene, burst) {
           const { o, i, x, y, z } = part;
           if (part.gone || x < c.minX - PAD || x > c.maxX + PAD || z < c.minZ - PAD || z > c.maxZ + PAD) continue;
           part.gone = true;
-          // Studs vanish with their brick. Column lengths of the matrix are the part's size.
-          if (o.geometry.parameters?.radiusTop !== 0.62) {
-            const a = o.instanceMatrix.array, k = i * 16;
-            found.push({
-              x, y, z, color: brickColor(o, i).getHex(),
-              w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
-              d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
-            });
-          }
+          // Every part flies off as itself (fx/BrickBurst.js): same shape, size and colour.
+          const own = new THREE.Matrix4();
+          o.getMatrixAt(i, own);
+          found.push({ geometry: o.geometry, matrix: own, color: brickColor(o, i).getHex() });
           if (was) {
             const matrix = new THREE.Matrix4();
             o.getMatrixAt(i, matrix);
@@ -100,16 +98,14 @@ export function createSmash(scene, burst) {
       }
       c.obj.visible = false;
     }
-    const step = Math.max(1, found.length / PIECES);
-    const pieces = [];
-    for (let i = 0; i < found.length; i += step) pieces.push(found[Math.floor(i)]);
     crumble();
-    burst.shatter(pieces, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
+    burst.shatter(found, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
   }
   // A huge blast at (bx, bz) that the city comes back from. Call step(dt, front) with the shockwave's
   // radius: bricks it has passed are thrown (the biggest number that can fly; the rest just vanish
   // until later). rebuild(k) flies them home as k goes 0 to 1, and restore() puts everything back.
   smash.blast = (bx, bz, radius, flying = 1500) => {
+    score(2000);
     const cells = index(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3();
     const list = [];
     for (let gx = Math.floor((bx - radius) / CELL); gx <= Math.floor((bx + radius) / CELL); gx++) {

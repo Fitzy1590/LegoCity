@@ -36,7 +36,7 @@ ACTIONS.purple = ACTIONS.red;
 ACTIONS.bus = ACTIONS.bendybus = { label: 'DOORS', sound: 'ding', time: 5, kneel: 0.07 };
 // Squash down on the springs, then fly right over the rooftops.
 ACTIONS.schoolbus = { label: 'STOP', sound: 'ding', time: 5, kneel: 0.05 };
-ACTIONS.taxi = { label: 'PICK UP', sound: 'ding', time: 4.5 };
+ACTIONS.taxi = ACTIONS.blackcab = ACTIONS.maxitaxi = ACTIONS.tuktuk = ACTIONS.pedicab = { label: 'PICK UP', sound: 'ding', time: 4.5 };
 ACTIONS.tram = { label: 'DING', sound: 'ding', time: 5 };
 ACTIONS.mailvan = { label: 'POST', sound: 'jingle', time: 4 };
 ACTIONS.scooter = { label: 'PIZZA', sound: 'jingle', time: 3.5 };
