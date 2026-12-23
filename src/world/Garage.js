@@ -166,6 +166,7 @@ export function createGarage(environment) {
 
   let spin = 0.6, boost = 0, shown = 'red', framed = '';
   // Spun by hand: it follows the finger, carries a flick on, then drifts round again.
+  let pitting = false;
   let held = false, flick = 0, rest = 0, moved = 0, radius = 150;   // radius: the turntable on screen, px
   const hub = new THREE.Vector3(), rim = new THREE.Vector3();
   return {
@@ -185,6 +186,37 @@ export function createGarage(environment) {
       extras.set(who, sticker, pet);
     },
     spinFast() { boost = 8; },
+    // Pit stop: hold the vehicle side on to the camera, nose to the right.
+    pit(on) {
+      held = pitting = on;
+      flick = boost = 0;
+      if (on) car.rotation.y = spin = Math.atan2(view.eye[0], view.eye[2]) + Math.PI / 2;
+    },
+    // Where its near-side wheels and its body are on screen, in px.
+    spots() {
+      car.rotation.y = 0;
+      car.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(car), size = box.getSize(new THREE.Vector3());
+      car.rotation.y = spin;
+      car.updateMatrixWorld(true);
+      const at = car.position, sin = Math.sin(spin), cos = Math.cos(spin);
+      const screen = (wx, y, wz) => {
+        const x = wx - at.x, z = wz - at.z;
+        const p = new THREE.Vector3(at.x + x * cos + z * sin, y, at.z + z * cos - x * sin).project(camera);
+        return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
+      };
+      const r = Math.min(size.y * 0.27, size.z * 0.14);
+      const wheels = [0.2, 0.8].map((f) => {
+        const z = box.min.z + size.z * f, mid = screen(box.min.x, box.min.y + r, z), top = screen(box.min.x, box.min.y + r * 2, z);
+        return { ...mid, r: Math.hypot(top.x - mid.x, top.y - mid.y) };
+      });
+      const body = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (const y of [box.min.y + size.y * 0.15, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+        const p = screen(box.min.x, y, z);
+        Object.assign(body, { x0: Math.min(body.x0, p.x), x1: Math.max(body.x1, p.x), y0: Math.min(body.y0, p.y), y1: Math.max(body.y1, p.y) });
+      }
+      return { wheels, body };
+    },
     grab() { held = true; flick = boost = 0; moved = performance.now(); },
     // dx: how far the finger moved, in px. A point on the rim of the turntable stays under it.
     drag(dx) {
@@ -214,8 +246,9 @@ export function createGarage(environment) {
       extras.follow(car, shown);
       // Same width in view on any screen; the car sits in the upper half, above the buttons.
       const narrow = Math.max(34, (2 * Math.atan(Math.tan(0.255) / aspect) * 180) / Math.PI);
-      const fov = (2 * Math.atan(Math.tan((narrow * Math.PI) / 360) * view.wide) * 180) / Math.PI;
-      const key = `${aspect} ${cx} ${cy} ${view.wide}`;
+      const wide = view.wide * (pitting ? 0.6 : 1);   // closer in for the pit stop
+      const fov = (2 * Math.atan(Math.tan((narrow * Math.PI) / 360) * wide) * 180) / Math.PI;
+      const key = `${aspect} ${cx} ${cy} ${wide}`;
       if (framed !== key) {
         framed = key;
         Object.assign(camera, { aspect, fov });

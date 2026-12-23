@@ -48,6 +48,7 @@ import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
+import { createPitStop } from './world/PitStop.js';
 import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
@@ -344,7 +345,9 @@ function choose() {
   label();
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
+let pit = null;   // made once the mode menu exists
 function setGarage(open) {
+  pit?.stop();
   setDive(false);
   replay.cancel();
   if (open) { missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
@@ -592,6 +595,15 @@ const missions = createMissions(scene, { world, camera, burst, speak, award, jum
   claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
+// Pit stop (world/PitStop.js): wheels, fuel and a wash in the garage, on the player's own vehicle.
+function openPit() {
+  setGarage(true);
+  // Only things with wheels come into the pits.
+  if (BOATS[picked] || PLANES.includes(picked)) garage.show('red', paint.red, driver, sticker, pet);
+  pit.start();
+}
+pit = createPitStop({ garage, garageUI, speak, onDone: () => award('pit'), onQuit: () => { closeEnd(); setGarage(false); }, onChoose: () => { setGarage(false); missions.open(); } });
+missions.addMode('PIT STOP', 'assets/missions/pit.jpg', openPit);
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
 // Train mode: aboard the steam train at the station. HORN blows its whistle; the arrow button gets off.
 missions.addMode('TRAIN', 'assets/missions/train.jpg', () => {
@@ -910,6 +922,7 @@ function loop(now) {
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
+    pit.update(raw);
     garage.update(raw, W / H, beside ? panel.left / 2 / W : 0.5, beside ? 0.48 : (panel.top + 40) / 2 / H);
     update();
     return;

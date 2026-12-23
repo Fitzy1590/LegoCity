@@ -13,6 +13,8 @@ import { startPizza } from './modes/PizzaMode.js';
 import { startDemolition } from './modes/DemolitionMode.js';
 import { startVolcano } from './modes/VolcanoMode.js';
 import { startFishing } from './modes/FishingMode.js';
+import { startShow } from './modes/ShowMode.js';
+import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { startCourier } from './modes/CourierMode.js';
 import { startCoast } from './modes/CoastGuardMode.js';
 
@@ -37,6 +39,7 @@ const LIST = {
   coast: ['COAST GUARD', 'Fly to the swimmers and lift them up!', 180, 'SAVE THE SWIMMERS'],
   courier: ['PARCELS', 'How many parcels today?', 150, 'DROP THE PARCELS'],
   fishing: ['FISHING', 'Fishing time! Sail to the splashing water.', 200, 'CATCH FISH'],
+  show: ['TRUCK SHOW', 'Monster truck show! Jump over the cars.', 90, 'JUMP THE CARS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
 
@@ -246,7 +249,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing' };
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster' };
   let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
@@ -272,6 +275,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     coast: (s) => startCoast(ctx, s),
     courier: (s) => startCourier(ctx, s),
     fishing: (s) => startFishing(ctx, s),
+    show: (s) => startShow(ctx, s),
     taxi(s) {
       const pick = spot(s, 50, 100);
       const at = beside(pick, 10);
@@ -514,7 +518,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     tick(0);
     card.hidden = false;
     speak(words);
-    mount(NEEDS[id], s);
+    mount(id === 'show' && MONSTERS.includes(s.type) ? null : NEEDS[id], s);   // their own monster truck stays
     run = START[id](s);
   }
 
@@ -541,7 +545,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.
