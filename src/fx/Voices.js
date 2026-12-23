@@ -195,6 +195,8 @@ const gun = (...parts) => { const s = sound(...parts); return () => s(0.24, 0.95
 const pew = (from, to, len, saw = 0, more) => ({ len, f: line(from, to, len * 0.6), saw, rise: 0.002, fall: len * 0.8, ...more });
 const crack = (len, low, noise = 3) => ({ len, noise, low, rise: 0.002, fall: len * 0.85, drive: 3 });
 Object.assign(SHOTS, {
+  models: gun([0, pew(1900, 500, 0.14)]), model3: gun([0, pew(2500, 800, 0.11)]), modelx: gun([0, pew(1500, 350, 0.17)]), modely: gun([0, pew(2100, 650, 0.12)]),
+  cybertruck: gun([0, pew(1100, 160, 0.22, 0.7)]), roadster: gun([0, pew(3200, 900, 0.09)]), teslasemi: gun([0, pew(800, 120, 0.3, 0.5)]),
   xwing: gun([0, pew(2300, 300, 0.24)], [0, pew(3450, 450, 0.2)]),
   tie: gun([0, pew(900, 1700, 0.09, 1)], [0.08, pew(1600, 300, 0.18, 1, { am: 80 })]),
   falcon: gun([0, pew(520, 90, 0.3, 0.6, { noise: 0.8, low: 0.5 })]),
