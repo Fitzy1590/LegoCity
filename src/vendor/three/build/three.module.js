@@ -23997,7 +23997,7 @@ function WebGLTextures( _gl, extensions, state, properties, capabilities, utils,
 
 	const isWebGL2 = capabilities.isWebGL2;
 	const multisampledRTTExt = extensions.has( 'WEBGL_multisampled_render_to_texture' ) ? extensions.get( 'WEBGL_multisampled_render_to_texture' ) : null;
-	const supportsInvalidateFramebuffer = typeof navigator === 'undefined' ? false : /OculusBrowser/g.test( navigator.userAgent );
+	const supportsInvalidateFramebuffer = typeof navigator === 'undefined' ? false : /OculusBrowser|Android/.test( navigator.userAgent );   // local change: phone chips also skip storing the antialiasing scraps
 
 	const _videoTextures = new WeakMap();
 	let _canvas;
