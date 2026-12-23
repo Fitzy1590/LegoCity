@@ -7,6 +7,7 @@ const UNITS = 16 / 4.5;
 export const target = (metres) => (metres <= 12 ? metres * UNITS : 12 * UNITS * Math.sqrt(metres / 12));
 
 const SIZES = {
+  models: [5, 19], model3: [4.7, 17], modelx: [5.1, 18.6], modely: [4.8, 17.4], cybertruck: [5.7, 21], roadster: [4.4, 17.4], teslasemi: [8, 26],
   red: [4.5, 16], purple: [4.5, 16], custom: [4.5, 16], police: [4.9, 16], batmobile: [5, 19], motorbike: [2.2, 14],
   bouncy: [4, 17], lunar: [4.8, 17], stealth: [5.4, 18],
   duckcar: [5, 18], bananacar: [5, 26], hotdogcar: [5, 18], rocketcar: [5.5, 22], sharkcar: [5, 22], bathcar: [4.2, 15], cupcakecar: [4.2, 15], snailcar: [4.6, 17],

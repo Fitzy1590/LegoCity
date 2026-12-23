@@ -7,6 +7,7 @@ const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
 const stud = new THREE.CylinderGeometry(1, 1, 0.8, 10).rotateX(Math.PI / 2);
 const cube = new THREE.BoxGeometry(1.6, 1.6, 1.6);
+const beam = new THREE.BoxGeometry(0.7, 0.7, 7);
 
 // speed and gravity shape the flight; every = seconds between volleys; muzzles in the vehicle's own
 // space; size, colours and shape give the look; damage and reach are what a hit does.
@@ -48,6 +49,14 @@ Object.assign(GUNS, {
   b747: air([0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], { every: 0.1, muzzles: [[-9, 3, 24], [9, 3, 24]] }),
   a380: air([0xc91a09, 0x8a3fc0, 0xf2cd37], { every: 0.5, size: 3.6, speed: 140, muzzles: [[-10, 4, 24], [10, 4, 24]] }),
   orion: air([0x40e0c0], { shape: stud, every: 0.3, size: 2.4, speed: 200 }),
+});
+
+// The Teslas: twin laser beams from the headlights, a different colour each.
+const laser = (color, o) => gun({ label: 'LASER', speed: 280, every: 0.16, shape: beam, colors: [color], damage: 2, reach: 6, muzzles: [[-2.7, 3.2, 9.5], [2.7, 3.2, 9.5]], sound: () => note(1900, 0, 0.1, 'sawtooth', 0.05, 400), ...o });
+Object.assign(GUNS, {
+  models: laser(0xff2d2d), model3: laser(0x22e1ff), modelx: laser(0x4dff6a), modely: laser(0xd45bff), roadster: laser(0xffe600, { every: 0.11 }),
+  cybertruck: laser(0xff5a00, { size: 1.6, every: 0.24, muzzles: [[-3, 5.2, 10.5], [0, 10.8, 2], [3, 5.2, 10.5]] }),
+  teslasemi: laser(0xff2bb0, { size: 2, every: 0.3, muzzles: [[-3, 4.5, 13], [3, 4.5, 13], [-3, 14.6, 5], [3, 14.6, 5]] }),
 });
 
 const MAX = 70, LIFE = 2.6, RANGE = 230;
@@ -187,7 +196,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
         if (strikes(shot)) { burstAt(p, sp, shot.mesh.material.color.getHex()); shot.mesh.visible = false; break; }
       }
       if (sp.wobble) p.y += Math.sin(shot.age * 9) * sp.wobble * dt;
-      if (sp.shape === rocket) shot.mesh.lookAt(to.copy(p).add(shot.v));
+      if (sp.shape === rocket || sp.shape === beam) shot.mesh.lookAt(to.copy(p).add(shot.v));
       if (sp.shape === stud) shot.mesh.rotation.z += dt * 20;
       if (sp.trail && (shot.trail -= dt) <= 0) { shot.trail = 0.05; puff(p, sp.trail, sp.size * 0.8, 4, 0.4); }
       if (shot.age > LIFE) shot.mesh.visible = false;
