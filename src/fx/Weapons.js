@@ -24,7 +24,7 @@ const MUZZLES = {
   falcon: [[-2.6, 4.1, 11.8], [-0.9, 4.1, 11.8], [0.9, 4.1, 11.8], [2.6, 4.1, 11.8]],
 };
 
-export function createWeapons(scene, { world, effects, traffic, onWreck, baddies }) {
+export function createWeapons(scene, { world, effects, traffic, onWreck, baddies, ghost }) {
   const boltShape = new THREE.BoxGeometry(0.9, 0.9, 13);
   const glowShape = new THREE.BoxGeometry(2.2, 2.2, 14);
   const rocketShape = new THREE.CylinderGeometry(0.9, 0.9, 5, 10).rotateX(Math.PI / 2);
@@ -82,6 +82,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
 
   // Break one collider (by index) as if struck from the shot's direction.
   function knock(i, shot) {
+    if (ghost) return;   // the other player's shots: their device says what broke
     const by = { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 };
     damage(world, world.colliders[i], shot.missile ? 3 : 1, by, shot.mesh.position);
     smashed++;

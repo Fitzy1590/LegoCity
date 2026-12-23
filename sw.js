@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v184';
+const CACHE = 'legocity-v185';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -38,6 +38,7 @@ const SHELL = [
   './src/vendor/three/examples/jsm/utils/BufferGeometryUtils.js',
   './src/vendor/three/examples/jsm/shaders/CopyShader.js',
   './src/vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js',
+  './src/net/Ghosts.js',
   './src/net/Multiplayer.js',
   './src/vendor/peerjs.min.js',
   './src/vendor/qrcode.mjs',

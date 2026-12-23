@@ -107,6 +107,7 @@ export function createGiants(walker, burst, scene) {
     if (rest > 0) return;
     rest = REBUILD_HINT;
     roar(g);
+    walker.onSpecial?.();   // the other device shows it too
     GIANT_VOICES[g.name]?.special?.(0.45);
     const s = walker.state;
     if (BEASTS_BY_NAME.has(g.name)) powers.fire(g, world);

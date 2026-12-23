@@ -12,6 +12,7 @@ import { GIANTS } from '../vehicle/Giants.js';
 import { build } from '../vehicle/Custom.js';
 import { createActions } from '../fx/Actions.js';
 import { horn } from '../fx/Sound.js';
+import { createGhosts } from './Ghosts.js';
 
 const PREFIX = 'legocity-v1-';   // keeps our ids apart from other users of the shared server
 const LENGTH = 5;
@@ -30,7 +31,7 @@ const turned = new THREE.Quaternion();
 const valid = (code) => new RegExp(`^[0-${PICTURES.length - 1}]{${LENGTH}}$`).test(code || '');
 
 // `local()` describes this player now; `goTo(at)` puts this player beside a spot.
-export function createMultiplayer({ scene, camera, world, traffic, local, goTo, toggleNight, ready, enemies, wreckFx }) {
+export function createMultiplayer({ scene, camera, world, traffic, local, goTo, toggleNight, ready, enemies, wreckFx, effects }) {
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
@@ -40,6 +41,8 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   let release = 0;
   // Traffic and baddies are shared while the two players are near enough to see each other's road.
   let together = false, shareWait = 0;
+  // Buttons pressed since the last state message, so a quick tap is not lost; and theirs.
+  let pressed = 0, held = 0;
   const NEAR = 170;
   traffic.onWreck = (i) => { if (together) send({ t: 'wreck', i }); };
   fetch('sw.js', { cache: 'no-cache' }).then((r) => r.text())
@@ -180,6 +183,8 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     friend.riders.set('none', 'none', 'none');
     friend.riders.follow(friend.car.group, friend.car.state.type);
     friend.at = null;
+    friend.shown = false;
+    held = 0;
   }
 
   function theirs() {
@@ -189,6 +194,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       actions: createActions(scene, traffic, false), at: null, look: '', shown: false,
     };
     friend.car.group.visible = false;
+    friend.ghosts = createGhosts(scene, { world, effects, traffic, enemies, friend });
     return friend;
   }
 
@@ -229,6 +235,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       if (!!m.night !== !!scene.userData.night) toggleNight();
     } else if (m.t === 's' && sound(m)) {
       theirs().at = m;
+      held = m.f | 0;
       // Once: a reconnect leaves the guest where they are. Not before the game has warmed up in the
       // garage, or driving out freezes while everything is prepared at once.
       if (!met && (hosting || ready())) {
@@ -242,12 +249,14 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
       if (i < 0) return;   // that part of the city is not built here
       applying = true;
-      world.smash(world.colliders[i], { heading: m.h, speed: m.v, nobody: true });
+      world.smash(world.colliders[i], { heading: m.h, speed: m.v, nobody: true }, !!m.keep);
       world.colliders.splice(i, 1);
       applying = false;
     } else if (m.t === 'act' && friend?.shown) friend.actions.trigger(friend.car);
     else if (m.t === 'second' && friend?.shown) friend.actions.second(friend.car);
     else if (m.t === 'horn' && friend?.shown) horn(friend.car.state.type);
+    else if (m.t === 'power') friend?.ghosts.power();
+    else if (m.t === 'cloak') friend?.ghosts.cloak();
     else if (m.t === 'roads' && Array.isArray(m.cars)) {
       if (!together) return;
       if (!hosting) traffic.mirror(m.cars);   // the host's traffic is the one both see
@@ -261,9 +270,9 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
 
   // Tell the other device about anything this one breaks.
   const smash = world.smash;
-  world.smash = Object.assign((c, by) => {
-    if (!applying) send({ t: 'hit', x: c.minX, z: c.minZ, h: by.heading, v: by.speed });
-    smash(c, by);
+  world.smash = Object.assign((c, by, keep) => {
+    if (!applying) send({ t: 'hit', x: c.minX, z: c.minZ, h: by.heading, v: by.speed, keep });
+    smash(c, by, keep);   // `keep`: rebuilt later, as after a giant
   }, smash);
 
   let wait = 0;
@@ -275,7 +284,10 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     const r = (n) => Math.round(n * 1000) / 1000;
     // In the sky battle their aircraft is shown where it flies.
     const air = me.air;
+    const f = pressed;
+    pressed = 0;
     send({
+      f, p: r(s.pitch || 0), web: me.walking ? me.web?.map(r) : undefined,
       race: me.race || undefined,
       ...(air ? { air: [air.x, air.y, air.z, air.heading, air.pitch, air.bank].map(r) } : {}),
       t: 's', m: me.away ? 'away' : me.walking ? 'walk' : 'car',
@@ -293,7 +305,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     if (m.air) {
       const [x, y, z, h, pitch, bank] = m.air;
       turned.setFromEuler(new THREE.Euler(pitch, h, bank, 'YXZ'));
-      m = { ...m, m: 'car', car: 'jet', paint: null, driver: 'none', sticker: 'none', pet: 'none', parked: undefined, x, y, z, h, q: turned.toArray(), k: null };
+      m = { ...m, p: pitch, m: 'car', car: 'jet', paint: null, driver: 'none', sticker: 'none', pet: 'none', parked: undefined, x, y, z, h, q: turned.toArray(), k: null };
     }
     const walking = m.m === 'walk';
     f.shown = m.m !== 'away';
@@ -330,7 +342,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       g.position.z += (m.z - g.position.z) * k;
       g.quaternion.slerp(turned.fromArray(m.q), k);
       if (m.k) g.scale.fromArray(m.k);
-      Object.assign(s, { x: g.position.x, y: g.position.y, z: g.position.z, heading: m.h, speed: m.v, airborne: m.y > world.groundAt(m.x, m.z) + 0.6 });
+      Object.assign(s, { x: g.position.x, y: g.position.y, z: g.position.z, heading: m.h, speed: m.v, pitch: Number(m.p) || 0, airborne: m.y > world.groundAt(m.x, m.z) + 0.6 });
       g.children.forEach((c) => { if (c.userData.spin) c.rotation[c.userData.spin] += dt * 22; });
     }
     f.actions.update(dt, f.car);
@@ -361,7 +373,13 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   }
 
   function update(dt) {
+    // Run even when cut off, so shots already in the air finish their flight.
+    if (friend) {
+      const me = local();
+      friend.ghosts.update(dt, conn && friend.at, held, (me.walking ? me.walker : me.car).state);
+    }
     if (!conn) return;
+    pressed |= local().fire;
     wait -= dt;
     if (wait <= 0) { wait = 1 / 15; sendState(); }
     const at = friend?.at;
