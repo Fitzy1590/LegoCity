@@ -17,6 +17,9 @@ export function createHeroModes(scene, { world, walker, aerial, heroes, missions
   const aim = { x: 0, y: 0, z: 0 };
   let kind = '', got = 0, before = '', madeNight = false;
   const night = () => document.querySelector('[aria-label="Night"]').click();
+  // Every ring is a new colour, later ones drift about, and the last is a giant gold one.
+  const COLOURS = [0xf2cd37, 0x00f2fe, 0xff5ab4, 0x39ff88, 0xfe8a18];
+  const base = { x: 0, y: 0, z: 0, ax: 0, az: 0, sway: 0 };
 
   // The next ring, or the landing spot, a short flight ahead in clear air.
   function place(s) {
@@ -39,6 +42,10 @@ export function createHeroModes(scene, { world, walker, aerial, heroes, missions
     mark.rotation.y = last ? 0 : Math.atan2(x - s.x, z - s.z);
     ring.visible = !last;
     pad.visible = last;
+    const giant = got === MODES[kind].rings - 1;
+    ring.scale.setScalar(giant ? 1.7 : 1);
+    ring.material.color.setHex(giant ? 0xf2cd37 : COLOURS[got % COLOURS.length]);
+    Object.assign(base, { x, y, z, ax: Math.cos(ring.rotation.y), az: -Math.sin(ring.rotation.y), sway: got >= 2 && !giant && !last ? 7 : 0 });
     missions.aim(aim);
   }
 
@@ -89,6 +96,12 @@ export function createHeroModes(scene, { world, walker, aerial, heroes, missions
 
   function update(s) {
     if (!kind || got < 0) return;
+    if (base.sway && ring.visible) {
+      const k = Math.sin(performance.now() / 700) * base.sway;
+      ring.position.set(base.x + base.ax * k, base.y, base.z + base.az * k);
+      aim.x = ring.position.x;
+      aim.z = ring.position.z;
+    }
     const d = Math.hypot(aim.x - s.x, aim.z - s.z);
     if (got >= MODES[kind].rings) {
       if (d < 16 && !aerial.active) finish();
