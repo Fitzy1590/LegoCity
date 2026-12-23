@@ -36,7 +36,7 @@ const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 // A kit vehicle baked into one mesh (one draw call), plus the list of bricks it breaks into.
 export function bake(type, color, material, studs = true) {
-  const kit = createKit(), group = new THREE.Group();
+  const kit = createKit({ layered: true }), group = new THREE.Group();
   MODELS[type](kit, color, group);
   kit.build(group);
   const geometries = [], parts = [], m = new THREE.Matrix4();

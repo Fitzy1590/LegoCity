@@ -21,7 +21,24 @@ const unitStud = () => geo('stud', () => {
   return g;
 });
 
-export function createKit() {
+// layered: for vehicles. Where a box's face would lie exactly on an earlier box's face (the two
+// then flicker), the later one is grown a hair on that side, so it always shows on top.
+export function createKit({ layered = false } = {}) {
+  const solids = [];
+  function layer(lo, hi) {
+    for (let again = true, n = 0; again && n < 6; n++) {
+      again = false;
+      for (const [a, b] of solids) {
+        for (let k = 0; k < 3; k++) {
+          const u = (k + 1) % 3, v = (k + 2) % 3;
+          if (Math.min(hi[u], b[u]) - Math.max(lo[u], a[u]) < 0.05 || Math.min(hi[v], b[v]) - Math.max(lo[v], a[v]) < 0.05) continue;
+          if (Math.abs(hi[k] - b[k]) < 0.02) { hi[k] = b[k] + 0.04; again = true; }
+          if (Math.abs(lo[k] - a[k]) < 0.02) { lo[k] = a[k] - 0.04; again = true; }
+        }
+      }
+    }
+    solids.push([lo, hi]);
+  }
   const batches = new Map();
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const p = new THREE.Vector3(), s = new THREE.Vector3();
@@ -39,6 +56,12 @@ export function createKit() {
 
   // Box with its base at y.
   function box(color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
+    if (layered && !rx && !ry && !rz) {
+      const lo = [x - w / 2, y, z - d / 2], hi = [x + w / 2, y + h, z + d / 2];
+      layer(lo, hi);
+      [w, h, d] = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+      [x, y, z] = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
+    }
     add('b', unitBox(), color, x, y + h / 2, z, w, h, d, rx, ry, rz);
   }
   function stud(color, x, y, z, rx = 0, ry = 0, rz = 0) {
