@@ -17,6 +17,7 @@ import { startShow } from './modes/ShowMode.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { startCourier } from './modes/CourierMode.js';
 import { startCoast } from './modes/CoastGuardMode.js';
+import { startBus } from './modes/BusMode.js';
 import { startTaxi, startPigs, startBuild, startBoards } from './modes/TownModes.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
@@ -41,6 +42,7 @@ const LIST = {
   fishing: ['FISHING', 'Fishing time! Sail to the splashing water.', 200, 'CATCH FISH'],
   show: ['TRUCK SHOW', 'Monster truck show! Jump over the cars.', 90, 'JUMP THE CARS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
+  bus: ['BUS', 'Bus time! Drive to the bus stop.', 400, 'GO TO THE BUS STOP'],
 };
 
 const OWN_WORDS = ['pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
@@ -245,7 +247,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster' };
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster', bus: 'bendybus' };
   let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
@@ -275,6 +277,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     pigs: (s) => startPigs(ctx, s),
     build: (s) => startBuild(ctx, s),
     boards: (s) => startBoards(ctx, s),
+    bus: (s) => startBus(ctx, s),
     show: (s) => startShow(ctx, s),
     race(s) {
       // The start line must not sit on a spring or a pad that throws the car.
@@ -414,7 +417,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'bus', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.
