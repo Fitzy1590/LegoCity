@@ -142,8 +142,8 @@ function label() {
   hornButton.style.fontSize = hornButton.textContent.length > 4 ? '11px' : '';
   document.body.classList.toggle('riding', walking && horses.riding);
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!mine.missile));
-  const second = !walking && ACTIONS[car.state.type]?.second;
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!GUNS[car.state.type]?.side || !!mine.missile));
+  const second = !walking && (ACTIONS[car.state.type]?.second || (GUNS[car.state.type]?.side && 'FIRE'));
   document.querySelector('[data-action="missile"]').textContent = mine.missile?.text || (second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE');
 }
 input.on('horn', (down) => {
@@ -163,7 +163,7 @@ input.on('action', (down) => {
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
-  else if (!(car.state.type in ARMED) && !(car.state.type in GUNS)) { actions.trigger(car); label(); }
+  else if (!(car.state.type in ARMED) && (!(car.state.type in GUNS) || GUNS[car.state.type].side)) { actions.trigger(car); label(); }
 });
 let friends = null;   // made once the world and every mode exist
 let enemies = null;   // made once the sticker and gold counters exist
@@ -862,7 +862,8 @@ function loop(now) {
   boosters.update(car, input.state.boost);
   const floating = boat.update(dt, car, world);
   if (floating !== afloat) { afloat = floating; label(); }
-  arsenal.update(dt, car, input.state.action && !walking);
+  // The everyday planes fire with the second button; everything else with the first.
+  arsenal.update(dt, car, !walking && (GUNS[s.type]?.side ? input.state.missile && !claimed.missile : input.state.action));
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
     burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
