@@ -3,6 +3,7 @@
 node_modules/
 dist/
 build/
+!src/vendor/three/build/
 .env*
 *.jks
 *.p12
