@@ -52,7 +52,7 @@ export function bake(type, color, material, studs = true) {
       g.deleteAttribute('edged');   // only bricks have it, and merging needs them all alike
       geometries.push(g);
       const e = m.elements;
-      if (!stud) parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex() });
+      parts.push({ x: e[12], y: e[13], z: e[14], color: c.getHex(), geometry: o.geometry, matrix: m.clone() });
     }
   }
   const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
@@ -179,14 +179,8 @@ export function createTraffic(scene, world) {
     car.wait = RESPAWN;
     car.mesh.visible = false;
     car.mesh.updateMatrixWorld();
-    const v = new THREE.Vector3();
-    const step = Math.max(1, car.parts.length / 30);
-    const pieces = [];
-    for (let i = 0; i < car.parts.length; i += step) {
-      const part = car.parts[Math.floor(i)];
-      v.set(part.x, part.y, part.z).applyMatrix4(car.mesh.matrixWorld);
-      pieces.push({ x: v.x, y: v.y, z: v.z, w: 1.8, h: 1.1, d: 2.4, color: part.color });
-    }
+    // Its own bricks, where they stand, so that is what flies apart.
+    const pieces = car.parts.map((part) => ({ geometry: part.geometry, color: part.color, matrix: part.matrix.clone().premultiply(car.mesh.matrixWorld) }));
     onHit(p.x, p.y, p.z, pieces, car.mesh.userData.size, car.mesh.rotation.y);
   }
 

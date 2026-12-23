@@ -111,7 +111,7 @@ export function createEffects(scene) {
   // power: impact speed. Fire bricks, smoke and a ring burst from the point of impact.
   function explode(x, y, z, power) {
     boom(power);
-    const k = Math.min(1, 0.45 + power / 60);
+    const k = Math.min(1.9, 0.45 + power / 60);
     for (let i = 0; i < 34 * k; i++) {
       const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 20;
       flame(x, y + 1.5, z, Math.cos(a) * v, 8 + Math.random() * 22, Math.sin(a) * v, 0.45 + Math.random() * 0.35, 2.4 * k, 0.4, 45);
@@ -122,7 +122,7 @@ export function createEffects(scene) {
     beacon.position.set(x, y + 8, z);
     beacon.color.setHex(0xffa030);
     beacon.intensity = 260 * k;
-    shake = 1.4 * k;
+    shake = 1.4 * Math.min(1.2, k);
   }
 
   // Every frame: dust behind a fast car, flames from the back while boosting.

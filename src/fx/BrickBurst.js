@@ -1,6 +1,105 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PALETTE } from '../gfx/LegoMaterials.js';
+import { PALETTE, createBrickMaterial } from '../gfx/LegoMaterials.js';
+
+// The real pieces of something broken apart ({ geometry, matrix, color }) fly as themselves.
+const LOOSE = 420;       // bricks in the air at once; the oldest go first
+const PER_BREAK = 160;   // bricks from any one thing
+const STUDS = 1200;
+const isStud = (g) => g.parameters?.radiusTop === 0.62;
+
+function createLoose(scene) {
+  const pools = new Map(), list = [];
+  const material = createBrickMaterial('plain');
+  const m = new THREE.Matrix4(), world = new THREE.Matrix4(), turn = new THREE.Quaternion(), e = new THREE.Euler();
+  const one = new THREE.Vector3(1, 1, 1), size = new THREE.Vector3();
+  function pool(geometry) {
+    let mesh = pools.get(geometry);
+    if (!mesh) {
+      mesh = new THREE.InstancedMesh(geometry, material, isStud(geometry) ? STUDS : LOOSE);
+      mesh.setColorAt(0, new THREE.Color());
+      mesh.count = 0;
+      mesh.castShadow = false;
+      mesh.frustumCulled = false;
+      mesh.userData.debris = true;
+      scene.add(mesh);
+      pools.set(geometry, mesh);
+    }
+    return mesh;
+  }
+
+  function add(pieces, vx, vz) {
+    const bricks = pieces.filter((p) => !isStud(p.geometry)), studs = pieces.filter((p) => isStud(p.geometry));
+    const step = Math.max(1, bricks.length / PER_BREAK), made = [];
+    let cx = 0, cz = 0;
+    bricks.forEach((b) => { cx += b.matrix.elements[12] / bricks.length; cz += b.matrix.elements[14] / bricks.length; });
+    for (let i = 0; i < bricks.length; i += step) {
+      const { geometry, matrix, color } = bricks[Math.floor(i)];
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+      matrix.decompose(p, q, s);
+      s.clampScalar(0, 9);   // a whole wall slab would fill the screen
+      // Thrown outwards from the middle of whatever broke, as well as along the hit.
+      const out = Math.atan2(p.x - cx, p.z - cz) + Math.random() - 0.5, force = 10 + Math.random() * 22;
+      made.push({
+        geometry, color, p, q, s, life: 2.6 + Math.random() * 1.6, studs: [],
+        v: new THREE.Vector3(Math.sin(out) * force + vx * (0.2 + Math.random() * 0.4), 12 + Math.random() * 30, Math.cos(out) * force + vz * (0.2 + Math.random() * 0.4)),
+        spin: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(12),
+        under: new THREE.Matrix4().compose(p, q, one).invert(),
+      });
+    }
+    // Each stud stays on the brick it was moulded to.
+    for (const stud of studs) {
+      const a = stud.matrix.elements;
+      const on = made.find((b) => Math.abs(a[13] - 0.2 - b.p.y - b.s.y / 2) < 0.3 && Math.abs(a[12] - b.p.x) <= b.s.x / 2 && Math.abs(a[14] - b.p.z) <= b.s.z / 2);
+      if (on) on.studs.push({ geometry: stud.geometry, color: stud.color, local: on.under.clone().multiply(stud.matrix) });
+    }
+    list.push(...made);
+    if (list.length > LOOSE) list.splice(0, list.length - LOOSE);
+  }
+
+  const tint = new THREE.Color();
+  function put(geometry, matrix, color) {
+    const mesh = pool(geometry);
+    if (mesh.count >= mesh.instanceMatrix.count) return;
+    mesh.setMatrixAt(mesh.count, matrix);
+    mesh.setColorAt(mesh.count++, tint.set(color));
+  }
+
+  let live = false;
+  function update(dt, car, gravity) {
+    if (!list.length && !live) return;
+    live = list.length > 0;
+    pools.forEach((mesh) => { mesh.count = 0; });
+    let kept = 0;
+    for (const b of list) {
+      if ((b.life -= dt) <= 0) continue;
+      list[kept++] = b;
+      const { p, v, spin } = b, floor = Math.min(b.s.x, b.s.y, b.s.z) / 2 + 0.3;
+      if (car && Math.abs(car.speed) > 4 && (p.x - car.x) ** 2 + (p.z - car.z) ** 2 < 36 && p.y - car.y < 4) {
+        v.set(Math.sin(car.heading) * car.speed * 1.2 + (Math.random() - 0.5) * 12, 14, Math.cos(car.heading) * car.speed * 1.2 + (Math.random() - 0.5) * 12);
+      }
+      if (p.y > floor || v.y > 2) {
+        v.y -= gravity * dt;
+        p.addScaledVector(v, dt);
+        b.q.premultiply(turn.setFromEuler(e.set(spin.x * dt, spin.y * dt, spin.z * dt)));
+        if (p.y < floor) { p.y = floor; v.y *= -0.35; v.x *= 0.6; v.z *= 0.6; spin.multiplyScalar(0.5); }
+      }
+      const shrink = Math.min(1, b.life * 2);
+      put(b.geometry, m.compose(p, b.q, size.copy(b.s).multiplyScalar(shrink)), b.color);
+      if (b.studs.length) {
+        world.compose(p, b.q, size.setScalar(shrink));
+        for (const stud of b.studs) put(stud.geometry, m.multiplyMatrices(world, stud.local), stud.color);
+      }
+    }
+    list.length = kept;
+    pools.forEach((mesh) => {
+      mesh.visible = mesh.count > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    });
+  }
+  return { add, update };
+}
 
 // Brick-burst particles: one InstancedMesh of small bricks, simple gravity and floor bounce.
 // spawn() reuses the oldest slots when the pool is full.
@@ -42,6 +141,7 @@ export function createBrickBurst(scene) {
   scene.add(mesh);
 
   let next = 0;
+  const loose = createLoose(scene);
 
   function spawn(x, y, z, power) {
     const force = Math.min(1.5, 0.6 + power / 40);
@@ -65,7 +165,10 @@ export function createBrickBurst(scene) {
 
   // Rubble of a smashed object: pieces [{ x, y, z, w, h, d, color }] fly off along the car's motion (vx, vz).
   function shatter(pieces, vx, vz) {
+    const real = pieces.filter((p) => p.geometry);
+    if (real.length) loose.add(real, vx, vz);
     for (const piece of pieces) {
+      if (piece.geometry) continue;
       const i = next, p = parts[i];
       next = (next + 1) % COUNT;
       p.alive = true;
@@ -86,6 +189,7 @@ export function createBrickBurst(scene) {
   // car: { x, y, z, speed, heading } kicks any rubble it drives through.
   let live = false;   // nothing to move or upload while no rubble is flying
   function update(dt, car) {
+    loose.update(dt, car, GRAVITY);
     if (!live && !parts.some((p) => p.alive)) return;
     live = parts.some((p) => p.alive);
     for (let i = 0; i < COUNT; i++) {

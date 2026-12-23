@@ -1,4 +1,5 @@
-// Breaks whatever stands on a collider: its bricks (or its whole model) vanish and become rubble.
+// Breaks whatever stands on a collider: it comes apart into its own bricks (or, for a single-piece
+// model, its colours).
 import * as THREE from 'three';
 import { brickColor } from '../gfx/Kit.js';
 import { crumble } from '../fx/Engine.js';
@@ -56,15 +57,10 @@ export function createSmash(scene, burst) {
           const { o, i, x, y, z } = part;
           if (part.gone || x < c.minX - PAD || x > c.maxX + PAD || z < c.minZ - PAD || z > c.maxZ + PAD) continue;
           part.gone = true;
-          // Studs vanish with their brick. Column lengths of the matrix are the part's size.
-          if (o.geometry.parameters?.radiusTop !== 0.62) {
-            const a = o.instanceMatrix.array, k = i * 16;
-            found.push({
-              x, y, z, color: brickColor(o, i).getHex(),
-              w: Math.hypot(a[k], a[k + 1], a[k + 2]), h: Math.hypot(a[k + 4], a[k + 5], a[k + 6]),
-              d: Math.hypot(a[k + 8], a[k + 9], a[k + 10]),
-            });
-          }
+          // Every part flies off as itself (fx/BrickBurst.js): same shape, size and colour.
+          const own = new THREE.Matrix4();
+          o.getMatrixAt(i, own);
+          found.push({ geometry: o.geometry, matrix: own, color: brickColor(o, i).getHex() });
           if (was) {
             const matrix = new THREE.Matrix4();
             o.getMatrixAt(i, matrix);
@@ -100,11 +96,8 @@ export function createSmash(scene, burst) {
       }
       c.obj.visible = false;
     }
-    const step = Math.max(1, found.length / PIECES);
-    const pieces = [];
-    for (let i = 0; i < found.length; i += step) pieces.push(found[Math.floor(i)]);
     crumble();
-    burst.shatter(pieces, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
+    burst.shatter(found, Math.sin(car.heading) * car.speed, Math.cos(car.heading) * car.speed);
   }
   // A huge blast at (bx, bz) that the city comes back from. Call step(dt, front) with the shockwave's
   // radius: bricks it has passed are thrown (the biggest number that can fly; the rest just vanish

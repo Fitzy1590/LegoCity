@@ -6,7 +6,7 @@ import { zap, missile, hit } from './Engine.js';
 import { SHOTS } from './Sound.js';
 
 export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
-const GUN = { speed: 260 }, MISSILE = { speed: 150, every: 0.7, radius: 16 };
+const GUN = { speed: 260 }, MISSILE = { speed: 150, every: 0.7, radius: 26 };
 const LIFE = 1.6, BOLTS = 40, ROCKETS = 6;
 const BLAST_GAP = 0.22;   // seconds between fireballs, so rapid fire never stutters
 const RANGE = 240, CONE = 0.3;   // only things nearly dead ahead pull the aim
@@ -108,7 +108,7 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
     if (car) traffic.wreck(car, onWreck);
     if (shot.missile) {
       // A wide blast: up to four things round the point of impact.
-      for (let k = world.colliders.length - 1, n = 0; k >= 0 && n < 4; k--) {
+      for (let k = world.colliders.length - 1, n = 0; k >= 0 && n < 9; k--) {
         const c = world.colliders[k];
         if (!c.wall && near(c, p, MISSILE.radius)) { knock(k, shot); n++; }
       }
@@ -116,11 +116,11 @@ export function createWeapons(scene, { world, effects, traffic, onWreck, baddies
         if (c.wait <= 0 && c.mesh.position.distanceTo(p) < MISSILE.radius) traffic.wreck(c, onWreck);
       });
       quiet = 0;
-      bang(p, 60);
+      bang(p, 100);
     } else {
-      if (i >= 0 && !world.colliders[i].wall && smashed < 2) knock(i, shot);
+      if (i >= 0 && !world.colliders[i].wall && smashed < 3) knock(i, shot);
       if (i < 0 || quiet > 0) hit();   // no fireball here, so just the knock
-      bang(p, 14);
+      bang(p, 34);
     }
     return true;
   }
