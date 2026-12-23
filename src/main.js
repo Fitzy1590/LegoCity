@@ -799,6 +799,7 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
 }
 friends = createMultiplayer({
   scene, world, traffic, toggleNight,
+  ready: () => waited >= 150 || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane,

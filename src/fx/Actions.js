@@ -129,7 +129,9 @@ ACTIONS.stealthjet.second = ACTIONS.bomber.second = 'CLOAK';
 
 const MAX = 320;
 
-export function createActions(scene, traffic) {
+// lit: whether its light bar shines on the city. Only the player's own does: each extra light in the
+// scene rebuilds every shader (a long freeze) and costs speed on every pixel from then on.
+export function createActions(scene, traffic, lit = true) {
   const geometries = {
     cube: new THREE.BoxGeometry(1, 1, 1),
     ball: new THREE.IcosahedronGeometry(0.6, 1),
@@ -156,9 +158,10 @@ export function createActions(scene, traffic) {
     bar.add(m);
     return m;
   });
-  const glow = new THREE.PointLight(0xffffff, 0, 45, 1.5);
+  const glow = lit ? new THREE.PointLight(0xffffff, 0, 45, 1.5) : { position: new THREE.Vector3(), color: new THREE.Color(), intensity: 0 };
   bar.visible = false;
-  scene.add(bar, glow);   // the light stays in the scene at zero, so switching on never stutters
+  scene.add(bar);
+  if (lit) scene.add(glow);   // the light stays in the scene at zero, so switching on never stutters
 
   const hitch = createHitch();
   let towed = null;   // the traffic car on the hook

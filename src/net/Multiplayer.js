@@ -30,7 +30,7 @@ const turned = new THREE.Quaternion();
 const valid = (code) => new RegExp(`^[0-${PICTURES.length - 1}]{${LENGTH}}$`).test(code || '');
 
 // `local()` describes this player now; `goTo(at)` puts this player beside a spot.
-export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNight }) {
+export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNight, ready }) {
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
@@ -170,7 +170,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     if (friend) return friend;
     friend = {
       car: createVehicle(scene), walker: createWalker(scene), riders: createAccessories(scene),
-      actions: createActions(scene, traffic), at: null, look: '', shown: false,
+      actions: createActions(scene, traffic, false), at: null, look: '', shown: false,
     };
     friend.car.group.visible = false;
     return friend;
@@ -193,8 +193,12 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       if (!!m.night !== !!scene.userData.night) toggleNight();
     } else if (m.t === 's' && sound(m)) {
       theirs().at = m;
-      if (!met && !hosting) goTo(m);   // once: a reconnect leaves the guest where they are
-      met = true;
+      // Once: a reconnect leaves the guest where they are. Not before the game has warmed up in the
+      // garage, or driving out freezes while everything is prepared at once.
+      if (!met && (hosting || ready())) {
+        if (!hosting) goTo(m);
+        met = true;
+      }
       if (!hosting && m.sky) world.setWeather?.(m.sky);
     } else if (m.t === 'mode') {
       window.dispatchEvent(new CustomEvent('friend-invite', { detail: { name: String(m.name), track: Number(m.track) || 0 } }));
