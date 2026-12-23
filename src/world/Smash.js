@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { brickColor } from '../gfx/Kit.js';
 import { crumble } from '../fx/Engine.js';
+import { score, worth } from '../fx/Score.js';
 
 const PIECES = 30;
 const PAD = 2.5;    // awnings and trim stick out past the collider
@@ -46,6 +47,7 @@ export function createSmash(scene, burst) {
   // `keep` remembers what was there, so it can be put back later (giants; see update below).
   const fallen = [], REBUILD = 30, AWAY = 90;
   function smash(c, car, keep) {
+    if (!car.nobody) score(worth(c));   // not for what baddies or a friend's game knock down
     const was = keep ? { c, parts: [], age: 0 } : null;
     if (was) fallen.push(was);
     const found = [];
@@ -103,6 +105,7 @@ export function createSmash(scene, burst) {
   // radius: bricks it has passed are thrown (the biggest number that can fly; the rest just vanish
   // until later). rebuild(k) flies them home as k goes 0 to 1, and restore() puts everything back.
   smash.blast = (bx, bz, radius, flying = 1500) => {
+    score(2000);
     const cells = index(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), at = new THREE.Vector3(), size = new THREE.Vector3();
     const list = [];
     for (let gx = Math.floor((bx - radius) / CELL); gx <= Math.floor((bx + radius) / CELL); gx++) {
