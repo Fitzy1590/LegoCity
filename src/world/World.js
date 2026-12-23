@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { buildModel } from '../vehicle/Models.js';
-import { loadModel } from '../gfx/LDraw.js';
+import { castCoarsely, loadModel } from '../gfx/LDraw.js';
 import { buildDistrict, jumpGround, ARENA_AT } from './District.js';
 import { createCity } from './City.js';
 import { EDGE, districtAt } from './Layout.js';
@@ -233,6 +233,7 @@ export function createWorld(scene) {
     loadModel(name, w, d, z > 0 ? Math.PI : 0).then((mesh) => {
       g.clear();
       mesh.position.set(x, 0.3, z);
+      castCoarsely(mesh);
       g.add(mesh);
     }).catch((e) => console.warn(e));
   });
