@@ -89,6 +89,15 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     }
   }
 
+  function wander(f, s) {
+    const swoop = Math.random() < 0.18;
+    const a = s.heading + (Math.random() - 0.5) * (Math.random() < 0.7 ? 1.6 : 5);
+    const d = swoop ? 0 : 60 + Math.random() * (f.air ? 120 : 80);
+    f.goal = { x: s.x + Math.sin(a) * d, z: s.z + Math.cos(a) * d, height: (Math.random() - 0.4) * 40,
+      speed: f.air ? 35 + Math.random() * 40 : 12 + Math.random() * 18 };
+    f.think = 1.5 + Math.random() * 3.5;
+  }
+
   function remove(i) { scene.remove(foes[i].group); foes.splice(i, 1); }
   function clear() {
     while (foes.length) remove(0);
@@ -137,17 +146,22 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
       const f = foes[i];
       const dx = s.x - f.x, dz = s.z - f.z, d = Math.hypot(dx, dz);
       if (d > 700 || f.air !== air || f.sea !== sea) { remove(i); continue; }
-      // They hang about ahead of the player, weaving from side to side, so they can be seen.
+      // Each one has its own mind: it picks a spot and a speed, goes there, then picks again. Mostly
+      // somewhere in front of the player, so there is something to see; sometimes a swoop or a detour.
       f.age = (f.age || 0) + dt;
-      const fx = Math.sin(s.heading), fz = Math.cos(s.heading), ahead = f.air ? 110 : 85;
-      const side = Math.sin(f.age * 0.7) * (f.air ? 35 : 22) * f.circle + (f.circle < 0 ? -14 : 0);
-      const tx = s.x + fx * ahead + fz * side, tz = s.z + fz * ahead - fx * side;
-      const top = f.air ? Math.abs(s.speed) + 45 : 28;   // slow enough on land and sea to be left behind
-      const px = f.x, pz = f.z, gap = Math.hypot(tx - f.x, tz - f.z), step = Math.min(gap, top * dt);
-      if (gap > 0.1) { f.x += (tx - f.x) / gap * step; f.z += (tz - f.z) / gap * step; }
-      f.heading = Math.atan2(s.x - f.x, s.z - f.z);
-      const diff = Math.cos(f.age * 0.7) * 0.4 * f.circle;
-      if (f.air) f.y += (s.y + 2 - f.y) * Math.min(1, dt);
+      if (!f.goal || (f.think -= dt) <= 0 || Math.hypot(f.goal.x - f.x, f.goal.z - f.z) < 15) wander(f, s);
+      const lost = d > 230;   // left far behind: hurry back into view
+      if (lost && f.think > 1) wander(f, s), f.think = 1;
+      const px = f.x, pz = f.z;
+      const want = Math.atan2(f.goal.x - f.x, f.goal.z - f.z);
+      const turning = Math.atan2(Math.sin(want - f.heading), Math.cos(want - f.heading));
+      const steer = Math.max(-1, Math.min(1, turning * 2)) * (f.air ? 1.3 : 1.7);
+      f.heading += steer * dt;
+      const speed = lost ? (f.air ? Math.abs(s.speed) + 35 : 34) : f.goal.speed;
+      f.x += Math.sin(f.heading) * speed * dt;
+      f.z += Math.cos(f.heading) * speed * dt;
+      const diff = -steer * 0.45;
+      if (f.air) f.y += Math.max(-16, Math.min(16, Math.max(20, s.y + f.goal.height) - f.y)) * dt;
       else if (f.sea) {
         for (const isle of ISLANDS) {
           const ix = f.x - isle.x, iz = f.z - isle.z, id = Math.hypot(ix, iz), min = isle.r + 10;
@@ -162,7 +176,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
           world.smash(c, { heading: f.heading, speed: 20 });
           world.colliders.splice(k, 1);
         }
-        if (world.isWater(f.x, f.z)) { f.x = px; f.z = pz; }   // buggies stay dry too
+        if (world.isWater(f.x, f.z)) { f.x = px; f.z = pz; f.think = 0; }   // buggies stay dry too
         f.y = world.groundAt(f.x, f.z);
       }
       f.flash = Math.max(0, f.flash - dt);
