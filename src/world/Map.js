@@ -6,7 +6,7 @@ import { VOLCANO } from './Mountains.js';
 // The whole map, in the menu: every city, the sea, the desert and where you are. Tap to go there.
 const COLOURS = { mountain: '#7d848c', sea: '#0f7fd6', harbour: '#5f86a8', desert: '#d9b56c', canyon: '#c0683a', snow: '#eef4fa', forest: '#256b2e',
   dino: '#2f7d32', kingdom: '#4a9e45', country: '#8ab34a', suburb: '#c9c2b0', midtown: '#8d9298', downtown: '#4a4f57',
-  fair: '#8a5fc0', airport: '#26282e' };
+  fair: '#8a5fc0', airport: '#26282e', mansions: '#b5e08c', shipyard: '#d9772e' };
 
 export function createMap(canvas, car, travel) {
   const g = canvas.getContext('2d'), W = canvas.width, step = 3;

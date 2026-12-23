@@ -6,7 +6,7 @@ import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { STATION } from './world/Coaster.js';
-import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, SHIPYARD, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
@@ -508,6 +508,9 @@ document.getElementById('places').addEventListener('click', (e) => {
     adelaide: () => { const [x, z] = toWorld(0, -300); return { x, z, heading: 0 }; },
     oval: () => { const [x, z] = toWorld(OVAL.e, OVAL.n - OVAL.b - 45); return { x, z, heading: 0 }; },
     desert: () => world.roadPoint(DESERT.x, DESERT.z),
+    // Heading north up the middle of the quarter.
+    mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 210, heading: 0 }),
+    shipyard: () => ({ x: SHIPYARD.x + 30, z: SHIPYARD.z - 210, heading: 0 }),
   }[place]());
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
