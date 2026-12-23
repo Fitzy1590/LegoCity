@@ -86,6 +86,6 @@ export function adelaideBlock(x, z) {
 export function adelaideWater(x, z) {
   const e = eastOf(x), n = northOf(z);
   if (adelaideBlock(Math.floor(x / 60) * 60 + 30, Math.floor(z / 60) * 60 + 30) !== 'water') return false;
-  return !ACROSS.some(([line, from, to]) => Math.abs(n - line) <= 9 && e > from && e < to)
-    && !ALONG.some(([line, from, to]) => Math.abs(e - line) <= 9 && n > from && n < to);
+  return !ACROSS.some(([line, from, to]) => Math.abs(n - line) <= 13 && e > from && e < to)
+    && !ALONG.some(([line, from, to]) => Math.abs(e - line) <= 13 && n > from && n < to);
 }

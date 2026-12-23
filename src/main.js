@@ -61,6 +61,7 @@ import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
+import { createUnstick } from './vehicle/Unstick.js';
 import { createInteriors } from './world/Interiors.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
@@ -207,6 +208,7 @@ const heroes = createHeroes(scene, walker, burst);
 const aerial = createAerial(scene, walker, heroes);
 let heroModes = null;
 const horses = createHorses(scene, walker);
+const unstick = createUnstick(car, world);
 // Doors on the landmarks and airports, and the rooms behind them (walk mode only).
 const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
@@ -1047,6 +1049,8 @@ function loop(now) {
   input.state.steer = sliders.values.steer / 100;
   const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
   car.spin(dt * sliders.values.speed / 100, input.state.turn);
+  // Stuck on something? Back onto the road by itself (land vehicles, driving only).
+  if (!railway.driving && car.group.visible && !BOATS[s.type] && !FLIERS[s.type]) unstick(dt, input.state, s);
   let blast;
   engine(railway.driving ? null : s, input.state, dt / raw || 1);   // on the train the wheels and chuffs are the engine
   effects.drive(s, input.state.go && input.state.boost, dt);

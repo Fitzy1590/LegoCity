@@ -115,15 +115,28 @@ export function districtAt(x, z) {
   return WILDS[Math.floor(hash(Math.floor(x / 600) + 41, Math.floor(z / 600) - 17) * WILDS.length)];
 }
 
+// Over water: does a road reach this block from either side, so a bridge must carry it across?
+// axis 0 is the lower road (runs along x), axis 1 the left road (runs along z).
+function spans(x, z, axis) {
+  return [-60, 60].some((step) => {
+    for (let n = 1; n < 40; n++) {
+      const u = axis ? x : x + step * n, v = axis ? z + step * n : z, type = districtAt(u, v);
+      if (type !== 'sea' && type !== 'river') return roadsAt(u, v)[axis];
+    }
+    return false;
+  });
+}
+
 // Does the block centred at (x, z) draw its lower and left roads? Seas have none, deserts few.
 export function roadsAt(x, z) {
   const type = districtAt(x, z);
   if (type === 'adelaide') return adelaideRoads(x, z);
   // A road all round each famous place, none across it.
   if (type === 'landmark') return [LANDMARKS.some((l) => z === l.z - 90 && Math.abs(x - l.x) < 120), LANDMARKS.some((l) => x === l.x - 90 && Math.abs(z - l.z) < 120)];
-  if (type === 'airport' || type === 'sea' || type === 'mountain') return [false, false];
-  // Over the river only the bridges; the riverside road runs along the west bank.
-  if (type === 'river') return [onBridge(z - 30), x - 30 === RIVER.x0];
+  if (type === 'airport' || type === 'mountain') return [false, false];
+  if (type === 'sea') return [spans(x, z, 0), spans(x, z, 1)];
+  // Every road that meets the river crosses it; the riverside road runs along the west bank.
+  if (type === 'river') return [spans(x, z, 0), x - 30 === RIVER.x0];
   // The freeway runs along its middle, crossed by the same streets that cross the bridges.
   if (type === 'freeway') return [onBridge(z - 30), x - 30 === FREEWAY.x];
   if (type !== 'desert') return [true, true];
