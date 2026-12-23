@@ -6,7 +6,7 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
-import { STATION } from './world/Coaster.js';
+import { STATION, chooseRide } from './world/Coaster.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, SHIPYARD, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
@@ -747,11 +747,18 @@ function rideCoaster() {
   slowMo.stop();
   if (BOATS[car.state.type]) { car.setType('red', paint.red); label(); }
   jumpTo({ x: boarding.x - 24, z: boarding.z, heading: -Math.PI / 2 }, '');   // parked beside the station for afterwards
+  chooseRide(boardRide);
+}
+let lastRide = 'dragon';
+function boardRide(id) {
+  lastRide = id;
+  leaveMoon();
   car.group.visible = false;
-  moon.ride(funfair.x, funfair.z);
+  moon.ride(funfair.x, funfair.z, id);
 }
 moon.off = () => { showScene(scene, camera); car.group.visible = true; };
-moon.rideAgain = rideCoaster;
+moon.rideAgain = () => boardRide(lastRide);
+moon.rideOther = () => chooseRide(boardRide);
 missions.addMode('ROLLERCOASTER', 'assets/missions/coaster.jpg', rideCoaster);
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
@@ -1036,7 +1043,7 @@ function loop(now) {
     update();
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || editor.on || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || editor.on || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking || document.getElementById('rides')?.hidden === false) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && (!walking || horses.riding) && !views.first) {   // show the camera sliders working
       aim(walking ? walker.state : car.state, 0);
