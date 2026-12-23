@@ -533,6 +533,15 @@ foeButton.addEventListener('click', () => {
   foeButton.classList.toggle('off', !foesOn);
   localStorage.setItem('legocity.enemies', foesOn ? 'on' : 'off');
 });
+// The menu switch for slow motion on destruction, remembered on the device.
+const slowButton = document.getElementById('slowmo');
+slowButton.classList.toggle('off', !slowMo.wrecks);
+slowButton.addEventListener('click', () => {
+  slowMo.wrecks = !slowMo.wrecks;
+  if (!slowMo.wrecks) slowMo.stop();
+  slowButton.classList.toggle('off', !slowMo.wrecks);
+  localStorage.setItem('legocity.slowmo', slowMo.wrecks ? 'on' : 'off');
+});
 // Far parts of the city join and leave the smashing and gold as they are built and taken down.
 const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
@@ -553,6 +562,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   }
   if (night) nightButton.click();
   if (!foesOn) press('foes');
+  if (slowMo.wrecks) press('slowmo');
   steering.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
@@ -811,6 +821,7 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
 }
 friends = createMultiplayer({
   scene, world, traffic, toggleNight,
+  ready: () => waited >= 150 || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane,
@@ -1017,7 +1028,7 @@ function loop(now) {
     buzz([60, 40, 90]);
     replay.offer();
     // Slow motion at most every 8 s, or ploughing through a street would crawl.
-    if (!s.airborne && now - landed > 1500) slowMo.start(BULLET_MS, 8000);
+    if (!s.airborne && now - landed > 1500) slowMo.wreck(BULLET_MS, 8000);
   }
   if (s.sprung >= 0) party.bounce(s.sprung);
   if (!s.airborne || FLIERS[s.type]) cheered = false;
