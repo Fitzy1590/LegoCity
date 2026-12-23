@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CEL } from './CelShaderEngine.js';
 
 // Core LEGO colours plus the extra brick colours seen in the mock screenshots.
 export const PALETTE = {
@@ -57,8 +58,8 @@ function bevel(shader) {
       if (vHalf.x > 0.0) {
         vec3 d = vHalf - abs(vAt);   // to each pair of faces; on a face one of these is zero
         float edge = max(min(d.x, d.y), min(max(d.x, d.y), d.z));   // the middle one: to the nearest edge
-        float line = (1.0 - smoothstep(0.08, 0.28, edge)) * clamp(1.4 - fwidth(edge) * 4.0, 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vAt.y > vHalf.y - 0.2 ? diffuseColor.rgb * 1.4 + 0.025 : diffuseColor.rgb * 0.55, line);
+        float line = (1.0 - smoothstep(${CEL ? '0.15, 0.19' : '0.08, 0.28'}, edge)) * clamp(1.4 - fwidth(edge) * 4.0, 0.0, 1.0);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vAt.y > vHalf.y - 0.2 ? diffuseColor.rgb * ${CEL ? '1.25 + 0.04' : '1.4 + 0.025'} : diffuseColor.rgb * ${CEL ? '0.82' : '0.55'}, line);
       }`);
 }
 

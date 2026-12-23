@@ -3,6 +3,7 @@ import { hill } from '../world/Mountains.js';
 import { BOATS } from '../vehicle/Boats.js';
 import { boom } from './Engine.js';
 import * as THREE from 'three';
+import { CEL } from '../gfx/CelShaderEngine.js';
 
 // Explosion, smoke, spark, dust and boost-flame effects: pooled sprites with painted textures.
 
@@ -11,7 +12,13 @@ function dot(stops) {
   c.width = c.height = 128;
   const g = c.getContext('2d');
   const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  stops.forEach(([at, color]) => grd.addColorStop(at, color));
+  // Cartoon puffs are solid rings with a hard edge instead of a soft fade.
+  if (CEL) stops.slice(0, -1).forEach(([at, color], i) => {
+    grd.addColorStop(i ? stops[i - 1][0] * 0.9 + 0.05 : 0, color);
+    grd.addColorStop(Math.min(0.9, at * 0.9 + 0.05), color);
+  });
+  if (CEL) grd.addColorStop(0.95, stops[stops.length - 1][1]);
+  else stops.forEach(([at, color]) => grd.addColorStop(at, color));
   g.fillStyle = grd;
   g.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(c);

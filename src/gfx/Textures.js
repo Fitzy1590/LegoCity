@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CEL } from './CelShaderEngine.js';
 
 // Procedural canvas textures: stud baseplates and a sky gradient. No image files.
 
@@ -13,17 +14,8 @@ export function createStudTexture(baseHex, tile = TILE) {
   tex.needsUpdate = true;
   return tex;
 }
-function paintStud(baseHex, tile) {
-  const c = document.createElement('canvas');
-  c.width = c.height = tile;
-  const g = c.getContext('2d');
-  const base = new THREE.Color(baseHex);
-  const css = `#${base.getHexString()}`;   // getHexString converts back to sRGB
-  g.fillStyle = css;
-  g.fillRect(0, 0, tile, tile);
-
+function paintRoundStud(g, cx, cy, r, tile) {
   // Stud: soft shadow below, lit dome above.
-  const cx = tile / 2, cy = tile / 2, r = tile * 0.3;
   const shade = g.createRadialGradient(cx, cy + tile / 64, r * 0.2, cx, cy + tile / 64, r + tile / 42);
   shade.addColorStop(0, 'rgba(0,0,0,0.35)');
   shade.addColorStop(1, 'rgba(0,0,0,0)');
@@ -43,6 +35,29 @@ function paintStud(baseHex, tile) {
   g.beginPath(); g.arc(cx, cy, r + g.lineWidth, 0.1, Math.PI - 0.1); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,0.35)';
   g.beginPath(); g.arc(cx, cy, r - g.lineWidth, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+}
+
+// Cartoon: one flat shade behind, one lit face.
+function paintFlatStud(g, css, cx, cy, r, tile) {
+  const disc = (x, y, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  disc(cx - tile * 0.03, cy + tile * 0.05, 'rgba(30,30,90,0.28)');
+  disc(cx, cy, css);
+  disc(cx, cy, 'rgba(255,255,255,0.13)');
+  g.lineWidth = Math.max(1, tile / 128);
+}
+
+function paintStud(baseHex, tile) {
+  const c = document.createElement('canvas');
+  c.width = c.height = tile;
+  const g = c.getContext('2d');
+  const base = new THREE.Color(baseHex);
+  const css = `#${base.getHexString()}`;   // getHexString converts back to sRGB
+  g.fillStyle = css;
+  g.fillRect(0, 0, tile, tile);
+
+  const cx = tile / 2, cy = tile / 2, r = tile * 0.3;
+  if (CEL) paintFlatStud(g, css, cx, cy, r, tile);
+  else paintRoundStud(g, cx, cy, r, tile);
   // The seam between one baseplate square and the next.
   g.fillStyle = 'rgba(0,0,0,0.07)';
   g.fillRect(0, 0, tile, g.lineWidth);
@@ -94,7 +109,7 @@ export const groundNoise = () => noiseTexture();
 export function groundDetail(material, patch = 0.42, grain = 0.18) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.tNoise = { value: noiseTexture() };
-    shader.uniforms.detail = { value: new THREE.Vector2(patch, grain) };
+    shader.uniforms.detail = { value: new THREE.Vector2(CEL ? patch * 0.12 : patch, CEL ? 0 : grain) };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vGround;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xz;');
@@ -130,7 +145,7 @@ export function createSkyTexture(top = '#3f97e8', bottom = '#fff1d0') {
   const puff = (x, y, r, rgb, alpha) => {
     const p = g.createRadialGradient(x, y, 0, x, y, r);
     p.addColorStop(0, `rgba(${rgb},${alpha})`);
-    p.addColorStop(0.6, `rgba(${rgb},${alpha * 0.7})`);
+    p.addColorStop(CEL ? 0.93 : 0.6, `rgba(${rgb},${CEL ? alpha : alpha * 0.7})`);   // cartoon clouds have hard edges
     p.addColorStop(1, `rgba(${rgb},0)`);
     g.fillStyle = p;
     g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -141,13 +156,14 @@ export function createSkyTexture(top = '#3f97e8', bottom = '#fff1d0') {
       const s = (Math.random() < 0.06 ? 3 : 1.5) * k;
       g.fillRect(Math.random() * w, Math.random() * h * 0.45, s, s);
     }
-  } else puff(w * 0.2, h * 0.3, h * 0.22, '255,236,190', 0.7);   // the sun's glow
+  } else if (CEL) puff(w * 0.2, h * 0.3, h * 0.05, '255,244,190', 1);   // a sun disc
+  else puff(w * 0.2, h * 0.3, h * 0.22, '255,236,190', 0.7);   // the sun's glow
   // Heaped clouds: flat shaded base first, bright billows on top. Smaller and fainter near the horizon.
   for (let i = 0; i < 30; i++) {
     const cx = Math.random() * w, cy = h * (0.14 + Math.random() * 0.31);
     const size = k * (1.15 - (cy / h) * 1.6) * (0.7 + Math.random() * 0.8);
-    const span = 190 * size, strength = night ? 0.09 : 0.85;
-    for (let j = 0; j < 7; j++) puff(cx + (j / 6 - 0.5) * span * 1.6, cy + 14 * size, 46 * size, '178,200,226', strength * 0.6);
+    const span = 190 * size, strength = night ? 0.09 : CEL ? 1 : 0.85;
+    for (let j = 0; j < 7; j++) puff(cx + (j / 6 - 0.5) * span * 1.6, cy + 14 * size, 46 * size, CEL ? '196,220,245' : '178,200,226', CEL ? strength : strength * 0.6);
     for (let j = 0; j < 16; j++) {
       const t = Math.random() - 0.5;
       puff(cx + t * span * 1.5, cy - Math.random() * (1 - Math.abs(t) * 1.7) * 60 * size, (26 + Math.random() * 34) * size, '255,255,255', strength);
