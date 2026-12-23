@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v165';
+const CACHE = 'legocity-v168';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -165,7 +165,7 @@ const SHELL = [
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Adelaide.js', './src/world/AdelaideMap.js', './src/world/Events.js', './src/world/Wonders.js', './src/world/Party.js',
-  './src/world/Traffic.js', './src/world/KartRace.js',
+  './src/world/Traffic.js', './src/world/KartRace.js', './src/world/DrawRoad.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Score.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
@@ -185,7 +185,7 @@ const SHELL = [
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
   './src/world/Weather.js', './src/world/Mountains.js',
-  './src/fx/Effects.js',
+  './src/fx/Effects.js', './src/fx/Tyres.js',
   './assets/models/index.json',
   ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
     'dozer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
