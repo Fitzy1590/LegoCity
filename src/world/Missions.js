@@ -17,23 +17,23 @@ import { startShow } from './modes/ShowMode.js';
 import { MONSTERS } from '../vehicle/MonsterJam.js';
 import { startCourier } from './modes/CourierMode.js';
 import { startCoast } from './modes/CoastGuardMode.js';
+import { startTaxi, startPigs, startBuild, startBoards } from './modes/TownModes.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
 // nothing can be failed: running out of time ends it cheerfully with fewer stars and a retry. Places are picked from world.lanes (closed loops of
 // [x, z] road centres), so this works on any map.
 
 const BOARDS = 20;
-const GATES = 5;   // boards to smash in the boards mission
 // name (also the picture in assets/missions/), spoken instruction, seconds allowed, goal shown.
 const LIST = {
   fire: ['FIRE', 'Fires! Follow the arrow and press water.', 90, 'PUT OUT THE FIRES'],
   police: ['POLICE', 'Catch the robber! Bump the black car.', 120, 'CATCH THE ROBBER'],
   garbage: ['RUBBISH', 'Pick up the bricks with your rubbish truck.', 240, 'PICK UP BRICKS'],
   delivery: ['PIZZA', 'Pizza time! Follow the arrow and toss the pizza.', 90, 'DELIVER PIZZAS'],
-  taxi: ['TAXI', 'Someone needs a ride.', 100, 'PICK UP THE RIDER'],
-  pigs: ['PIGS', 'The pigs got out! Find them.', 130, 'FIND THE PIGS'],
-  build: ['BUILD', 'Fetch the bricks.', 150, 'FETCH BRICKS'],
-  boards: ['BOARDS', 'Smash the purple boards!', 150, 'SMASH BOARDS'],
+  taxi: ['TAXI', 'Someone needs a ride.', 260, 'PICK UP THE RIDER'],
+  pigs: ['PIGS', 'Someone got out! Find them.', 220, 'FIND THEM'],
+  build: ['BUILD', 'Time to build.', 220, 'FETCH BRICKS'],
+  boards: ['BOARDS', 'Smash time!', 200, 'SMASH THEM'],
   demolish: ['DEMOLITION', 'Swing the wrecking ball and knock the towers down!', 150, 'SMASH THE TOWERS'],
   volcano: ['VOLCANO', 'The volcano! Follow the arrow to the safe flag.', 75, 'GET TO SAFETY'],
   coast: ['COAST GUARD', 'Fly to the swimmers and lift them up!', 180, 'SAVE THE SWIMMERS'],
@@ -42,6 +42,8 @@ const LIST = {
   show: ['TRUCK SHOW', 'Monster truck show! Jump over the cars.', 90, 'JUMP THE CARS'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
 };
+
+const OWN_WORDS = ['pigs', 'build', 'boards'];   // these say what turned up today
 
 // Points every 20 units along every road.
 function roadPoints(lanes) {
@@ -269,140 +271,11 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     coast: (s) => startCoast(ctx, s),
     courier: (s) => startCourier(ctx, s),
     fishing: (s) => startFishing(ctx, s),
+    taxi: (s) => startTaxi(ctx, s),
+    pigs: (s) => startPigs(ctx, s),
+    build: (s) => startBuild(ctx, s),
+    boards: (s) => startBoards(ctx, s),
     show: (s) => startShow(ctx, s),
-    taxi(s) {
-      const pick = spot(s, 50, 100);
-      const at = beside(pick, 10);
-      const rider = group(at.x, at.z);
-      figure(rider, 0xe4509a);
-      target = pick;
-      show(0, 2);
-      let dest = null;
-      return (dt, car) => {
-        if (!dest) {
-          rider.position.y = Math.abs(Math.sin(clock * 6)) * 1.5;   // hopping and waving
-          if (!near(car, pick)) return;
-          rider.visible = false;
-          dest = spot(car, 110, 200);
-          goal.textContent = 'DRIVE THEM HERE';
-          show(1, 2);
-          target = dest;
-          ding();
-          speak('Now follow the arrows.');
-        } else if (near(car, dest)) {
-          const end = beside(dest, 10);
-          rider.position.set(end.x, 0, end.z);
-          rider.visible = true;
-          done('taxi', 'We are here.');
-        }
-      };
-    },
-    pigs(s) {
-      const pigs = [];
-      let from = s;
-      for (let i = 0; i < 4; i++) {
-        const p = spot(from, 40, 90, (q) => pigs.every((o) => Math.hypot(q.x - o.g.position.x, q.z - o.g.position.z) > 30));
-        const g = group(p.x + p.uz * 3, p.z - p.ux * 3, i * 1.7);
-        box(g, 0xf49ac1, 0, 1, 0, 3, 2.6, 4.4);
-        box(g, 0xf49ac1, 0, 1.6, 2.8, 2.2, 2.2, 1.6);
-        box(g, 0xd13c8e, 0, 2, 3.7, 1.2, 0.8, 0.3);
-        [-1, 1].forEach((x) => [-1.5, 1.5].forEach((z) => box(g, 0xf49ac1, x, 0, z, 0.8, 1, 0.8)));
-        [-0.6, 0.6].forEach((x) => box(g, 0x1b1d22, x, 3.1, 3.65, 0.3, 0.3, 0.1));
-        pigs.push({ g, found: 0 });
-        from = p;
-      }
-      let count = 0;
-      show(0, 4);
-      return (dt, car) => {
-        for (const pig of pigs) {
-          if (!pig.found) {
-            if (!near(car, pig.g.position, 10)) continue;
-            pig.found = ++count;
-            note(300, 0, 0.12, 'sawtooth', 0.1, 520);
-            note(420, 0.16, 0.14, 'sawtooth', 0.1, 260);
-            show(count, 4);
-          } else {
-            // Found pigs trot along behind the car.
-            const back = 8 + pig.found * 6, p = pig.g.position;
-            const x = car.x - Math.sin(car.heading) * back, z = car.z - Math.cos(car.heading) * back;
-            pig.g.rotation.y = Math.atan2(x - p.x, z - p.z);
-            p.x += (x - p.x) * Math.min(1, dt * 4);
-            p.z += (z - p.z) * Math.min(1, dt * 4);
-            p.y = Math.abs(Math.sin(clock * 10 + pig.found)) * 0.8;
-          }
-        }
-        const left = pigs.find((p) => !p.found);
-        target = left ? left.g.position : null;
-        if (!left) done('pigs', 'All the pigs are safe.');
-      };
-    },
-    build(s) {
-      const site = spot(s, 60, 110), at = beside(site, 16);
-      const house = group(at.x, at.z);
-      box(house, 0x9aa0a6, 0, 0, 0, 16, 0.6, 14);
-      const pile = group(0, 0);
-      for (let i = 0; i < 12; i++) box(pile, [0xc91a09, 0x0055bf, 0xf2cd37][i % 3], (i % 3) * 3 - 3, Math.floor(i / 6) * 1.6, (Math.floor(i / 3) % 2) * 3, 2.8, 1.5, 2.8);
-      let floor = 0, loaded = false, yard;
-      const fetch = (from) => {
-        goal.textContent = 'FETCH BRICKS';
-        yard = spot(from, 50, 110);
-        const p = beside(yard, 9);
-        pile.position.set(p.x, 0, p.z);
-        pile.visible = true;
-        target = yard;
-        loaded = false;
-      };
-      fetch(site);
-      show(0, 3);
-      return (dt, car) => {
-        house.children.forEach((m) => {   // new bricks drop into place
-          if (m.userData.to !== undefined) m.position.y = Math.max(m.userData.to, m.position.y - dt * 40);
-        });
-        if (!loaded && near(car, yard)) {
-          loaded = true;
-          pile.visible = false;
-          target = site;
-          ding();
-          goal.textContent = 'TAKE THEM BACK';
-          if (!floor) speak('Now take them back.');
-        } else if (loaded && near(car, site, 18)) {
-          const y = 0.6 + floor * 4;
-          const wall = [0xc91a09, 0x0055bf, 0xf2cd37][floor];
-          const lift = (m) => { m.userData.to = m.position.y; m.position.y += 25; };
-          lift(box(house, wall, 0, y, 0, 13, 4, 11));
-          [-3.5, 3.5].forEach((x) => [-5.6, 5.6].forEach((z) => lift(box(house, 0x9fd8ff, x, y + 1, z, 2.4, 2.2, 0.3))));
-          note(150, 0, 0.3, 'square', 0.1, 80);
-          show(++floor, 3);
-          if (floor === 3) {
-            lift(box(house, 0x287f46, 0, 12.6, 0, 15, 2, 13));
-            lift(box(house, 0x287f46, 0, 14.6, 0, 9, 2, 8));
-            done('build', 'You built a house.');
-          } else fetch(car);
-        }
-      };
-    },
-    boards(s) {
-      const set = [];
-      let from = s;
-      for (let i = 0; i < GATES; i++) {
-        const p = spot(from, 45, 80, (q) => set.every((o) => Math.hypot(q.x - o.position.x, q.z - o.position.z) > 35));
-        set.push(boardAt(p));
-        from = p;
-      }
-      let count = 0;
-      show(0, GATES);
-      return (dt, car) => {
-        for (const g of set) {
-          if (!g.visible || !hit(car, g)) continue;
-          g.visible = false;
-          shatter(car, g.position);
-          show(++count, GATES);
-        }
-        const next = set.find((g) => g.visible);
-        target = next ? next.position : null;
-        if (!next) done('boards', 'All smashed.');
-      };
-    },
     race(s) {
       // The start line must not sit on a spring or a pad that throws the car.
       const flat = (p) => roadPads.clear(p.x, p.z, 16) && SPRINGS.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 18);
@@ -511,7 +384,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     show();
     tick(0);
     card.hidden = false;
-    speak(words);
+    if (!OWN_WORDS.includes(id)) speak(words);
     mount(id === 'show' && MONSTERS.includes(s.type) ? null : NEEDS[id], s);   // their own monster truck stays
     run = START[id](s);
   }
