@@ -52,6 +52,7 @@ import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
+import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -89,6 +90,7 @@ nightButton.addEventListener('click', () => {
 });
 const input = createInput(document);
 const steering = createSteering(input);
+const layout = createLayout(steering);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -564,6 +566,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (!foesOn) press('foes');
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
+  layout.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
