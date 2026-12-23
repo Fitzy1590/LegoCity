@@ -1,3 +1,4 @@
+import { createTapWalk } from './controls/TapWalk.js';
 import { createHorses, RIDE_VIEW } from './vehicle/Horses.js';
 import * as THREE from 'three';
 import { primeModels } from './vehicle/Models.js';
@@ -218,6 +219,11 @@ const horses = createHorses(scene, walker);
 const unstick = createUnstick(car, world);
 // Doors on the landmarks and airports, and the rooms behind them (walk mode only).
 const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
+walker.doors = inside.doors;
+const tapWalk = createTapWalk({ canvas, camera, walker,
+  ground: (x, z) => (inside.room?.world || world).groundAt(x, z),
+  allowed: () => walking && garageUI.hidden && !document.body.classList.contains('nohud'),
+});
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
 function leaveRoom(walk) {
   if (!inside.room) return;
@@ -1266,6 +1272,7 @@ const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the p
 // Indoors: only the room and the walker run, and only the room is drawn.
 function indoors(dt, raw) {
   const s = walker.update(dt, input.state, inside.room.world);
+  tapWalk.update(dt);
   engine(null);
   views.lens();
   walker.group.visible = !views.first;
@@ -1290,6 +1297,7 @@ function stroll(dt, raw, now) {
   const s = flying ? aerial.update(dt, input.state, world, heroModes.aim)
     : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world);
   heroModes.update(s);
+  tapWalk.update(dt);
   engine(null);
   riders.follow(car.group, car.state.type);
   riders.driver.visible = false;

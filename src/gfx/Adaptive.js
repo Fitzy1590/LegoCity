@@ -1,21 +1,23 @@
 // Dynamic resolution scaling: picks the size the 3D picture is rendered at from real frame times.
 // Smoothness wins: it steps down quickly when frames are slow and creeps back up when they are not.
 const MIN = 0.75;          // render pixels per CSS pixel, the softest it may go
-const START = 1.8;
+const START = 1.6;
 const CRISP = 1.2;         // shadows give way before the picture goes softer than this
 const SETTLE_MS = 4000;    // loading is always jerky and says nothing about the phone
 const KEY = 'legocity.scale';   // what this phone managed last time
 const WINDOW_MS = 500;
 
 export function createAdaptive(dpr, onChange, tier) {
-  const max = Math.max(MIN, Math.min(dpr, 2));      // the sharpest it renders
+  // The sharpest it renders. A phone stops at 1.7 and lets FSR make up the rest: at 2 it could not hold
+  // 60 in a busy street, and the drop back showed.
+  const max = Math.max(MIN, Math.min(dpr, tier === 'MEDIUM' ? 1.7 : 2));
   const full = Math.min(dpr, 3);                    // the screen size it is scaled up to
   const lean = Math.min(dpr, 1.5);                  // last resort on a phone that cannot keep up
   let saved = 0;
   try { saved = Number(localStorage.getItem(KEY)) || 0; } catch { /* private mode, or no storage */ }
   const wantFsr = typeof location === 'undefined' || !/[?&]fsr=0/.test(location.search);
   // Starting at CRISP or better: one bad session must not stay blurry.
-  const api = { scale: Math.max(MIN, Math.min(max, tier === 'LOW' ? 0.85 : Math.max(CRISP, saved || START))), output: full, shadowEvery: 2, farView: true, fsr: wantFsr, rich: false, frame };
+  const api = { scale: Math.max(MIN, Math.min(max, tier === 'LOW' ? 0.85 : Math.max(CRISP, saved || START))), output: full, shadowEvery: 2, farView: true, fsr: wantFsr, rich: false, max, frame };
   const changed = () => {
     try { localStorage.setItem(KEY, api.scale.toFixed(2)); } catch { /* not remembered */ }
     onChange();
