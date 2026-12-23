@@ -1,4 +1,4 @@
-import { AIRPORT, AIRPORT2, FREEWAY, RIVER, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
+import { AIRPORT, AIRPORT2, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
 import { ADELAIDE, OVAL, adelaideBlock, toWorld } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
 import { VOLCANO } from './Mountains.js';
@@ -54,6 +54,7 @@ export function createMap(canvas, car, travel) {
       }
     }
     mark(CITY.x, CITY.z, 8, '#f59e0b');
+    LANDMARKS.forEach((l) => mark(l.x, l.z, 7, '#a855f7'));
     mark(...toWorld(OVAL.e, OVAL.n), 8, '#10b981');
     mark(MOUNTAINS.x - 300, MOUNTAINS.z - 150, 9, '#ffffff');   // the snowy peak
     mark(VOLCANO.x, VOLCANO.z, 9, '#ff6a00');

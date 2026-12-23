@@ -48,7 +48,7 @@ export function adelaideLandmarks(scene, makeKit, solid) {
   // The old scoreboard behind the north end, and the fig trees beside it.
   const top = cz + OVAL.b + 14;
   kit.box('brown', cx, 0, top, 30, 18, 6);
-  kit.box('sand', cx, 18, top, 24, 5, 5);
+  kit.box('tan', cx, 18, top, 24, 5, 5);
   for (let u = -10; u <= 10; u += 5) kit.box('white', cx + u, 6, top - 3.2, 3.4, 8, 0.4);
   solid(cx, top, 30, 6, 23);
   [-34, 34].forEach((u) => {
@@ -61,7 +61,7 @@ export function adelaideLandmarks(scene, makeKit, solid) {
   const [px, pz] = toWorld(-150, 818);
   kit.box('tan', px, 0, pz, 100, 3, 36);
   for (let u = -42; u <= 42; u += 12) kit.cyl('white', px + u, 12, pz - 14, 2, 18);
-  kit.box('sand', px, 3, pz + 4, 92, 18, 24);
+  kit.box('tan', px, 3, pz + 4, 92, 18, 24);
   kit.box('white', px, 21, pz - 2, 100, 4, 34);
   solid(px, pz, 100, 36, 25);
 

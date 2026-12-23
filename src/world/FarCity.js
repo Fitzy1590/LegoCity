@@ -119,7 +119,7 @@ export function createFarCity(scene, built, grounds, road) {
             if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
             if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
             if (type === 'freeway' && x > FREEWAY.x) put(floors, road, FREEWAY.x, 0.25, z, 36, 1, 60);
-            if (!['river', 'freeway', 'water', 'oval', 'park', 'green', 'square', 'parliament'].includes(type) && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
+            if (!['river', 'freeway', 'water', 'oval', 'park', 'green', 'square', 'parliament', 'landmark'].includes(type) && Math.max(Math.abs(x), Math.abs(z)) !== RAIL && !railBlocked(x, z, 30, 30)) block(type, x, z);   // railways stay clear
           }
         }
       }
