@@ -30,11 +30,11 @@ const turned = new THREE.Quaternion();
 const valid = (code) => new RegExp(`^[0-${PICTURES.length - 1}]{${LENGTH}}$`).test(code || '');
 
 // `local()` describes this player now; `goTo(at)` puts this player beside a spot.
-export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNight, ready }) {
+export function createMultiplayer({ scene, camera, world, traffic, local, goTo, toggleNight, ready }) {
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
-  let heard = 0, retries = 0, timer = 0, applying = false, met = false, askedAt = -1e9;
+  let heard = 0, retries = 0, timer = 0, applying = false, met = false, askedAt = -1e9, away = true;
 
   const say = (text) => { status.textContent = text; };
   const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
@@ -159,6 +159,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
   }
   function drop() {
     $('menu').classList.remove('linked');
+    $('friend-arrow').hidden = true;
     if (!friend) return;
     friend.car.group.visible = friend.walker.group.visible = false;
     friend.riders.set('none', 'none', 'none');
@@ -226,6 +227,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
   let wait = 0;
   function sendState() {
     const me = local();
+    away = me.away;
     const o = me.walking ? me.walker : me.car;
     const s = o.state, g = o.group;
     const r = (n) => Math.round(n * 1000) / 1000;
@@ -293,12 +295,36 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     f.riders.follow(f.car.group, s.type);
   }
 
+  // The small arrow to the other player: over their head when they are in view, else at the edge
+  // of the screen on the side to head for.
+  const spot = new THREE.Vector3(), seen = new THREE.Vector3();
+  function point() {
+    const arrow = $('friend-arrow');
+    arrow.hidden = away || !friend.shown;
+    if (arrow.hidden) return;
+    spot.copy((friend.walker.group.visible ? friend.walker : friend.car).group.position).y += 9;
+    seen.copy(spot).applyMatrix4(camera.matrixWorldInverse);
+    const w = innerWidth / 2, h = innerHeight / 2, behind = seen.z > 0;
+    spot.project(camera);
+    let x = spot.x * w, y = -spot.y * h, turn = Math.PI;
+    if (behind || Math.abs(spot.x) > 0.85 || spot.y > 0.75 || spot.y < -0.3) {
+      const dx = seen.x, dy = behind ? Math.max(-seen.y, Math.abs(seen.x) * 0.2 + 1) : -seen.y;
+      // Kept above the driving buttons.
+      const reach = Math.min((w - 30) / Math.abs(dx), (dy < 0 ? h - 60 : h * 0.3) / Math.abs(dy));
+      x = dx * reach;
+      y = dy * reach;
+      turn = Math.atan2(dx, -dy);
+    }
+    arrow.style.transform = `translate(${w + x}px, ${h + y}px) translate(-50%, -50%) rotate(${turn}rad)`;
+  }
+
   function update(dt) {
     if (!conn) return;
     wait -= dt;
     if (wait <= 0) { wait = 1 / 15; sendState(); }
     // A message that makes no sense is dropped, never allowed to stop this player's game.
     if (friend?.at) try { follow(dt); } catch (e) { console.warn('friend message', e); friend.at = null; }
+    if (friend?.at) point(); else $('friend-arrow').hidden = true;
   }
 
   let shared = '';   // the join link behind the QR code
