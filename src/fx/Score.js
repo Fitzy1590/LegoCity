@@ -7,7 +7,8 @@ try { total = Number(localStorage.getItem(KEY)) || 0; } catch { /* storage block
 let label = null;
 function show() {
   label ||= document.getElementById('points');
-  if (label) label.textContent = `★ ${total.toLocaleString('en-AU')}`;
+  // Stars, not a number a small child cannot read: one for the first smash, then up to five.
+  if (label) label.textContent = '★'.repeat(total ? Math.min(5, 1 + Math.floor(Math.log10(Math.max(1, total / 100)) * 1.6)) : 0);
 }
 show();
 

@@ -16,6 +16,8 @@ import { createVehicle } from './vehicle/Vehicle.js';
 import { createBrickBurst } from './fx/BrickBurst.js';
 import { createStuntSet } from './world/StuntSet.js';
 import { picture } from './ui/Pictures.js';
+import { createSimple } from './ui/Simple.js';
+import { createIcons } from './ui/Icons.js';
 import { createGarage } from './world/Garage.js';
 import { OVAL, toWorld } from './world/AdelaideMap.js';
 import { createParty } from './world/Party.js';
@@ -358,6 +360,8 @@ garageUI.querySelectorAll('[data-car]').forEach((b) => {
   img.onload = () => { b.classList.add('pic'); b.replaceChildren(img); };
   picture(img, `./assets/thumbs/${b.dataset.car}.webp`);
 });
+createSimple(picture);
+createIcons(document.getElementById('controls'));
 const garage = createGarage(environment);
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('legocity.garage')) || {}; } catch { /* damaged save: start fresh */ }

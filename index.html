@@ -151,6 +151,7 @@
     .sheet img { max-width: 100%; max-height: 62vh; border-radius: 16px; }
     button.wide-btn, a.wide-btn { min-width: 200px; min-height: 56px; border-radius: 16px; background: #287F46; color: #fff; font: 800 22px/56px system-ui, sans-serif; text-align: center; text-decoration: none; }
     button.wide-btn.close { background: #4A4F57; }
+    #mission .time { display: none !important; }   /* nothing counts down: a small child takes their time */
     /* BACK stays on screen however long the list is, so nobody gets stuck in a menu. */
     .sheet > .close { position: sticky; bottom: 0; flex-shrink: 0; z-index: 1; }
     #sticker-list { display: grid; grid-template-columns: repeat(3, 96px); gap: 12px; }
@@ -385,7 +386,7 @@
     <a class="btn wide-btn" id="photo-save" download="lego-city.jpg">SAVE</a>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
-  <div id="gold" aria-label="Gold collected"><i></i><span id="coins">0</span><span id="points" aria-label="Points">★ 0</span></div>
+  <div id="gold" aria-label="Gold collected"><i></i><span id="coins">0</span><span id="points" aria-label="Points"></span></div>
   <div id="garage" hidden>
     <h1>MY GARAGE</h1>
     <div class="paints">
