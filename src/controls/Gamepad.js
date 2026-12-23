@@ -33,7 +33,7 @@ export function createPad(input) {
   const toggle = $('#clean');
   let manual = localStorage.getItem(KEY) === '1', auto = false;
   const held = new Set();      // keys this file is holding down
-  const fingers = new Map();   // pointerId -> { x, y, back }
+  const fingers = new Map();   // pointerId -> { x, y }
   let before = [], locked = new Set(), polling = false, repeat = 0;
 
   function paint() {
@@ -136,7 +136,7 @@ export function createPad(input) {
       if (y < -0.7) want.add('KeyW');
       if (y > 0.7) want.add('KeyS');
       for (const f of fingers.values()) {
-        want.add(f.back || f.y > innerHeight * 0.8 ? 'KeyS' : 'KeyW');
+        want.add(f.y > innerHeight * 0.8 ? 'KeyS' : 'KeyW');
         if (f.x < innerWidth / 3) want.add('KeyA');
         if (f.x > innerWidth * 2 / 3) want.add('KeyD');
       }
@@ -176,10 +176,11 @@ export function createPad(input) {
   }, true);
   addEventListener('pointerdown', () => document.body.classList.remove('padnav'), true);
 
-  // Clean screen: hold the picture to drive (sides steer, bottom or right mouse button reverses).
+  // Clean screen: hold the picture to drive (sides steer, bottom reverses). The right mouse
+  // button is left for looking around (controls/Pan.js).
   canvas.addEventListener('pointerdown', (e) => {
-    if (!(manual || auto) || overlay()) return;
-    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, back: e.button === 2 });
+    if (!(manual || auto) || e.button === 2 || overlay()) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     poll();
   });
   addEventListener('pointermove', (e) => { const f = fingers.get(e.pointerId); if (f) Object.assign(f, { x: e.clientX, y: e.clientY }); });
