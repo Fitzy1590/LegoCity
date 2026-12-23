@@ -19,6 +19,7 @@ import { createGarage } from './world/Garage.js';
 import { OVAL, toWorld } from './world/AdelaideMap.js';
 import { createParty } from './world/Party.js';
 import { createEvents } from './world/Events.js';
+import { createRainbow } from './fx/Rainbow.js';
 import { createTraffic } from './world/Traffic.js';
 import { createSigns } from './world/Signs.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
@@ -557,6 +558,9 @@ function say(text) {
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
 const events = createEvents(scene, world, { burst, party, gold: (n) => pickups.addGold(n) });
+// Falling rainbow power packs (fx/Rainbow.js). Traffic it hits flies apart without slowing anyone.
+const rainbow = createRainbow(scene, { world, traffic, enemies: () => enemies, effects, burst, group: car.group,
+  wrecked: (x, y, z, pieces, size, heading) => crash.smash(x, y, z, pieces, size, heading, 40, Math.sin(heading) * 30, Math.cos(heading) * 30) });
 enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
 const arsenal = createArsenal(scene, {
@@ -1016,7 +1020,7 @@ function loop(now) {
     extras.frame();
     return;
   }
-  if (walking || dogfight.on || kart.active) enemies.clear();
+  if (walking || dogfight.on || kart.active) { enemies.clear(); rainbow.stop(); }
   if (dive.on) {
     engine(null);
     dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
@@ -1083,6 +1087,7 @@ function loop(now) {
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
   enemies.update(dt, s, foesOn && roaming && !byZoo);
   events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z));
+  rainbow.update(dt, s, roaming && !byZoo && !moon?.phase && !inOcean(s.x, s.z) && !FLIERS[s.type] && !BOATS[s.type] && !railway.driving);
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
@@ -1115,7 +1120,7 @@ function loop(now) {
   toys.update(dt, s);
   pals.update(dt, s);
 
-  if (s.crashed > CRASH_SPEED) {
+  if (s.crashed > CRASH_SPEED && !rainbow.on) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
@@ -1156,6 +1161,7 @@ function loop(now) {
   };
   traffic.update(dt, s, (...hit) => {
     wrecked(...hit);
+    if (rainbow.on) return;   // nothing slows a glowing vehicle
     // Monster trucks ride up and over; everything else is slowed by the knock.
     if (MONSTERS.includes(s.type) && !s.airborne) Object.assign(s, { airborne: true, vy: 26, airtime: 0, y: s.y + 0.5 });
     else s.speed *= 0.8;
