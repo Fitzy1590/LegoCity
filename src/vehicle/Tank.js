@@ -1,5 +1,5 @@
 // Brick tanks: tracks either side, a turret and guns. All face +z.
-function tracks(kit, x, len, h = 2.8) {
+export function tracks(kit, x, len, h = 2.8) {
   [-x, x].forEach((px) => {
     kit.box('black', px, 0.6, 0, 2.8, h, len);
     kit.box('dark', px, 0.6 + h, 0, 3, 0.6, len + 1);

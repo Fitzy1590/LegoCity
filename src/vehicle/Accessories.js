@@ -1,5 +1,6 @@
 // The driver who rides along and the stickers on the vehicle. Both follow whatever is being
 // driven, sized to it, so every vehicle gets them.
+import { MORE_TANKS, measures } from './MoreTanks.js';
 import { BOAT_SEATS } from './Boats.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
@@ -87,6 +88,7 @@ export const STICKERS = ['none', 'star', 'bolt', 'flame', 'heart', 'smile', 'paw
 // is taken out, so they sit in an open cockpit with their legs tucked inside.
 const CAB = [4.7, 5.8, 0.75];
 const SEATS = {
+  ...Object.fromEntries(Object.entries(MORE_TANKS).map(([type, spec]) => [type, [measures(spec).deck - 1.6, spec.tz - 1, 0.65]])),
   pedicab: [3.4, 1.6, 0.7],
   racearrow: [2.6, 0, 0.55], racecomet: [2.6, 0, 0.55], racespeedster: [1.8, -0.9, 0.65], racehotrod: [2.6, -4.2, 0.6], racedragster: [3, -1.8, 0.55],
   tank: [8.4, -3, 0.65], jeep: [3.4, -0.5, 0.7], rockettruck: [6, 7, 0.6], armoured: [6.6, -1, 0.65], amphib: [7.4, -3, 0.65],
