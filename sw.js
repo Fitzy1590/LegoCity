@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v167';
+const CACHE = 'legocity-v169';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -58,6 +58,8 @@ const SHELL = [
   './assets/missions/taxi.jpg',
   './assets/missions/zoo.jpg',
   './assets/missions/train.jpg',
+  './assets/missions/moonbuggy.jpg',
+  './src/world/modes/MoonDrive.js',
   './assets/thumbs/aatank.webp',
   './assets/thumbs/amphib.webp',
   './assets/thumbs/armoured.webp',
@@ -173,13 +175,13 @@ const SHELL = [
   './sounds.html',
   ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
     .map((n) => `./assets/sounds/${n}.ogg`),
-  './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/gfx/Upscale.js', './src/world/FarCity.js',
+  './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/gfx/Upscale.js', './src/gfx/LegoPerformanceEngine.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
   './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js', './src/fx/EndScreen.js', './src/world/Dogfight.js', './src/world/Flight.js', './assets/missions/flight.jpg', './assets/missions/dogfight.jpg',
   './src/world/Smash.js',
   './src/world/Garage.js',
   './src/world/Adelaide.js', './src/world/AdelaideMap.js', './src/world/Events.js', './src/world/Wonders.js', './src/world/Party.js',
-  './src/world/Traffic.js', './src/world/KartRace.js',
+  './src/world/Traffic.js', './src/world/KartRace.js', './src/world/DrawRoad.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
   './src/vehicle/Accessories.js', './src/vehicle/Boat.js', './src/vehicle/Boats.js', './src/world/Ocean.js', './src/fx/Wake.js', './src/world/Enemies.js', './src/world/SeaLife.js', './src/vehicle/Tank.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Score.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
