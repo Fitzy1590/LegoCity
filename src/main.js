@@ -654,6 +654,9 @@ const kart = createKart(scene, {
     slowMo.stop();
   },
   onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
+  rival: () => friends?.friend?.at?.race,
+  waitFor: (track) => !!friends?.linked && friends.invited && friends.friend?.at?.race?.track !== track,
+  onBegin: (track, joined) => { if (!joined) friends?.invite('KART RACE', track); },
 });
 missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
@@ -780,13 +783,47 @@ friends = createMultiplayer({
   scene, world, traffic, toggleNight,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
-    away: !garageUI.hidden || !!moon.phase || dogfight.on || kart.active || dive.on || (!walking && !car.group.visible),
+    race: kart.seat, air: dogfight.plane,
+    away: !garageUI.hidden || !!moon.phase || kart.active || dive.on || (!walking && !dogfight.on && !car.group.visible) || !!dogfight.picking,
   }),
   goTo: (at) => {
     if (!garageUI.hidden) setGarage(false);
+    if (kart.active || dogfight.on) return;
     const spot = world.roadPoint(at.x + 14, at.z + 14);
     jumpTo(BOATS[car.state.type] ? { x: at.x + 20, z: at.z, heading: at.h } : spot, '');
   },
+});
+// Picking a game mode asks the other player along; they join by tapping its picture.
+document.getElementById('play-list').addEventListener('click', (e) => {
+  const name = e.target.closest('.tile')?.getAttribute('aria-label');
+  if (name && name !== 'KART RACE' && !joining) friends.invite(name);   // the race asks once its track is set
+}, true);
+const inviteButton = document.getElementById('invite');
+let asked = null, expiry = 0, joining = false;
+window.addEventListener('friend-invite', ({ detail }) => {
+  const tile = [...document.querySelectorAll('#play-list .tile')].find((b) => b.getAttribute('aria-label') === detail.name);
+  if (!tile) return;
+  asked = { tile, ...detail };
+  inviteButton.replaceChildren(tile.querySelector('img')?.cloneNode() || detail.name);
+  inviteButton.hidden = false;
+  clearTimeout(expiry);
+  expiry = setTimeout(() => { inviteButton.hidden = true; }, 30000);
+});
+inviteButton.addEventListener('click', () => {
+  inviteButton.hidden = true;
+  if (asked.name === 'KART RACE') {
+    if (!garageUI.hidden) setGarage(false);
+    kart.join(asked.track);
+    return;
+  }
+  dogfight.stop();
+  kart.stop();
+  setGarage(false);
+  const at = friends.friend?.at;
+  if (at && at.m !== 'away') jumpTo(world.roadPoint(at.x + 14, at.z + 14), '');
+  joining = true;   // joining is not asking
+  asked.tile.click();
+  joining = false;
 });
 // Day or night and weather changes made here reach the other device.
 document.querySelector('[aria-label="Night"]').addEventListener('click', () => friends.send({ t: 'night', on: !!scene.userData.night }));

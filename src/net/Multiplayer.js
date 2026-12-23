@@ -34,7 +34,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
-  let heard = 0, retries = 0, timer = 0, applying = false, met = false;
+  let heard = 0, retries = 0, timer = 0, applying = false, met = false, askedAt = -1e9;
 
   const say = (text) => { status.textContent = text; };
   const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
@@ -63,6 +63,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     peer?.destroy();
     peer = conn = null;
     met = false;
+    askedAt = -1e9;
     code = '';
     show('friend-choose');
     say('');
@@ -81,7 +82,8 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
         const link = new URL(location.href);
         link.searchParams.set('seed', SEED);
         link.searchParams.set('join', code);
-        qr.addData(link.href);
+        shared = link.href;
+        qr.addData(shared);
         qr.make();
         $('friend-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
         $('friend-code').innerHTML = [...code].map((i) => picture(i)).join('');
@@ -194,6 +196,8 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       if (!met && !hosting) goTo(m);   // once: a reconnect leaves the guest where they are
       met = true;
       if (!hosting && m.sky) world.setWeather?.(m.sky);
+    } else if (m.t === 'mode') {
+      window.dispatchEvent(new CustomEvent('friend-invite', { detail: { name: String(m.name), track: Number(m.track) || 0 } }));
     } else if (m.t === 'hit') {
       const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
       if (i < 0) return;   // that part of the city is not built here
@@ -221,7 +225,11 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     const o = me.walking ? me.walker : me.car;
     const s = o.state, g = o.group;
     const r = (n) => Math.round(n * 1000) / 1000;
+    // In the sky battle their aircraft is shown where it flies.
+    const air = me.air;
     send({
+      race: me.race || undefined,
+      ...(air ? { air: [air.x, air.y, air.z, air.heading, air.pitch, air.bank].map(r) } : {}),
       t: 's', m: me.away ? 'away' : me.walking ? 'walk' : 'car',
       x: r(g.position.x), y: r(g.position.y), z: r(g.position.z), h: r(s.heading), v: r(s.speed),
       q: g.quaternion.toArray().map(r), k: g.scale.toArray().map(r),
@@ -232,7 +240,13 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
 
   // Ease their figure towards where they last said they were.
   function follow(dt) {
-    const f = friend, m = f.at;
+    const f = friend;
+    let m = f.at;
+    if (m.air) {
+      const [x, y, z, h, pitch, bank] = m.air;
+      turned.setFromEuler(new THREE.Euler(pitch, h, bank, 'YXZ'));
+      m = { ...m, m: 'car', car: 'jet', paint: null, driver: 'none', sticker: 'none', pet: 'none', parked: undefined, x, y, z, h, q: turned.toArray(), k: null };
+    }
     const walking = m.m === 'walk';
     f.shown = m.m !== 'away';
     const look = [m.car, m.paint, m.driver, m.sticker, m.pet, JSON.stringify(m.build)].join();
@@ -267,7 +281,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       g.position.y += (m.y - g.position.y) * k;
       g.position.z += (m.z - g.position.z) * k;
       g.quaternion.slerp(turned.fromArray(m.q), k);
-      g.scale.fromArray(m.k);
+      if (m.k) g.scale.fromArray(m.k);
       Object.assign(s, { x: g.position.x, y: g.position.y, z: g.position.z, heading: m.h, speed: m.v, airborne: m.y > world.groundAt(m.x, m.z) + 0.6 });
       g.children.forEach((c) => { if (c.userData.spin) c.rotation[c.userData.spin] += dt * 22; });
     }
@@ -281,6 +295,20 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     if (wait <= 0) { wait = 1 / 15; sendState(); }
     // A message that makes no sense is dropped, never allowed to stop this player's game.
     if (friend?.at) try { follow(dt); } catch (e) { console.warn('friend message', e); friend.at = null; }
+  }
+
+  let shared = '';   // the join link behind the QR code
+  async function share() {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Lego City', url: shared });
+      else { await navigator.clipboard.writeText(shared); say('Link copied.'); }
+    } catch { /* closed without sharing */ }
+  }
+  // Ask the other player into a game mode.
+  function invite(name, track) {
+    if (!conn?.open) return;
+    askedAt = performance.now();
+    send({ t: 'mode', name, track });
   }
 
   // The sheet: start a game, or tap the five pictures shown on the other device.
@@ -298,6 +326,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       if (tapped.length === LENGTH) { join(tapped); tapped = ''; }
     } else if (b.id === 'friend-find' && friend?.at) { sheet.hidden = true; goTo(friend.at); }
     else if (b.id === 'friend-leave') stop();
+    else if (b.id === 'friend-share') share();
     else if (b.hasAttribute('data-close')) sheet.hidden = true;
   });
   $('to-friend').addEventListener('click', () => { sheet.hidden = false; });
@@ -314,5 +343,10 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
     join(asked);
   }
 
-  return { update, send, get linked() { return !!conn?.open; } };
+  return {
+    update, send, invite,
+    get linked() { return !!conn?.open; },
+    get friend() { return friend; },
+    get invited() { return performance.now() - askedAt < 25000; },
+  };
 }

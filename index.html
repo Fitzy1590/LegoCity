@@ -85,7 +85,11 @@
     .tuning-panel button.wide-btn { flex: 1; min-width: 0; }
     #side #stunt { background: #F59E0B; }
     #foes::after { content: "ENEMIES"; }
-    #to-friend::after { content: "FRIEND"; }
+    #to-friend::after { content: "MULTIPLAYER"; font-size: 11px; }
+    #side #to-friend { background: #10B981; }
+    #invite { position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 170px); width: 72px; height: 72px; padding: 0; border: 4px solid #10B981; border-radius: 20px; background: #0F172A; overflow: hidden; }
+    #invite[hidden] { display: none; }
+    #invite img { width: 100%; height: 100%; object-fit: cover; }
     #menu.linked { box-shadow: 0 0 0 4px #10B981; }
     #friend > div { display: flex; flex-direction: column; align-items: center; gap: 16px; }
     #friend > div[hidden] { display: none; }
@@ -232,6 +236,7 @@
   <!-- Everything that is not a driving control. New settings or modes belong in #side. -->
   <div id="settings" class="sheet" hidden>
     <div id="side">
+      <button class="btn small" id="to-friend" aria-label="Multiplayer"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
       <button class="btn small" id="to-garage" aria-label="Garage"><svg viewBox="0 0 48 32" width="1.4em" height="0.95em" aria-hidden="true"><path fill="#c91a09" d="M2 14h8l6-10h16l8 10h6v10H2z"/><path fill="#9fd8ff" d="M18 7h6v7h-10zM27 7h4l6 7H27z"/><g fill="#1b1d22"><circle cx="13" cy="25" r="6"/><circle cx="36" cy="25" r="6"/></g></svg></button>
       <button class="btn small" id="to-map" aria-label="Map: go somewhere else"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" stroke="#1b1d22" stroke-width="2.5" stroke-linejoin="round"><path fill="#9bd17c" d="M3 6l11-3 12 3 11-3v21l-11 3-12-3-11 3z"/><path fill="none" d="M14 3v21M26 6v21"/></svg></button>
       <button class="btn small" id="to-heroes" aria-label="Space heroes">&#9876;</button>
@@ -252,7 +257,6 @@
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
       <button class="btn small" id="fullscreen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 11V3h8M21 3h8v8M29 21v8h-8M11 29H3v-8"/></svg></button>
-      <button class="btn small" id="to-friend" aria-label="Play with a friend"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -320,6 +324,7 @@
     <div id="play-list"></div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
+  <button id="invite" aria-label="Join your friend's game" hidden></button>
   <div id="friend" class="sheet" hidden>
     <h2>PLAY TOGETHER</h2>
     <div id="friend-choose">
@@ -330,6 +335,7 @@
       <p>On the other device, scan this or tap JOIN and these pictures.</p>
       <div id="friend-qr"></div>
       <div id="friend-code"></div>
+      <button class="btn wide-btn" id="friend-share">SHARE LINK</button>
     </div>
     <div id="friend-join" hidden>
       <div id="friend-typed"></div>
