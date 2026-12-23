@@ -84,7 +84,7 @@ const SHELL = [
   './assets/thumbs/swingwing.webp',
   './assets/thumbs/tank.webp',
   './assets/thumbs/twinjet.webp',
-  './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Mud.js', './src/fx/Install.js',
+  './src/world/Trailers.js', './src/world/Tow.js', './src/world/Dive.js', './src/fx/Install.js',
   './src/vehicle/Skies.js',
   './src/vehicle/Everyday.js',
   './src/fx/ExtraRigs.js',

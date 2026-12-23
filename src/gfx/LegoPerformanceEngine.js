@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // 1. Dynamic resolution: Adaptive.js (re-exported here), with FSR in Upscale.js.
 // 2. Glossy ABS plastic: below. Clearcoat costs a second reflection per pixel, so only the vehicle
 //    being driven wears it; the city keeps the cheaper material.
-// 3. Instancing and batching: Kit.js (bricks), City.js (ground), fx/Mud.js, world/Train.js (gates).
+// 3. Instancing and batching: Kit.js (bricks), City.js (ground), world/Train.js (gates).
 export { createAdaptive as DynamicResolutionManager } from './Adaptive.js';
 
 const coats = new Map();
@@ -24,7 +24,7 @@ function absMaterial(plain) {
 export function gloss(group, skip) {
   group.traverse((o) => {
     const m = o.material;
-    if (!o.isMesh || !m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || skip.includes(m) || o.userData.mud) return;
+    if (!o.isMesh || !m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.transparent || skip.includes(m)) return;
     o.material = absMaterial(m);
   });
 }
