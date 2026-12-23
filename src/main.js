@@ -1,3 +1,4 @@
+import { createTapWalk } from './controls/TapWalk.js';
 import { createHorses, RIDE_VIEW } from './vehicle/Horses.js';
 import * as THREE from 'three';
 import { primeModels } from './vehicle/Models.js';
@@ -34,7 +35,6 @@ import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
-import { createMud } from './fx/Mud.js';
 import { gloss } from './gfx/LegoPerformanceEngine.js';
 import { createBrickMaterial } from './gfx/LegoMaterials.js';
 import { createInstall } from './fx/Install.js';
@@ -219,6 +219,11 @@ const horses = createHorses(scene, walker);
 const unstick = createUnstick(car, world);
 // Doors on the landmarks and airports, and the rooms behind them (walk mode only).
 const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
+walker.doors = inside.doors;
+const tapWalk = createTapWalk({ canvas, camera, walker,
+  ground: (x, z) => (inside.room?.world || world).groundAt(x, z),
+  allowed: () => walking && garageUI.hidden && !document.body.classList.contains('nohud'),
+});
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
 function leaveRoom(walk) {
   if (!inside.room) return;
@@ -802,7 +807,6 @@ missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 const trailers = createTrailers(scene, world);
-const mud = createMud(scene, world, burst, { splash: () => MOMENTS.splat(0.4) });
 const dive = createDive({ addGold: pickups.addGold });
 createInstall(document.getElementById('side'));
 // Under water the trick button is UP.
@@ -815,6 +819,20 @@ function setDive(on) {
   label();
 }
 
+// The speed slider gives the vehicle more time per frame. It is taken in several short steps, so a
+// fast setting does not skip through walls, ramps or the water's edge.
+function drive(time) {
+  const steps = Math.max(1, Math.ceil(sliders.values.speed / 100 - 0.01));
+  let s, crashed = 0, hitAt = null, landedAir = 0, sprung = -1, loopEntered = false;
+  for (let i = 0; i < steps; i++) {
+    s = car.update(time / steps, input.state, world);
+    if (s.crashed > crashed) ({ crashed, hitAt } = s);
+    landedAir = Math.max(landedAir, s.landedAir);
+    if (s.sprung >= 0) sprung = s.sprung;
+    loopEntered ||= s.loopEntered;
+  }
+  return Object.assign(s, { crashed, hitAt, landedAir, sprung, loopEntered });   // what happened on any step
+}
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
 // The vehicle's true width, height and length, measured again only when the model changes.
 const bounds = new THREE.Box3(), dims = new THREE.Vector3();
@@ -1073,7 +1091,7 @@ function loop(now) {
   }
   eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
-  const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
+  const s = railway.driving ? car.state : drive(dt * sliders.values.speed / 100);   // on the train the rails drive
   car.spin(dt * sliders.values.speed / 100, input.state.turn);
   // Stuck on something? Back onto the road by itself (land vehicles, driving only).
   if (!railway.driving && car.group.visible && !BOATS[s.type] && !FLIERS[s.type]) unstick(dt, input.state, s);
@@ -1110,7 +1128,6 @@ function loop(now) {
     pop();
   }
   const washing = wash.update(dt, s);
-  mud.update(dt, car, washing, floating);
   gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
   tyres.update(dt, car, input.state, !railway.driving);
@@ -1259,6 +1276,7 @@ const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the p
 // Indoors: only the room and the walker run, and only the room is drawn.
 function indoors(dt, raw) {
   const s = walker.update(dt, input.state, inside.room.world);
+  tapWalk.update(dt);
   engine(null);
   views.lens();
   walker.group.visible = !views.first;
@@ -1283,6 +1301,7 @@ function stroll(dt, raw, now) {
   const s = flying ? aerial.update(dt, input.state, world, heroModes.aim)
     : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world);
   heroModes.update(s);
+  tapWalk.update(dt);
   engine(null);
   riders.follow(car.group, car.state.type);
   riders.driver.visible = false;

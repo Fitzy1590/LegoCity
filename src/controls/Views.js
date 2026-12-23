@@ -10,7 +10,7 @@ const AHEAD = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.07, Math.PI
 export function createViews(camera, setBlur) {
   const box = new THREE.Box3(), seat = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3();
   const tilt = new THREE.Euler();
-  let fitted = '', first = false, cut = false;
+  let fitted = '', first = false, cut = false, yaw = 0;
   // How far to glide this frame: all the way just after a switch.
   const ease = (k) => { const step = cut ? 1 : k; cut = false; return step; };
 
@@ -71,10 +71,13 @@ export function createViews(camera, setBlur) {
         if (x > c.minX - 1 && x < c.maxX + 1 && z > c.minZ - 1 && z < c.maxZ + 1) up = Math.max(up, (c.top + 3 - s.y - 4) / k);
       }
     }
+    // The camera swings round behind gently, so turning never whirls the picture.
+    const swing = Math.atan2(Math.sin(s.heading - yaw), Math.cos(s.heading - yaw));
+    yaw += cut ? swing : swing * Math.min(1, dt * 3.5);
     // Giants are seen from a little to one side, so their shape shows.
-    const turn = s.heading - (giant?.side ?? (giant?.scale ? 0.65 : 0));
+    const turn = yaw - (giant?.side ?? (giant?.scale ? 0.65 : 0));
     camera.position.lerp(aim.set(s.x - Math.sin(turn) * far, s.y + mid + Math.min(up, MAX_UP), s.z - Math.cos(turn) * far), ease(Math.min(1, dt * 6)));
-    camera.lookAt(s.x + fx * 6, s.y + mid, s.z + fz * 6);
+    camera.lookAt(s.x + Math.sin(yaw) * 6, s.y + mid, s.z + Math.cos(yaw) * 6);
   }
 
   return {
