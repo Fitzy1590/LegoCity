@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
@@ -517,24 +518,37 @@ const square = (r, way) => [[-r, -r], [way * r, -way * r], [r, r], [-way * r, wa
 export function createCity(scene, colliders) {
   const solid = (x, z, w, d, top) =>
     colliders[colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2, top }) - 1];
-  const textures = new Map(), materials = new Map(), plane1 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const materials = new Map(), plane1 = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  let batch = null;   // while a chunk is built: its patches by material, to be drawn as one mesh each
+  // One patch of ground. The stud picture repeats through the patch's own UVs, so one material does every size.
   function ground(color, x, z, w, d, y) {
-    const key = color === ROAD ? 'road' : `${color}/${w}/${d}`;
-    if (!materials.has(key)) {
-      let map = null;
-      if (color !== ROAD) {
-        map = createStudTexture(color);
-        map.repeat.set(w / S, d / S);
-        textures.set(key, map);
-      }
-      materials.set(key, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
+    if (!materials.has(color)) {
+      const map = color === ROAD ? null : createStudTexture(color);
+      materials.set(color, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
     }
-    const m = new THREE.Mesh(plane1, materials.get(key));
-    m.scale.set(w, 1, d);
+    const geometry = plane1.clone(), uv = geometry.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / S), uv.getY(i) * (d / S));
+    const material = materials.get(color);
+    if (batch) {
+      if (!batch.has(material)) batch.set(material, []);
+      batch.get(material).push(geometry.scale(w, 1, d).translate(x, y, z));
+      return null;
+    }
+    const m = new THREE.Mesh(geometry.scale(w, 1, d), material);
     m.position.set(x, y, z);
     m.receiveShadow = true;
     scene.add(m);
     return m;
+  }
+  function layBatch() {
+    batch.forEach((list, material) => {
+      const m = new THREE.Mesh(mergeGeometries(list), material);
+      list.forEach((g) => g.dispose());
+      m.receiveShadow = true;
+      m.userData.own = true;   // its geometry goes when the chunk does
+      scene.add(m);
+    });
+    batch = null;
   }
   // A kit whose build() adds straight to the scene.
   const makeKit = () => {
@@ -633,6 +647,7 @@ export function createCity(scene, colliders) {
   function buildChunk(i, j) {
     const before = scene.children.length, first = colliders.length;
     const kit = makeKit();
+    batch = new Map();
     const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
     [-30, 30].forEach((dx) => [-30, 30].forEach((dz) => {
       const x = cx + dx, z = cz + dz;
@@ -683,6 +698,7 @@ export function createCity(scene, colliders) {
         solid(px, pz, w, d, top);
       });
     }));
+    layBatch();
     kit.build();
     const boost = boostFor(i, j);
     const rail = buildRail(scene, i, j);
@@ -697,7 +713,7 @@ export function createCity(scene, colliders) {
   function dropChunk(key, chunk) {
     api.onDrop?.(chunk);
     scene.remove(...chunk.meshes);
-    chunk.meshes.forEach((m) => { if (m.isInstancedMesh) m.dispose(); });
+    chunk.meshes.forEach((m) => { if (m.isInstancedMesh) m.dispose(); else if (m.userData.own) m.geometry.dispose(); });
     const gone = new Set(chunk.solids);
     for (let k = colliders.length - 1; k >= 0; k--) if (gone.has(colliders[k])) colliders.splice(k, 1);
     if (chunk.loop) { lanes.splice(lanes.indexOf(chunk.loop), 1); lanes.version++; }
