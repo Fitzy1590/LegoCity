@@ -183,7 +183,7 @@ const SHELL = [
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
   './src/world/Weather.js', './src/world/Mountains.js',
-  './src/fx/Effects.js',
+  './src/fx/Effects.js', './src/fx/Tyres.js',
   './assets/models/index.json',
   ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
     'dozer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
