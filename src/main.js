@@ -17,6 +17,7 @@ import { createGarage } from './world/Garage.js';
 import { createParty } from './world/Party.js';
 import { createEvents } from './world/Events.js';
 import { createTraffic } from './world/Traffic.js';
+import { createSigns } from './world/Signs.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
@@ -98,7 +99,8 @@ world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
 // Traffic wanders the world's road grid.
-const traffic = createTraffic(scene, world);
+const signs = createSigns(scene, world, burst);
+const traffic = createTraffic(scene, world, signs);
 const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
 
@@ -974,6 +976,7 @@ function loop(now) {
   pickups.update(dt, car);
   pads.update(dt, car);
   sky.update(dt, s);
+  signs.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s, input.state);
   places.update(dt, s);
@@ -1121,6 +1124,7 @@ function stroll(dt, raw, now) {
   world.city.update(s.x, s.z);
   pickups.update(dt, walker);
   sky.update(dt, s);
+  signs.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s);
   weather.update(dt, s);

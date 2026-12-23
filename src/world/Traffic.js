@@ -64,7 +64,7 @@ export function bake(type, color, material, studs = true) {
   return { mesh, parts };
 }
 
-export function createTraffic(scene, world) {
+export function createTraffic(scene, world, signs) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 });
   // One full and one stud-free shape per look, shared by every car wearing it.
   const looks = new Map();
@@ -140,7 +140,9 @@ export function createTraffic(scene, world) {
       car.mesh.geometry = away < DETAIL ? shape.geometry : shape.plain;
       car.cruise = area[1] * (0.85 + Math.random() * 0.3);
       car.v = car.cruise;
-      car.next = null;
+      car.next = car.halted = null;
+      car.halt = 0;
+      car.held = false;
       car.wait = car.parked = car.float = car.spin = car.flat = car.stuck = 0;
       car.mesh.visible = true;
       car.mesh.position.set(spot.x, 0.3, spot.z);
@@ -151,7 +153,7 @@ export function createTraffic(scene, world) {
   }
 
   // The speed a car may do now: it slows for anything in its lane ahead.
-  function allowed(car, player, crossings) {
+  function allowed(car, player, crossings, dt) {
     const p = car.mesh.position, [dx, dz] = WAYS[car.way];
     let v = car.cruise;
     // Something `ahead` of the car and within `wide` of its line: ease to a stop `gap` short.
@@ -161,13 +163,19 @@ export function createTraffic(scene, world) {
     };
     if ((player.y < 7 || player.foot) && !player.cloak) block(player.x, player.z, HIT + 3, 5);
     for (const c of crossings) if (c.shut > 0.2) block(c.x, c.z, 13, 9);
+    const left = GRID - car.t;
+    // Red lights and stop signs at the junction ahead.
+    car.held = false;
+    const sign = signs ? signs.limit(car, car.x + dx * GRID, car.z + dz * GRID, !dz, left, dt) : Infinity;
+    if (sign < v) { v = sign; car.held = true; }
     // Stuck in a tangle for a while, a car edges through the others.
     if (car.stuck > 7) return v;
-    const left = GRID - car.t;
     for (const o of cars) {
       if (o === car || o.wait > 0 || o.towed || o.float) continue;
       const q = o.mesh.position;
+      const before = v;
       block(q.x, q.z, 13, 3.5);
+      if (v < before && o.held && o.way === car.way) car.held = true;   // queueing at a light is not being stuck
       // Give way: wait while crossing traffic is in the junction ahead.
       if (left > 9 && left < 20 && (o.way - car.way) % 2 && Math.hypot(q.x - car.x - dx * GRID, q.z - car.z - dz * GRID) < 8) v = 0;
     }
@@ -275,9 +283,9 @@ export function createTraffic(scene, world) {
         else if (Math.hypot(car.mesh.position.x - player.x, car.mesh.position.z - player.z) < HIT && player.y < 7 && !player.cloak) wreck(car, onHit);
         continue;
       }
-      const target = allowed(car, player, crossings);
+      const target = allowed(car, player, crossings, dt);
       car.v += Math.max(-40 * dt, Math.min(10 * dt, target - car.v));
-      car.stuck = car.v < 1 ? car.stuck + dt : car.stuck > 7 ? car.stuck - dt * 3 : 0;
+      car.stuck = car.held ? 0 : car.v < 1 ? car.stuck + dt : car.stuck > 7 ? car.stuck - dt * 3 : 0;
       car.t += car.v * dt;
       if (car.t >= GRID) {
         const [dx, dz] = WAYS[car.way];
