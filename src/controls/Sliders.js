@@ -4,7 +4,7 @@ import { level } from '../fx/Sound.js';
 const KEY = 'legocity.tuning';
 // [id, label, min, max, default], in per cent except the camera angle (degrees from normal).
 const ROWS = [
-  ['speed', 'Speed', 50, 150, 100],
+  ['speed', 'Speed', 50, 300, 100],
   ['steer', 'Steering', 50, 150, 100],
   ['tilt', 'Camera height', -25, 30, 0],
   ['zoom', 'Camera zoom', 60, 160, 100],
