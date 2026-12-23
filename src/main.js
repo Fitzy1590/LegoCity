@@ -5,6 +5,7 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
+import { STATION } from './world/Coaster.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
@@ -81,7 +82,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
@@ -667,6 +668,23 @@ missions.addMode('MOON BUGGY', 'assets/missions/moonbuggy.jpg', () => {
   slowMo.stop();
   moon.drive();
 });
+// The rollercoaster: from GAME MODES, or drive onto the gold square at its station.
+const funfair = LANDMARKS.find((l) => l.kind === 'coaster');
+const boarding = { x: funfair.x, z: funfair.z + STATION.dz - 12 };
+function rideCoaster() {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  if (BOATS[car.state.type]) { car.setType('red', paint.red); label(); }
+  jumpTo({ x: boarding.x - 24, z: boarding.z, heading: -Math.PI / 2 }, '');   // parked beside the station for afterwards
+  car.group.visible = false;
+  moon.ride(funfair.x, funfair.z);
+}
+moon.off = () => { showScene(scene, camera); car.group.visible = true; };
+moon.rideAgain = rideCoaster;
+missions.addMode('ROLLERCOASTER', 'assets/missions/coaster.jpg', rideCoaster);
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
@@ -844,7 +862,7 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
 friends = createMultiplayer({
   scene, camera, world, traffic, toggleNight, enemies,
   wreckFx: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
-  ready: () => waited >= 150 || garageUI.hidden,
+  ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane,
@@ -894,6 +912,8 @@ document.querySelector('[aria-label="Night"]').addEventListener('click', () => f
 document.getElementById('rain').addEventListener('click', () => friends.send({ t: 'sky' }));
 
 let waited = 0;   // frames spent in the garage
+// Getting the city ready behind the garage: ask for the shaders, then hand over the city a slice a frame.
+const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -916,13 +936,14 @@ function loop(now) {
     engine(car.state);
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
-    if (++waited === 150) {
+    if (++waited === 40) precompile();
+    if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
-      warm();
+      warm(waited - WARM_FROM, WARM_STEPS);
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
-      primeModels(garage.scene);
-      renderer.compile(dive.scene, dive.camera);   // no freeze on the first dive
     }
+    if (waited === WARM_END) primeModels(garage.scene);
+    if (waited === WARM_END + 1) renderer.compileAsync(dive.scene, dive.camera);   // no freeze on the first dive
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
@@ -1036,6 +1057,7 @@ function loop(now) {
   signs.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s, input.state);
+  if (!s.airborne && s.y < 2 && car.group.visible && Math.hypot(s.x - boarding.x, s.z - boarding.z) < 8) rideCoaster();
   places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);

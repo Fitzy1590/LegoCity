@@ -4,6 +4,7 @@ import { speak } from '../../fx/Extras.js';
 import { slowMo } from '../../fx/SlowMo.js';
 import { showEnd } from '../../fx/EndScreen.js';
 import { createBuggy } from './MoonDrive.js';
+import { createRide } from '../Coaster.js';
 
 // Moon rocket: a picture countdown, up through the clouds, round a brick moon past gold and stars,
 // then home for one enormous slow motion crash. The astronaut parachutes down, the city builds
@@ -198,7 +199,8 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
   // Leave the mode at any moment: everything goes back as it was.
   function end() {
     if (!phase) return;
-    if (phase === 'buggy') {
+    if (phase === 'buggy' || phase === 'coaster') {
+      coaster?.end();
       phase = null;
       document.body.classList.remove('buggy');
       showScene(scene, null);
@@ -227,6 +229,17 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
     go('buggy');
   }
 
+  // The rollercoaster (world/Coaster.js): two laps from the seat, then the end screen.
+  let coaster = null;
+  function ride(x, z) {
+    end();
+    coaster = coaster || createRide(scene, x, z);
+    coaster.start();
+    showScene(scene, coaster.camera);
+    document.body.classList.add('buggy');
+    go('coaster');
+  }
+
   // Turn towards the arrows; hands off, towards `goal`.
   function steer(dt, input, goal, turn) {
     const yaw = input.turn || 0, pitch = (input.go ? 1 : 0) - (input.back ? 1 : 0);
@@ -248,6 +261,19 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
     if (!phase) return false;
     t += raw;
     if (phase === 'buggy') { buggy.update(dt, raw, input, aspect); return true; }
+    if (phase === 'coaster') {
+      const laps = coaster.update(dt, raw, input, aspect);
+      follow(look.copy(coaster.camera.position).setY(0));
+      if (laps >= 2) {
+        end();
+        api.off();
+        showEnd({ title: 'WHEEE!', count: 2, labels: { again: 'Ride again' }, onAgain: () => api.rideAgain(), onRoam: () => {},
+          onChoose: () => document.getElementById('play')?.click() });
+        return false;
+      }
+      effects.update(dt, coaster.camera);
+      return true;
+    }
     if (camera.aspect !== aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); }
     ship.flame.scale.y = 0.8 + Math.random() * 0.45;
 
@@ -402,6 +428,6 @@ export function createMoon({ scene, world, effects, follow, showScene, addGold }
     return true;
   }
 
-  const api = { start, drive, rover: buggy.car, update, end, camera, get phase() { return phase; }, again: null, home: null };
+  const api = { start, drive, ride, off: null, rideAgain: null, rover: buggy.car, update, end, camera, get phase() { return phase; }, again: null, home: null };
   return api;
 }
