@@ -894,7 +894,8 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
   actions[name] = (c) => { run(c); friends?.send({ t: type }); };
 }
 friends = createMultiplayer({
-  scene, camera, world, traffic, toggleNight,
+  scene, camera, world, traffic, toggleNight, enemies,
+  wreckFx: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
   ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
