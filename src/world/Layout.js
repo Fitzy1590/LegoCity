@@ -63,6 +63,7 @@ export const DESERT = { x: Math.cos(away) * 2700, z: Math.sin(away) * 2700 };
 export const LANDMARKS = [
   { kind: 'colosseum', x: -2400, z: 0 }, { kind: 'liberty', x: -2400, z: 960 },
   { kind: 'eiffel', x: 1920, z: 0 }, { kind: 'opera', x: 1920, z: 960 }, { kind: 'bigben', x: 1920, z: -960 },
+  { kind: 'castle', x: -2400, z: -960 }, { kind: 'coaster', x: 1920, z: 1920 },
 ];
 for (const kind of ['pyramids', 'uluru']) {
   const clear = (x, z) => !inAdelaide(x, z) && Math.abs(x - 420) > 200 && Math.abs(x - FREEWAY.x) > 200

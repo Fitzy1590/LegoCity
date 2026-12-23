@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
 import { roll } from '../gfx/Kit.js';
+import { RACE_SPECS } from './Racers.js';
 import { FLIERS } from './Plane.js';
 import { BOATS, sailBoat } from './Boats.js';
 import { sizeOf } from './Scale.js';
@@ -33,6 +34,31 @@ export function createVehicle(scene, type = 'red') {
     buildModel(group, t, color, { roll: true });
     group.userData.base = state.size;
     group.scale.setScalar(state.size);
+    span = FLIERS[t] ? measure() : null;
+  }
+  let span = null;   // half the wingspan and half the length of an aircraft, in world units
+  function measure() {
+    const turn = group.quaternion.clone(), at = group.position.clone();
+    group.quaternion.identity();
+    group.position.set(0, 0, 0);
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group);
+    group.quaternion.copy(turn);
+    group.position.copy(at);
+    return { wing: Math.max(-box.min.x, box.max.x), length: Math.max(-box.min.z, box.max.z) };
+  }
+
+  // The first point along the wings or the fuselage that is inside collider c, or null.
+  function clipped(c) {
+    const sin = Math.sin(state.heading), cos = Math.cos(state.heading);
+    for (const [half, ax, az] of [[span.wing, cos, -sin], [span.length, sin, cos]]) {
+      for (let d = -half; ; d = Math.min(half, d + 4)) {
+        const x = state.x + ax * d, z = state.z + az * d;
+        if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) return [x, z];
+        if (d >= half) break;
+      }
+    }
+    return null;
   }
 
   // Per-frame events: crashed = impact speed (0 if none), landedAir = airtime in s (0 if none),
@@ -59,6 +85,7 @@ export function createVehicle(scene, type = 'red') {
 
   function collide(colliders, rampAt) {
     state.crashed = 0;
+    state.hitAt = null;   // where a wing or tail hit, when it was not the middle of the aircraft
     const radius = RADIUS * Math.max(0.7, Math.min(2, state.size || 1));   // bigger vehicles, bigger hit box
     for (let i = colliders.length - 1; i >= 0; i--) {
       const c = colliders[i];
@@ -70,7 +97,14 @@ export function createVehicle(scene, type = 'red') {
       // A ramp's own walls only keep cars out from the sides and back. They use a slim hit box, so
       // tanks and trucks fit between them, and never hold a car that is up on that ramp.
       const reach = c.ramp ? Math.min(radius, 4) : radius;
-      if (d2 >= reach * reach || (c.ramp && rampAt?.(state.x, state.z)?.jump === c.ramp)) continue;
+      let tip = null;
+      if (d2 >= reach * reach) {
+        // Wings and tail break buildings too. The city wall and ramps only stop the middle.
+        if (!span || d2 > (Math.max(span.wing, span.length) + 3) ** 2) continue;   // nowhere near
+        if (c.wall || c.ramp || state.cloak || !world.smash || !(tip = clipped(c))) continue;
+        state.hitAt = tip;
+      }
+      if (c.ramp && rampAt?.(state.x, state.z)?.jump === c.ramp) continue;
       if (!c.wall && (state.cloak || state.y > c.top)) continue;   // cloaked: slip through   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
@@ -161,7 +195,8 @@ export function createVehicle(scene, type = 'red') {
     if (flying) input = {};
     const boosting = input.go && input.boost;
     const ringBoost = state.ringTimer > 0;
-    const cap = boosting || ringBoost ? BOOST_SPEED : MAX_SPEED;
+    const quick = RACE_SPECS[state.type]?.[1] || 1;   // race cars are faster than everything else
+    const cap = (boosting || ringBoost ? BOOST_SPEED : MAX_SPEED) * quick;
     if (input.go) state.speed = Math.min(cap, state.speed + (boosting ? 2 : 1) * ACCEL * dt);
     else if (input.back) state.speed = Math.max(-MAX_REVERSE, state.speed - ACCEL * dt);
     else if (flying) state.speed = state.jump.speed;
@@ -172,7 +207,7 @@ export function createVehicle(scene, type = 'red') {
     if (state.padTimer && !input.back) state.speed = Math.max(state.speed, state.padSpeed);
 
     const turn = input.turn || 0;
-    state.heading += turn * (input.steer || 1) * TURN_RATE * (state.speed / MAX_SPEED) * dt;  // negative speed reverses steering
+    state.heading += turn * (input.steer || 1) * TURN_RATE * (quick > 1 ? Math.max(-1, Math.min(1, state.speed / MAX_SPEED)) : state.speed / MAX_SPEED) * dt;   // quick cars don't twitch  // negative speed reverses steering
 
     // Loop entry: driving in at speed from the left, at ground level, heading along +x.
     const L = w.loop;

@@ -55,7 +55,7 @@ body.arrows #steer, body:not(.arrows) .pad.steer button.arrow { display: none; }
 #steering div button { height: 120px; border-radius: 20px; background: #334155; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
 #steering div button.lit { background: #00B8C4; color: #0F172A; }
 #steering svg { width: 70px; height: 70px; }
-#steering-open::after { content: "STEERING"; }
+#steering-open::after { content: "CONTROLS"; }
 #steering-open svg { width: 1.3em; height: 1.3em; }
 @media (orientation: landscape) and (max-height: 520px) { #steering div { grid-template-columns: repeat(4, 132px); } #steering h2 { display: none; } }
 /* Very short screens: a smaller wheel, clear of the mission card above it. */
@@ -103,14 +103,14 @@ export function createSteering(input) {
     const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
     return Math.hypot(x, y) < 16 ? null : Math.atan2(y, x) * 180 / Math.PI;
   }
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
+  function grab(e) {
     if (shown === 'tilt') { zero = null; return; }
     finger = e.pointerId;
     pad.setPointerCapture?.(finger);
     pad.classList.add('on');
     from = shown === 'wheel' || shown === 'helm' ? round(e) : e.clientX;
-  });
+  }
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); grab(e); });
   pad.addEventListener('pointermove', (e) => {
     if (e.pointerId !== finger) return;
     if (shown === 'wheel' || shown === 'helm') {
@@ -189,6 +189,7 @@ export function createSteering(input) {
 
   return {
     sheet,
+    grab,   // a thumb that called the control to it (controls/Layout.js)
     // Which vehicle is being steered: 'wheel' (land), 'yoke' (flying), 'helm' (boat) or 'foot'.
     craft(next) { if (next !== craft) { craft = next; render(); } },
     reset() { pick('slider'); },

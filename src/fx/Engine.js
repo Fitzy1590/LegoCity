@@ -6,6 +6,7 @@ import { FLIERS } from '../vehicle/Plane.js';
 
 // [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
+  racearrow: ['race0', 0.85, 2.2], racecomet: ['race2', 0.95, 2.5], racefalcon: ['race4', 1.05, 2.8], racebolt: ['race0', 1.15, 3.1], raceblaze: ['race2', 1.25, 2.2], racethunder: ['race4', 0.85, 2.5], racebruiser: ['race0', 0.95, 2.8], racerally: ['race2', 1.05, 3.1], racestocker: ['race4', 1.15, 2.2], racezoom: ['race0', 1.25, 2.5], raceslider: ['race2', 0.85, 2.8], racespeedster: ['race4', 0.95, 3.1], racehotrod: ['race0', 1.05, 2.2], racedragster: ['race2', 1.15, 2.5], racestreak: ['race4', 1.25, 2.8],
   models: ['hover', 1.05, 2.3], model3: ['hover', 1.15, 2.5], modelx: ['hover', 0.95, 2.1], modely: ['hover', 1.1, 2.4], cybertruck: ['hover', 0.6, 1.5, 1.2], roadster: ['hover', 1.3, 3], teslasemi: ['hover', 0.45, 1.1, 1.2],
 
   lighttank: ['race1', 0.45, 1, 1.2], heavytank: ['deep', 0.35, 0.6, 1.5], rockettank: ['mech', 0.45, 0.75, 1.3], aatank: ['growl', 0.5, 0.9, 1.3],

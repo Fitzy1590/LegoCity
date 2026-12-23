@@ -5,8 +5,10 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
+import { STATION } from './world/Coaster.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
+import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
@@ -30,6 +32,8 @@ import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
 import { createMud } from './fx/Mud.js';
+import { gloss } from './gfx/LegoPerformanceEngine.js';
+import { createBrickMaterial } from './gfx/LegoMaterials.js';
 import { createInstall } from './fx/Install.js';
 import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
@@ -53,6 +57,7 @@ import { createAccessories } from './vehicle/Accessories.js';
 import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
+import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -78,7 +83,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { renderer, scene, camera, follow, update, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
@@ -90,11 +95,13 @@ nightButton.addEventListener('click', () => {
 });
 const input = createInput(document);
 const steering = createSteering(input);
+const layout = createLayout(steering);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
+const tyres = createTyres(scene);
 const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
@@ -372,7 +379,7 @@ document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pres
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 // The Tesla section swaps the paint dots for Tesla's own colours.
 function paints(tab) {
-  if (!['car', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
   garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
 }
 garageUI.addEventListener('click', (e) => {
@@ -567,6 +574,7 @@ document.getElementById('tuning-reset').addEventListener('click', () => {
   if (!foesOn) press('foes');
   if (slowMo.wrecks) press('slowmo');
   steering.reset();
+  layout.reset();
   if (localStorage.getItem('legocity.clean') === '1') press('clean');
   extras.reset();
   weather.reset();
@@ -664,6 +672,31 @@ function enterMoon() {
 moon.again = enterMoon;
 moon.home = () => { leaveMoon(); jumpTo(world.roadPoint(0, 40), ''); };
 missions.addMode('MOON', 'assets/missions/moon.jpg', enterMoon);
+missions.addMode('MOON BUGGY', 'assets/missions/moonbuggy.jpg', () => {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  moon.drive();
+});
+// The rollercoaster: from GAME MODES, or drive onto the gold square at its station.
+const funfair = LANDMARKS.find((l) => l.kind === 'coaster');
+const boarding = { x: funfair.x, z: funfair.z + STATION.dz - 12 };
+function rideCoaster() {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  if (BOATS[car.state.type]) { car.setType('red', paint.red); label(); }
+  jumpTo({ x: boarding.x - 24, z: boarding.z, heading: -Math.PI / 2 }, '');   // parked beside the station for afterwards
+  car.group.visible = false;
+  moon.ride(funfair.x, funfair.z);
+}
+moon.off = () => { showScene(scene, camera); car.group.visible = true; };
+moon.rideAgain = rideCoaster;
+missions.addMode('ROLLERCOASTER', 'assets/missions/coaster.jpg', rideCoaster);
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
@@ -840,7 +873,7 @@ for (const [name, type] of [['trigger', 'act'], ['second', 'second']]) {
 }
 friends = createMultiplayer({
   scene, camera, world, traffic, toggleNight,
-  ready: () => waited >= 150 || garageUI.hidden,
+  ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane,
@@ -890,6 +923,8 @@ document.querySelector('[aria-label="Night"]').addEventListener('click', () => f
 document.getElementById('rain').addEventListener('click', () => friends.send({ t: 'sky' }));
 
 let waited = 0;   // frames spent in the garage
+// Getting the city ready behind the garage: ask for the shaders, then hand over the city a slice a frame.
+const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 function loop(now) {
   const raw = Math.min((now - last) / 1000, 0.05);
@@ -905,20 +940,21 @@ function loop(now) {
   const dt = raw * (jump ? hang : slowMo.scale(now));
 
   input.ease(raw, walking || dogfight.on || moon.phase ? 0 : car.state.speed);
-  steering.craft(walking ? 'foot' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
+  steering.craft(walking ? 'foot' : moon.phase === 'buggy' ? 'wheel' : dogfight.on || flight.on || moon.phase || FLIERS[car.state.type] ? 'yoke' : BOATS[car.state.type] ? 'helm' : 'wheel');
   zoomLens();
   const inGarage = !garageUI.hidden;
   if (inGarage) {
     engine(car.state);
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
-    if (++waited === 150) {
+    if (++waited === 40) precompile();
+    if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
-      warm();
+      warm(waited - WARM_FROM, WARM_STEPS);
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
-      primeModels(garage.scene);
-      renderer.compile(dive.scene, dive.camera);   // no freeze on the first dive
     }
+    if (waited === WARM_END) primeModels(garage.scene);
+    if (waited === WARM_END + 1) renderer.compileAsync(dive.scene, dive.camera);   // no freeze on the first dive
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
     const beside = panel.left > W * 0.2;
@@ -938,7 +974,7 @@ function loop(now) {
     return;
   }
   if (moon.phase) {
-    engine(null);
+    if (moon.phase !== 'buggy') engine(null);   // the rover has its own motor
     world.city.update(car.state.x, car.state.z);
     burst.update(dt);
     moon.update(dt, raw, input.state, canvas.clientWidth / canvas.clientHeight);
@@ -1018,7 +1054,9 @@ function loop(now) {
   }
   const washing = wash.update(dt, s);
   mud.update(dt, car, washing, floating);
+  gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
+  tyres.update(dt, car, input.state, !railway.driving);
   if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
@@ -1031,6 +1069,7 @@ function loop(now) {
   signs.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s, input.state);
+  if (!s.airborne && s.y < 2 && car.group.visible && Math.hypot(s.x - boarding.x, s.z - boarding.z) < 8) rideCoaster();
   places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
@@ -1044,6 +1083,7 @@ function loop(now) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
+    if (s.hitAt) [blast[0], blast[2]] = s.hitAt;
     effects.explode(...blast);
     actions.tyres(blast[0], blast[1], blast[2]);
     buzz([60, 40, 90]);

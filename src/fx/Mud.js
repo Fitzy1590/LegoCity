@@ -1,6 +1,7 @@
 // Muddy puddles: drive through one and flat splats cake the lower bricks and wheels. They dry and
 // drop off after 20 seconds, or wash off at once in the car wash or deep water.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const MAX = 200, PER_PUDDLE = 140, DRY = 20, FLAKE = 3;   // mud starts dropping FLAKE s before DRY
 const REACH = 8, KEEP = 220, BUBBLES = 40, LOW = 0.55;  // mud stays on the lower part of the vehicle
@@ -24,15 +25,17 @@ export function createMud(scene, world, burst, { splash }) {
   const edge = flat(0x8a6236, 0.8, 1), wet = flat(0x3d2410, 0.08, 2), shine = flat(0x6a4a2a, 0.03, 3);
   const rim = blob(26, 0.28, 1), middle = blob(22, 0.35, 2), glint = blob(12, 0.4, 3), drop = blob(9, 0.3, 4);
   const clod = new THREE.DodecahedronGeometry(1, 0);
-  function puddle() {
-    const g = new THREE.Group();
+  // The first few are close to the start; far ones move to a road near the player.
+  const puddles = [[24, 0], [-40, -60], [0, 60], [60, 90], [-90, 0], [0, -110]].map(([x, z]) => new THREE.Vector3(x, 0.36, z));
+  // All the puddles share one shape per kind of mud: four draws for the lot.
+  const sheets = (() => {
+    const parts = new Map([[edge, []], [wet, []], [shine, []], [caked, []]]), o = new THREE.Object3D();
     const add = (geo, mat, x, y, z, sx, sz = sx, sy = 1) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      m.rotation.y = x + z;
-      m.userData.debris = true;
-      g.add(m);
+      o.position.set(x, y, z);
+      o.scale.set(sx, sy, sz);
+      o.rotation.y = x + z;
+      o.updateMatrix();
+      parts.get(mat).push(geo.clone().applyMatrix4(o.matrix));
     };
     add(rim, edge, 0, 0, 0, 8.4, 7.2);
     add(middle, wet, 0.4, 0.03, -0.3, 6.2, 5.2);
@@ -43,15 +46,22 @@ export function createMud(scene, world, burst, { splash }) {
       add(drop, edge, Math.cos(a) * r, 0.02, Math.sin(a) * r * 0.85, 0.5 + (i % 4) * 0.3);
     }
     for (let i = 0; i < 6; i++) add(clod, caked, Math.cos(i * 1.9) * 5.5, 0.1, Math.sin(i * 1.9) * 4.6, 0.7, 0.6, 0.35);
-    scene.add(g);
-    return g;
-  }
-  // The first few are close to the start; far ones move to a road near the player.
-  const puddles = [[24, 0], [-40, -60], [0, 60], [60, 90], [-90, 0], [0, -110]].map(([x, z]) => {
-    const g = puddle();
-    g.position.set(x, 0.36, z);
-    return g;
-  });
+    return [...parts].map(([material, list]) => {
+      const mesh = new THREE.InstancedMesh(mergeGeometries(list), material, puddles.length);
+      mesh.userData.debris = true;
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return mesh;
+    });
+  })();
+  const lay = () => {
+    const at = new THREE.Matrix4();
+    sheets.forEach((mesh) => {
+      puddles.forEach((p, i) => mesh.setMatrixAt(i, at.makeTranslation(p.x, p.y, p.z)));
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  };
+  lay();
 
   const bubbles = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2),
     new THREE.MeshStandardMaterial({ color: 0xdff6ff, roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false }), BUBBLES);
@@ -212,11 +222,11 @@ export function createMud(scene, world, burst, { splash }) {
     const s = car.state;
     if (s.type !== type) { type = s.type; strip(); }
     for (const pool of puddles) {
-      if (Math.hypot(pool.position.x - s.x, pool.position.z - s.z) > KEEP) {
+      if (Math.hypot(pool.x - s.x, pool.z - s.z) > KEEP) {
         const at = world.roadPoint(s.x + Math.sin(s.heading) * 150 + Math.random() * 80 - 40, s.z + Math.cos(s.heading) * 150 + Math.random() * 80 - 40);
-        if (at) pool.position.set(at.x, 0.36, at.z);
+        if (at) { pool.set(at.x, 0.36, at.z); lay(); }
       }
-      const on = s.y < 1.5 && Math.hypot(pool.position.x - s.x, pool.position.z - s.z) < REACH;
+      const on = s.y < 1.5 && Math.hypot(pool.x - s.x, pool.z - s.z) < REACH;
       if (on && inside !== pool) {
         inside = pool;
         coat(car, Math.min(MAX, level + PER_PUDDLE));
