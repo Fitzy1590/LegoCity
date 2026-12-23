@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v149';
+const CACHE = 'legocity-v150';
 const SHELL = [
   './assets/thumbs/blackcab.webp',
   './assets/thumbs/maxitaxi.webp',
@@ -159,7 +159,7 @@ const SHELL = [
   './src/world/District.js', './src/world/Targets.js', './src/world/Toys.js', './src/fx/Pals.js', './src/fx/EndScreen.js', './src/world/Dogfight.js', './src/world/Flight.js', './assets/missions/flight.jpg', './assets/missions/dogfight.jpg',
   './src/world/Smash.js',
   './src/world/Garage.js',
-  './src/world/Party.js',
+  './src/world/Events.js', './src/world/Party.js',
   './src/world/Traffic.js', './src/world/KartRace.js',
   './src/world/Missions.js', './src/world/modes/FireEngineMode.js', './src/world/modes/MoonMode.js', './src/world/modes/GarbageTruckMode.js', './src/world/modes/PoliceChaseMode.js',
   ...['fire', 'police', 'delivery', 'taxi', 'pigs', 'build', 'boards', 'race', 'garbage', 'zoo', 'kart', 'moon'].map((n) => `./assets/missions/${n}.jpg`),
