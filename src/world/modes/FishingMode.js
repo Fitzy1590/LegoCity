@@ -69,7 +69,7 @@ export function startFishing(ctx, s) {
   box(bobber, 0xf4f4f4, 0, -0.6, 0, 2, 1.4, 2);
   box(bobber, 0xc91a09, 0, 0.8, 0, 2, 1.4, 2);
   const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff }));
+  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));   // no ink outline round it
   line.frustumCulled = false;
   group(0, 0).add(line);
 
