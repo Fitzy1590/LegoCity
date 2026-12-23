@@ -149,7 +149,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
 
   function guide(s, t) {
-    beacon.visible = !!target;
+    beacon.visible = !!target && !target.plain;
     const away = target ? Math.hypot(target.x - s.x, target.z - s.z) : 0;
     if (target) beacon.position.set(target.x, 0, target.z);
     const a = target ? Math.atan2(target.x - s.x, target.z - s.z) : 0;
