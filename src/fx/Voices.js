@@ -237,6 +237,19 @@ export const GIANT_VOICES = {
     step: step(31, 0.5, [[0.06, { len: 0.18, noise: 2, low: 0.85, fall: 0.15 }]]) },
 };
 
+Object.assign(GIANT_VOICES, {
+  EMBERJAW: { roar: beast(105, 38, 2, 22, 2.8), step: step(28, 0.55) },
+  'BABY EMBER': { roar: sound(...times(2, 0.28, { len: 0.24, f: arc(520, 900, 0.24), saw: 0.4, rise: 0.03, fall: 0.1 })), step: step(70, 0.2) },
+  'GRUMBO APE': { roar: sound(...times(6, 0.13, { len: 0.1, f: line(190, 80, 0.1), noise: 3, low: 0.12, fall: 0.08, drive: 3 })), step: step(36, 0.4) },
+  'SKY DRAGON': { roar: beast(260, 90, 1.5, 17, 2), step: step(40, 0.35) },
+  HYDRA: { roar: sound([0, { len: 1.4, noise: 3, low: 0.8, am: 24, depth: 0.6, rise: 0.1, fall: 0.5 }], [0.1, { len: 1, f: wobble(arc(150, 320, 1), 11, 0.2), saw: 0.8, fall: 0.3, drive: 2 }]), step: step(44, 0.35) },
+  KRAKEN: { roar: sound([0, { len: 1.7, f: wobble(arc(70, 210, 1.7), 7, 0.35), saw: 0.5, noise: 1, low: 0.2, fall: 0.5 }]), step: step(50, 0.3) },
+});
+Object.assign(MOMENTS, {
+  laser: sound([0, { len: 1.3, f: wobble(line(1500, 700, 1.3), 30, 0.12), saw: 0.6, rise: 0.03, fall: 0.3, drive: 1.5 }]),
+  flame: sound([0, { len: 1.5, noise: 4, low: 0.2, am: 18, depth: 0.5, rise: 0.15, fall: 0.5, drive: 2 }]),
+});
+
 // The big jump-and-land, and the sound of each special move (the roar plays with it).
 const slam = (hz, len, more = []) => sound([0, { len, f: line(hz * 3, hz * 0.6, len * 0.5), noise: 5, low: 0.05, rise: 0.004, fall: len * 0.85, drive: 3.5 }],
   ...[0.12, 0.23, 0.31, 0.46].map((at) => [at, { len: 0.1, f: line(600 - at * 500, 200, 0.1), noise: 2, low: 0.3, fall: 0.08 }]), ...more);
@@ -258,6 +271,7 @@ const moves = {
       ...[0.3, 0.45, 0.7, 0.85, 1.1, 1.35].map((at, i) => [at, note(1900 + (i * 5 % 4) * 320, 0.22, { drive: 0.6 })]))],
 };
 for (const [name, [stomp, special]] of Object.entries(moves)) Object.assign(GIANT_VOICES[name], { stomp, special });
+for (const [name, hz] of [['EMBERJAW', 28], ['BABY EMBER', 70], ['GRUMBO APE', 34], ['SKY DRAGON', 40], ['HYDRA', 44], ['KRAKEN', 50]]) GIANT_VOICES[name].stomp = slam(hz, 1);
 
 // The mountain volcano erupting; louder the closer you are.
 MOMENTS.erupt = sound([0, { len: 2.6, f: line(48, 30, 2.6), noise: 5, low: 0.03, am: 9, depth: 0.4, rise: 0.15, fall: 1.8, drive: 2.5 }],

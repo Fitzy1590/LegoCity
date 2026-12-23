@@ -17,7 +17,7 @@ export function createAdaptive(dpr, onChange) {
     try { localStorage.setItem(KEY, api.scale.toFixed(2)); } catch { /* not remembered */ }
     onChange();
   };
-  let last = 0, before = 0, first = 0, total = 0, count = 0, slow = 0, calm = 0, patience = 4, raised = false;
+  let last = 0, before = 0, first = 0, total = 0, count = 0, slow = 0, calm = 0, patience = 4, bad = 0, raised = 0;   // raised: windows left in which a slow one blames the last step up
 
   function frame(now) {
     const ms = now - last;
@@ -32,19 +32,27 @@ export function createAdaptive(dpr, onChange) {
     if (total < WINDOW_MS) return;
     const average = total / count, share = slow / count;
     total = count = slow = 0;
+    const blame = raised;
+    raised = Math.max(0, raised - 1);
     if (average > 17.5 || share > 0.1) {
       calm = 0;
-      if (raised) patience = Math.min(patience * 2, 60);   // that step up was too much: wait longer
-      raised = false;
+      if (++bad < 2 && average <= 30) { raised = blame; return; }   // one rough half second says little
+      bad = 0;
+      if (blame) patience = Math.min(patience * 2, 16);   // that step up was too much: wait longer
+      raised = 0;
       if (api.scale > MIN) api.scale = Math.max(MIN, api.scale * (average > 30 ? 0.75 : 0.87));
       else if (api.shadowEvery < 4) api.shadowEvery = 4;
       else if (api.output > lean) api.output = lean;
       else if (api.farView) api.farView = false;
       else return;
       changed();
-    } else if (average < 17.2 && share < 0.03 && ++calm >= patience) {
+      return;
+    }
+    bad = 0;
+    if (blame === 1) patience = Math.max(4, patience >> 1);   // the last step up held
+    if (average < 17.2 && share < 0.05 && ++calm >= patience) {
       calm = 0;
-      raised = true;
+      raised = 8;
       if (!api.farView) api.farView = true;
       else if (api.output < full) api.output = full;
       else if (api.shadowEvery > 2) api.shadowEvery = 2;
