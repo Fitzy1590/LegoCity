@@ -1034,6 +1034,7 @@ function loop(now) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
+    if (s.hitAt) [blast[0], blast[2]] = s.hitAt;
     effects.explode(...blast);
     actions.tyres(blast[0], blast[1], blast[2]);
     buzz([60, 40, 90]);
