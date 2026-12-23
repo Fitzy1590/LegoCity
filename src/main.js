@@ -31,6 +31,8 @@ import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
 import { createMud } from './fx/Mud.js';
+import { gloss } from './gfx/LegoPerformanceEngine.js';
+import { createBrickMaterial } from './gfx/LegoMaterials.js';
 import { createInstall } from './fx/Install.js';
 import { createPads } from './world/Pads.js';
 import { createWeapons, ARMED } from './fx/Weapons.js';
@@ -1015,6 +1017,7 @@ function loop(now) {
   }
   const washing = wash.update(dt, s);
   mud.update(dt, car, washing, floating);
+  gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
   tyres.update(dt, car, input.state, !railway.driving);
   if (washing === 'in') MOMENTS.wash(0.3);
