@@ -60,6 +60,7 @@ const SHELL = [
   './assets/missions/train.jpg',
   './assets/missions/moonbuggy.jpg',
   './src/world/modes/MoonDrive.js',
+  './src/world/Castle.js',
   './assets/thumbs/aatank.webp',
   './assets/thumbs/amphib.webp',
   './assets/thumbs/armoured.webp',
