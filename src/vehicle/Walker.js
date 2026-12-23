@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { DRIVERS, fig } from './Accessories.js';
 
-const WALK = 14, RUN = 30, TURN = 2.6, RADIUS = 2, JUMP_VY = 34, GRAVITY = 90;
+const WALK = 14, RUN = 30, TURN = 2.2, RADIUS = 2, JUMP_VY = 34, GRAVITY = 90;
+const HOP = 5;   // anything this low is hopped over without being asked
+const ROUND = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3];   // ways to look for a way past
 const SINK = -2.5;   // how deep the figure sits while swimming
 const PLAIN = (kit) => fig(kit, { legs: 'blue', torso: 'red', extra: () => kit.cyl('yellow', 0, 5.7, 0, 1.1, 0.6) });
 
@@ -16,6 +18,7 @@ export function createWalker(scene) {
     type: 'walker', x: 0, y: 0, z: 0, heading: 0, speed: 0, vy: 0, airborne: false, airtime: 0,
     jump: null, loop: null, crashed: 0, landedAir: 0, sprung: -1, ringTimer: 0, padTimer: 0,
     seat: 0, halt: false,   // on a horse (vehicle/Horses.js): saddle height, and pulled up
+    goto: null,   // a tapped spot to walk to (controls/TapWalk.js)
   };
   let legs = [], stride = 0, wearing = '', size = null;
 
@@ -91,7 +94,7 @@ export function createWalker(scene) {
   }
 
   function start(x, y, z, heading) {
-    Object.assign(state, { x, y, z, heading, speed: 0, vy: 0, airborne: y > 0, airtime: 0, seat: 0, halt: false });
+    Object.assign(state, { x, y, z, heading, speed: 0, vy: 0, airborne: y > 0, airtime: 0, seat: 0, halt: false, goto: null });
     group.scale.setScalar(1);
     group.visible = true;
   }
@@ -128,6 +131,38 @@ export function createWalker(scene) {
     }
   }
 
+  const hit = (world, a, far, pick) => {
+    const x = state.x + Math.sin(a) * far, z = state.z + Math.cos(a) * far;
+    return world.colliders.some((c) => pick(c.top - state.y) && x > c.minX - RADIUS && x < c.maxX + RADIUS && z > c.minZ - RADIUS && z < c.maxZ + RADIUS);
+  };
+  const turnTo = (a, rate) => { const d = Math.atan2(Math.sin(a - state.heading), Math.cos(a - state.heading)); state.heading += Math.max(-rate, Math.min(rate, d)); };
+  // The way nearest `want` that is not walled off.
+  const open = (world, want) => want + (ROUND.find((a) => !hit(world, want + a, 3, (h) => h > HOP) && !hit(world, want + a, 7, (h) => h > HOP)) ?? 0);
+
+  // Helping little hands: walking to a tapped spot, and going round or over whatever is in the way.
+  function help(dt, input, world, running) {
+    if (input.go || input.back || Math.abs(input.turn || 0) > 0.1) state.goto = null;
+    const to = state.goto, clear = !size && !state.seat && !running;
+    // Never steered away from a front door.
+    const door = doors.some((d) => Math.abs(state.x - d.x) < 14 && Math.abs(state.z - d.z) < 14);
+    if (to) {
+      const d = Math.hypot(to.x - state.x, to.z - state.z);
+      if (d < to.best - 1) Object.assign(to, { best: d, waited: 0 }); else to.waited += dt;
+      if (d < (size || state.seat ? 6 : 2) || to.waited > 2.5) {
+        state.goto = null;
+        if (state.seat) { state.halt = true; state.speed = 0; }
+        return;
+      }
+      const want = Math.atan2(to.x - state.x, to.z - state.z);
+      turnTo(clear && !door && d > 6 ? open(world, want) : want, 5 * dt);
+      if (state.seat) state.halt = false;
+      state.speed = state.seat ? 24 : Math.min((size?.walk ?? WALK) * 1.4, d * 4);
+    } else if (clear && !door && input.go && Math.abs(input.turn || 0) <= 0.1 && hit(world, state.heading, 4, (h) => h > HOP)) {
+      turnTo(open(world, state.heading), 3.5 * dt);
+    }
+    if (clear && state.speed > 0 && !state.airborne && hit(world, state.heading, 3, (h) => h > 0.8 && h <= HOP)) jump();
+  }
+
   function update(dt, input, world) {
     const running = input.go && input.boost;
     state.crashed = 0;
@@ -140,6 +175,7 @@ export function createWalker(scene) {
       state.speed = input.back ? -8 : state.halt ? 0 : input.boost ? 48 : 32;
     }
     state.heading += (input.turn || 0) * TURN * dt;
+    help(dt, input, world, running);
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
     collide(world, running && !state.seat);   // horses never smash
@@ -177,5 +213,6 @@ export function createWalker(scene) {
     step(dt);
   }
 
-  return { pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
+  let doors = [];
+  return { set doors(list) { doors = list; }, pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
 }

@@ -13,6 +13,7 @@ const vertexShader = /* glsl */`
 
 const EASU = /* glsl */`
   uniform sampler2D tDiffuse;
+  uniform vec2 used;   // the part of the picture in use, in pixels
   varying vec2 vUv;
   ivec2 ip, last;
   vec3 tap(int x, int y) { return texelFetch(tDiffuse, clamp(ip + ivec2(x, y), ivec2(0), last), 0).rgb; }
@@ -34,9 +35,8 @@ const EASU = /* glsl */`
     aW += w;
   }
   void main() {
-    ivec2 size = textureSize(tDiffuse, 0);
-    last = size - 1;
-    vec2 pp = vUv * vec2(size) - 0.5, f = fract(pp);
+    last = ivec2(used) - 1;
+    vec2 pp = vUv * used - 0.5, f = fract(pp);
     ip = ivec2(floor(pp));
     //     b c
     //   e f g h
@@ -102,7 +102,8 @@ export function createUpscaler() {
   const rt = () => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
   const small = rt(), big = rt();
   const pass = (fragmentShader, uniforms) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms }));
-  const easu = pass(EASU, { tDiffuse: { value: small.texture } });
+  const used = { value: new THREE.Vector2() };
+  const easu = pass(EASU, { tDiffuse: { value: small.texture }, used });
   const rcas = pass(RCAS, { tDiffuse: { value: big.texture }, con: { value: 2 ** -0.2 } });
 
   // `small` is where the caller draws the graded picture; run() then puts it on the screen.
@@ -112,8 +113,9 @@ export function createUpscaler() {
     renderer.setRenderTarget(null);
     rcas.render(renderer);
   }
+  // The caller sizes `small`.
   function setSize(w, h, outW, outH) {
-    small.setSize(w, h);
+    used.value.set(w, h);
     big.setSize(outW, outH);
   }
   return { small, setSize, run };
