@@ -104,7 +104,7 @@ export function createSmash(scene, burst) {
     if (c.obj) {
       c.obj.updateWorldMatrix(true, true);
       const meshes = [];
-      c.obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) meshes.push(o); });
+      c.obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.debris) meshes.push(o); });
       // Points taken from the model's own surface, each with the colour found there.
       for (const o of meshes) {
         const pos = o.geometry.attributes.position, groups = o.geometry.groups, mats = [].concat(o.material);
