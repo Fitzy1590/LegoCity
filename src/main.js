@@ -490,9 +490,11 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.
 addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controller's right stick
 
 // The menu's map: tap anywhere on it to be put on the nearest road there.
-const map = createMap(document.getElementById('map'), car, (x, z) => {
+// A picture on the map does what its button does.
+const goTo = (place) => document.querySelector(`#places [data-place="${place}"]`).click();
+const map = createMap(document.getElementById('map'), car, (x, z, place) => {
   setGarage(false);
-  jumpTo(arrive(x, z), '');
+  if (place) goTo(place); else jumpTo(arrive(x, z), '');
 });
 // Where a tap on the map lands. No roads in the mountains: arrive at the foot of them, facing the peaks.
 function arrive(x, z) {
@@ -506,7 +508,7 @@ function quickGo(at) {
   closeEnd();
   jumpTo(at, '');
 }
-const travelMap = createMap(document.getElementById('travel-map'), car, (x, z) => quickGo(arrive(x, z)));
+const travelMap = createMap(document.getElementById('travel-map'), car, (x, z, place) => (place ? goTo(place) : quickGo(arrive(x, z))));
 document.getElementById('to-map').addEventListener('click', () => { travelSheet.hidden = false; travelMap.draw(); });
 travelSheet.querySelector('[data-close]').addEventListener('click', () => { travelSheet.hidden = true; });
 document.getElementById('places').addEventListener('click', (e) => {
