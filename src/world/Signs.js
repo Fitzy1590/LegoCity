@@ -2,6 +2,7 @@
 // with speed limit and crossing signs along the blocks. Only those near the player are drawn.
 // Traffic keeps left. Drive into a post and it bursts, then stands up again later.
 import * as THREE from 'three';
+import { EDGE } from './Layout.js';
 
 const GRID = 60, REACH = 3, MAX = 220;
 const TOWN = ['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair', 'neon'];
@@ -74,7 +75,7 @@ export function createSigns(scene, world, burst) {
     if (!known.has(key)) {
       const start = Math.max(Math.abs(x), Math.abs(z)) <= 120;
       let k = null;
-      if (Math.abs(x) <= 11100 && (start || (x % 120 === 0 && z % 120 === 0)) && (start || TOWN.includes(world.districtAt(x + 1, z + 1)))
+      if (Math.abs(x) <= EDGE && (start || (x % 120 === 0 && z % 120 === 0)) && (start || TOWN.includes(world.districtAt(x + 1, z + 1)))
         && world.drivable(x, z, true) && world.drivable(x, z, false)) k = (Math.round(x / 120) + Math.round(z / 120)) & 1 ? 'stop' : 'lights';
       known.set(key, k);
     }
