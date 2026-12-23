@@ -176,6 +176,8 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     e.down = 0;
     e.dodge = 0;
     e.reload = 3 + Math.random() * 4;
+    e.goal = null;
+    e.solo = 0;
     e.mesh.visible = true;
   }
   function spawn() {
@@ -195,7 +197,10 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     if (e.down > 0) { if ((e.down -= dt) <= 0) place(e); return; }
     const p = e.mesh.position;
     e.phase += dt;
-    const lead = e.slot && enemies[e.wing * 3].down <= 0 ? enemies[e.wing * 3] : null;
+    // Now and then one breaks away, or ducks about, on its own.
+    if ((e.solo -= dt) <= -6 && Math.random() < dt * 0.2) { e.solo = 4 + Math.random() * 5; e.goal = null; }
+    if (Math.random() < dt * 0.08) e.dodge = 0.8;
+    const lead = e.slot && e.solo <= 0 && enemies[e.wing * 3].down <= 0 ? enemies[e.wing * 3] : null;
     let tx, ty, tz;
     if (lead) {
       // Hold station behind and beside the leader.
@@ -204,18 +209,23 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
       tz = lead.mesh.position.z - s * side - c * 4;
       ty = lead.mesh.position.y;
     } else {
-      // Leaders weave about a patch of sky in front of the player, so there is always one to chase.
-      const swing = Math.sin(e.phase * 0.35 + e.wing * 2) * 1.1 + (e.wing - 1) * 0.5;
-      tx = me.x + Math.sin(me.heading + swing) * 150;
-      tz = me.z + Math.cos(me.heading + swing) * 150;
-      ty = (FLOOR + ROOF) / 2 + Math.sin(e.phase * 0.5) * 14;
+      // Its own patch of sky and speed, changed every few seconds. Mostly somewhere the player is
+      // heading, so there is always one to chase, but it does not copy the player's turns.
+      if (!e.goal || (e.think -= dt) <= 0 || Math.hypot(e.goal.x - p.x, e.goal.z - p.z) < 25 || Math.hypot(p.x - me.x, p.z - me.z) > 320 && e.think > 1) {
+        const a = me.heading + (Math.random() - 0.5) * (Math.random() < 0.6 ? 1.8 : 6), d = 70 + Math.random() * 140;
+        e.goal = { x: me.x + Math.sin(a) * d, y: FLOOR + Math.random() * (ROOF - FLOOR), z: me.z + Math.cos(a) * d, speed: 30 + Math.random() * 24 };
+        e.think = Math.hypot(p.x - me.x, p.z - me.z) > 320 ? 1 : 2.5 + Math.random() * 4;
+      }
+      tx = e.goal.x;
+      tz = e.goal.z;
+      ty = e.goal.y;
     }
     let want = Math.atan2(tx - p.x, tz - p.z);
     if (e.dodge > 0) { e.dodge -= dt; want += Math.sin(e.phase * 5) * 1.4; }
     const turn = Math.atan2(Math.sin(want - e.heading), Math.cos(want - e.heading));
     const step = Math.max(-1, Math.min(1, turn)) * (lead ? 1.3 : 0.8) * dt;
     e.heading += step;
-    const speed = lead ? (Math.hypot(tx - p.x, tz - p.z) > 30 ? 48 : 38) : 38;
+    const speed = lead ? (Math.hypot(tx - p.x, tz - p.z) > 30 ? 48 : 38) : e.goal.speed;
     p.x += Math.sin(e.heading) * speed * dt;
     p.z += Math.cos(e.heading) * speed * dt;
     p.y += Math.max(-9, Math.min(9, ty - p.y)) * dt;

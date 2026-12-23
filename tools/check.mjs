@@ -2,6 +2,7 @@
 // file and import exists, and no merge markers are left.
 import fs from 'fs';
 import path from 'path';
+import { execSync } from 'child_process';
 
 const sw = fs.readFileSync('sw.js', 'utf8');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true })
@@ -24,5 +25,8 @@ for (const f of [...code, 'index.html', 'sw.js']) {
     if (!fs.existsSync(path.join(path.dirname(f), to))) problems.push(`${f} imports a missing file: ${to}`);
   }
 }
+// A file on disk but not in git (.gitignore once hid build/) is missing from the live site.
+const tracked = new Set(execSync('git ls-files', { encoding: 'utf8' }).split('\n'));
+for (const f of needed) if (!tracked.has(f.split(path.sep).join('/'))) problems.push(`not in git: ${f}`);
 console.log(problems.join('\n') || 'All good.');
 process.exit(problems.length ? 1 : 0);

@@ -73,6 +73,7 @@
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
     #replay::after { content: "REPLAY"; } [aria-label="Night"]::after { content: "NIGHT"; } #rain::after { content: "WEATHER"; }
     #music::after { content: "MUSIC"; } #snap::after { content: "PHOTO"; } #book::after { content: "STICKERS"; } #ramp-drop::after { content: "RAMP"; } #adjust::after { content: "SLIDERS"; }
+    #fullscreen::after { content: "FULL SCREEN"; font-size: 11px; } #fullscreen[aria-pressed="true"]::after { content: "EXIT FULL"; }
     #settings { z-index: 19; }
     /* Sliders sit low (or to the side) over the paused game, so each change shows. */
     #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
@@ -248,6 +249,7 @@
       <button class="btn small" id="steering-open" aria-label="Choose how to steer"></button>
       <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
       <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
+      <button class="btn small" id="fullscreen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 11V3h8M21 3h8v8M29 21v8h-8M11 29H3v-8"/></svg></button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
@@ -552,6 +554,9 @@
   </script>
   <script>
     // The game did not start: offer a reload instead of an empty screen.
+    // What went wrong, shown under the button so a screenshot is enough to fix it.
+    const problems = [];
+    addEventListener('error', (e) => problems.push(e.message || 'failed: ' + (e.target.src || e.target.href)), true);
     function stuck() {
       if (window.booted || document.getElementById('stuck')) return;
       const b = document.createElement('button');
@@ -560,6 +565,12 @@
       b.style.cssText = 'position:fixed;z-index:99;left:50%;top:45%;transform:translate(-50%,-50%);min-height:64px;padding:0 32px;border:0;border-radius:16px;background:#0f172a;color:#fff;font:700 20px system-ui,sans-serif';
       b.onclick = () => location.reload();
       document.body.append(b);
+      const bad = performance.getEntriesByType('resource').filter((r) => r.responseStatus >= 400).map((r) => r.responseStatus + ' ' + r.name);
+      const note = document.createElement('p');
+      note.id = 'stuck-why';
+      note.textContent = [...problems, ...bad].slice(0, 4).join(' | ').replaceAll(location.href, '') || 'Still downloading';
+      note.style.cssText = 'position:fixed;z-index:99;left:16px;right:16px;top:55%;margin:0;text-align:center;overflow-wrap:anywhere;color:#0f172a;font:14px monospace';
+      document.body.append(note);
     }
     setTimeout(stuck, 25000);
   </script>

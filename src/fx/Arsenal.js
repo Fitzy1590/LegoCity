@@ -6,6 +6,7 @@ import { note, SHOTS } from './Sound.js';
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
 const stud = new THREE.CylinderGeometry(1, 1, 0.8, 10).rotateX(Math.PI / 2);
+const cube = new THREE.BoxGeometry(1.6, 1.6, 1.6);
 
 // speed and gravity shape the flight; every = seconds between volleys; muzzles in the vehicle's own
 // space; size, colours and shape give the look; damage and reach are what a hit does.
@@ -32,6 +33,22 @@ export const GUNS = {
   battleship: gun({ label: 'BIG GUNS', speed: 150, gravity: 45, lob: true, every: 1.4, size: 3, colors: [0xfe8a18], trail: 0x9aa0a6, damage: 3, reach: 12,
     muzzles: [[-3, 14, 18], [0, 14, 20], [3, 14, 18]], sound: () => { note([55, 82], 0, 0.6, 'sawtooth', 0.2, 25); note(400, 0.05, 0.3, 'square', 0.05, 60); } }),
 };
+
+// The everyday planes shoot too, with the second button, so their own trick stays on the first.
+// Their shots seek whatever is in the sky ahead.
+const air = (colors, o) => gun({ side: true, speed: 170, every: 0.25, size: 1.5, homing: 3.5, reach: 8, colors, muzzles: [[-5, 3, 12], [5, 3, 12]], sound: () => note(600, 0, 0.1, 'square', 0.06, 1200), ...o });
+Object.assign(GUNS, {
+  plane: air([0xf2cd37], { shape: stud }),
+  prop: air([0xe4509a, 0x9bbf2a, 0x0055bf, 0xfe8a18, 0xf2cd37], { shape: cube, fan: 0.1, every: 0.3, size: 1, muzzles: [[-4, 3, 10], [0, 3, 12], [4, 3, 10]] }),
+  jet: air([0xc91a09, 0xf4f4f4], { shape: rocket, speed: 220, every: 0.2, trail: 0xfff3b0 }),
+  airliner: air([0xffffff], { every: 0.4, size: 2.8, muzzles: [[-7, 3, 18], [7, 3, 18]] }),
+  seaplane: air([0x7fd0ff, 0x2f9be8], { every: 0.08, size: 1.2 }),
+  glider: air([0xbff4ff, 0xffd6f5], { clear: true, every: 0.35, size: 2.8, wobble: 8 }),
+  b737: air([0xc91a09, 0x9bbf2a, 0x0055bf], { shape: cube, every: 0.35, size: 1.8, trail: 0xf2cd37, muzzles: [[-7, 3, 18], [7, 3, 18]] }),
+  b747: air([0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0], { every: 0.1, muzzles: [[-9, 3, 24], [9, 3, 24]] }),
+  a380: air([0xc91a09, 0x8a3fc0, 0xf2cd37], { every: 0.5, size: 3.6, speed: 140, muzzles: [[-10, 4, 24], [10, 4, 24]] }),
+  orion: air([0x40e0c0], { shape: stud, every: 0.3, size: 2.4, speed: 200 }),
+});
 
 const MAX = 70, LIFE = 2.6, RANGE = 230;
 
@@ -75,7 +92,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
     for (const f of foes()) {
       const d = Math.hypot(f.x - s.x, f.z - s.z);
       const ahead = (Math.sin(s.heading) * (f.x - s.x) + Math.cos(s.heading) * (f.z - s.z)) / (d || 1);
-      if (d < near && (spec.broadside || ahead > 0.8)) { near = d; best = f; }
+      if (d < near && (spec.broadside || ahead > (spec.side ? 0.6 : 0.8))) { near = d; best = f; }
     }
     return best;
   }
@@ -89,7 +106,8 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       if (!shot) return;
       from.set(mx, my, mz).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
       const side = spec.broadside ? Math.sign(mx) : 0;
-      if (spec.drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);   // let go, and it falls
+      const drop = spec.drop && !(foe && foe.air);   // bombs fall, unless there is a plane to shoot
+      if (drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);   // let go, and it falls
       else if (foe) to.set(foe.x + (Math.random() - 0.5) * 5, foe.y + 5, foe.z + (Math.random() - 0.5) * 5);
       else if (side) to.set(from.x + fz * side * 70, 0, from.z - fx * side * 70);
       else to.set(from.x + fx * 110, s.airborne ? from.y : 1, from.z + fz * 110);
@@ -98,10 +116,10 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
         to.x = from.x + dx * Math.cos(a) + dz * Math.sin(a);
         to.z = from.z + dz * Math.cos(a) - dx * Math.sin(a);
       }
-      const speed = spec.speed + Math.abs(s.speed);
-      const time = spec.drop ? Math.sqrt(2 * Math.max(1, from.y) / spec.gravity) : Math.max(0.15, from.distanceTo(to) / speed);
+      const speed = (spec.drop && !drop ? 160 : spec.speed) + Math.abs(s.speed);
+      const time = drop ? Math.sqrt(2 * Math.max(1, from.y) / spec.gravity) : Math.max(0.15, from.distanceTo(to) / speed);
       shot.v.copy(to).sub(from).divideScalar(time);
-      shot.v.y = spec.drop ? 0 : shot.v.y + spec.gravity * time / 2;   // arcs so that it still comes down on the mark
+      shot.v.y = drop ? 0 : shot.v.y + spec.gravity * time / 2;   // arcs so that it still comes down on the mark
       if (spec.lob) shot.v.y += Math.random() * 8;
       shot.mesh.geometry = spec.shape;
       shot.mesh.material = paint(spec.colors[n++ % spec.colors.length], spec.clear);
