@@ -55,6 +55,48 @@ function colored({ geo, spans, painted }, paint) {
   return painted.get(key);
 }
 
+// A big model's shadow is drawn from a coarse copy: corners closer than `cell` are welded together and
+// the triangles that vanish are dropped. The shadow looks the same and costs a fraction.
+const HEAVY = 20000;   // triangles
+const coarse = new WeakMap();
+function coarsen(position, box, cell) {
+  if (coarse.has(position)) return coarse.get(position);
+  const ids = new Map(), seen = new Set(), corner = [], out = [];
+  const p = new THREE.Vector3();
+  const id = (v) => {
+    p.fromBufferAttribute(position, v).sub(box.min).divideScalar(cell).round();
+    const key = p.x * 1048576 + p.y * 1024 + p.z;
+    if (!ids.has(key)) { ids.set(key, corner.length / 3); corner.push(position.getX(v), position.getY(v), position.getZ(v)); }
+    return ids.get(key);
+  };
+  for (let v = 0; v < position.count; v += 3) {
+    const a = id(v), b = id(v + 1), c = id(v + 2);
+    if (a === b || b === c || a === c) continue;
+    const low = Math.min(a, b, c), high = Math.max(a, b, c);
+    const key = low * 17179869184 + (a + b + c - low - high) * 131072 + high;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const i of [a, b, c]) out.push(corner[i * 3], corner[i * 3 + 1], corner[i * 3 + 2]);
+  }
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
+  coarse.set(position, geo);
+  return geo;
+}
+
+// Gives a big model a child that only casts its shadow: it draws nothing in the picture itself.
+export function castCoarsely(mesh) {
+  const { position } = mesh.geometry.attributes;
+  if (position.count <= HEAVY * 3) return;
+  const own = coarsen(position, mesh.geometry.boundingBox, 0.5 / mesh.scale.x);
+  const unseen = new THREE.Mesh(own, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+  unseen.onBeforeRender = () => own.setDrawRange(0, 0);
+  unseen.onAfterRender = () => own.setDrawRange(0, Infinity);
+  unseen.castShadow = true;
+  unseen.userData.debris = true;   // never smashed
+  mesh.add(unseen);
+  mesh.castShadow = false;
+}
+
 // paint repaints colour groups: { range index: rgb }.
 // Mesh of a model, scaled to fit inside width x depth, standing on y = 0, turned by yaw.
 export async function loadModel(name, width, depth, yaw = 0, paint) {

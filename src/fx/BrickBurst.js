@@ -126,6 +126,7 @@ export function createBrickBurst(scene) {
   mesh.castShadow = false;   // flying rubble is not worth a second draw
   mesh.frustumCulled = false;   // pieces fly anywhere in the city
   mesh.userData.debris = true;
+  mesh.count = 0;   // nothing flying, nothing drawn: hidden pieces would still cost 80k triangles a frame
 
   const dummy = new THREE.Object3D();
   const parts = [];
@@ -144,6 +145,7 @@ export function createBrickBurst(scene) {
   const loose = createLoose(scene);
 
   function spawn(x, y, z, power) {
+    mesh.count = COUNT;
     const force = Math.min(1.5, 0.6 + power / 40);
     for (let k = 0; k < PER_BURST; k++) {
       const p = parts[next];
@@ -165,6 +167,7 @@ export function createBrickBurst(scene) {
 
   // Rubble of a smashed object: pieces [{ x, y, z, w, h, d, color }] fly off along the car's motion (vx, vz).
   function shatter(pieces, vx, vz) {
+    mesh.count = COUNT;
     const real = pieces.filter((p) => p.geometry);
     if (real.length) loose.add(real, vx, vz);
     for (const piece of pieces) {
@@ -228,6 +231,7 @@ export function createBrickBurst(scene) {
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }
+    if (!live) mesh.count = 0;
     mesh.instanceMatrix.needsUpdate = true;
   }
 
