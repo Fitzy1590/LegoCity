@@ -55,7 +55,7 @@ export function groomer(kit, color = 'red') {
   [-5, 5].forEach((x) => {
     kit.box('black', x, 0.2, 0, 3, 3.6, 13);
     [-5, -1.7, 1.7, 5].forEach((z) => kit.cyl('grey', x * 1.02, 2, z, 1.4, 3.2, 'x'));
-    for (let z = -6; z <= 6; z += 2) kit.box('dark', x, 3.8, z, 3.2, 0.4, 0.8);
+    kit.track(x, 0.2, 13, 3.6, 3.2);
   });
   kit.box(color, 0, 3, 0, 7, 3, 11);
   cabin(kit, color, 0, 6, 1.5);

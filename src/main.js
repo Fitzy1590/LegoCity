@@ -974,6 +974,7 @@ function loop(now) {
   eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
   const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
+  car.spin(dt * sliders.values.speed / 100, input.state.turn);
   let blast;
   engine(railway.driving ? null : s, input.state, dt / raw || 1);   // on the train the wheels and chuffs are the engine
   effects.drive(s, input.state.go && input.state.boost, dt);
