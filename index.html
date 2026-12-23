@@ -539,11 +539,24 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      "three": "./src/vendor/three/build/three.module.js",
+      "three/addons/": "./src/vendor/three/examples/jsm/"
     }
   }
   </script>
-  <script type="module" src="src/main.js"></script>
+  <script>
+    // The game did not start: offer a reload instead of an empty screen.
+    function stuck() {
+      if (window.booted || document.getElementById('stuck')) return;
+      const b = document.createElement('button');
+      b.id = 'stuck';
+      b.textContent = 'Tap to reload';
+      b.style.cssText = 'position:fixed;z-index:99;left:50%;top:45%;transform:translate(-50%,-50%);min-height:64px;padding:0 32px;border:0;border-radius:16px;background:#0f172a;color:#fff;font:700 20px system-ui,sans-serif';
+      b.onclick = () => location.reload();
+      document.body.append(b);
+    }
+    setTimeout(stuck, 25000);
+  </script>
+  <script type="module" src="src/main.js" onerror="stuck()"></script>
 </body>
 </html>
