@@ -43,7 +43,7 @@ if (CEL) {
 // Ink lines, inside the final pass. `inv` is one over the distance: exactly straight across any flat
 // face, so a face never draws lines on itself. A jump is an outline, a fold is a finer crease.
 export const INK = /* glsl */`
-  uniform sampler2D tDepth;
+  uniform highp sampler2D tDepth;   // phones read it at half precision otherwise: stripes everywhere
   uniform vec2 view;        // tangents of half the view angle, across and up
   uniform vec2 range;       // camera near and far
   uniform float inkWidth;   // line width in picture pixels, a whole number

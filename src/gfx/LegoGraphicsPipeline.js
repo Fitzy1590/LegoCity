@@ -45,7 +45,7 @@ const vertexShader = /* glsl */`
   }`;
 
 const OCCLUSION = /* glsl */`
-  uniform sampler2D tDepth;
+  uniform highp sampler2D tDepth;
   uniform vec2 lens;     // tangents of half the view angle, across and up
   uniform vec2 range;    // camera near and far
   uniform vec2 texel;
@@ -79,8 +79,8 @@ const OCCLUSION = /* glsl */`
   }`;
 
 const APPLY = /* glsl */`
-  uniform sampler2D tShade;
-  uniform sampler2D tDepth;
+  uniform highp sampler2D tShade;
+  uniform highp sampler2D tDepth;
   uniform vec2 range;
   varying vec2 vUv;
   void main() {
