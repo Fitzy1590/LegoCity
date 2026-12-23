@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildModel } from './Models.js';
+import { roll } from '../gfx/Kit.js';
 import { FLIERS } from './Plane.js';
 import { BOATS, sailBoat } from './Boats.js';
 import { sizeOf } from './Scale.js';
@@ -29,7 +30,7 @@ export function createVehicle(scene, type = 'red') {
   function setType(t, color) {
     state.type = t;
     state.size = sizeOf(t);
-    buildModel(group, t, color);
+    buildModel(group, t, color, { roll: true });
     group.userData.base = state.size;
     group.scale.setScalar(state.size);
   }
@@ -357,5 +358,12 @@ export function createVehicle(scene, type = 'red') {
     group.rotation.y = heading;
   }
 
-  return { group, state, update, setType, place };
+  // Wheels and tracks keep pace with the road; the front wheels follow the steering.
+  let steer = 0;
+  function spin(dt, turn = 0) {
+    steer += (turn * 0.45 - steer) * Math.min(1, dt * 10);
+    roll(group, (state.speed * dt) / (state.size || 1), steer);
+  }
+
+  return { group, state, update, setType, place, spin };
 }

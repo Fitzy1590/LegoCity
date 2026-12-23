@@ -9,7 +9,7 @@ import { FUN } from './Fun.js';
 import { b737, b747, a380, orion } from './Jets.js';
 import { bus, bendybus } from './Bus.js';
 import { bouncy } from './Bouncy.js';
-import { createKit } from '../gfx/Kit.js';
+import { withRolling, createKit } from '../gfx/Kit.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { TRUCKS } from './Trucks.js';
@@ -207,11 +207,13 @@ function rest(group, type, color) {
 }
 
 // Builds the named model into group. color (a palette key) repaints the bodywork.
-export function buildModel(group, type, color) {
+export function buildModel(group, type, color, { roll = false } = {}) {
   release(group);
-  const kit = createKit({ layered: true });
-  (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
-  kit.build(group);
+  withRolling(roll, () => {
+    const kit = createKit({ layered: true });
+    (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
+    kit.build(group);
+  });
   rest(group, type, color);
   const real = LDRAW[type];
   const token = (group.userData.token = Symbol());

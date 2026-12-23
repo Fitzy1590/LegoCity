@@ -3,6 +3,7 @@ function tracks(kit, x, len, h = 2.8) {
   [-x, x].forEach((px) => {
     kit.box('black', px, 0.6, 0, 2.8, h, len);
     kit.box('dark', px, 0.6 + h, 0, 3, 0.6, len + 1);
+    kit.track(px, 0.6, len, h, 3.1);
     for (let z = -len / 2 + 1.5; z <= len / 2 - 1.4; z += 3.5) kit.cyl('grey', px + Math.sign(px) * 1.45, 1.9, z, 1.2, 0.4, 'x');
   });
 }
