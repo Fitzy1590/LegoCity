@@ -62,14 +62,24 @@ function bevel(shader) {
       }`);
 }
 
+// ABS plastic mirrors more than three's stock 4%. The spec's reflectivity of 0.85 would be 11.6%, which
+// bleached the coloured roofs. This costs nothing extra, where a clearcoat over the whole city would
+// light every pixel twice.
+function shine(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColor = vec3(0.07);`);
+}
+
 // Same plastic for the exact colours of the LDraw models. Flat shading: they carry no normals.
 export function createColorMaterial(rgb, alpha = 1) {
   const key = `${rgb}/${alpha}`;
   if (!cache.has(key)) {
-    cache.set(key, new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       color: rgb, roughness: 0.25,
       flatShading: true, side: THREE.DoubleSide, transparent: alpha < 1, opacity: alpha,
-    }));
+    });
+    mat.onBeforeCompile = shine;
+    cache.set(key, mat);
   }
   return cache.get(key);
 }
@@ -80,6 +90,8 @@ export const createVertexColorMaterial = (glass = false) => vertexColored[+glass
   vertexColors: true, roughness: 0.25, flatShading: true, side: THREE.DoubleSide,
   ...(glass && { transparent: true, forceSinglePass: true }),
 });
+
+const glossy = (shader) => { bevel(shader); shine(shader); };
 
 // Returns a cached glossy ABS plastic material for a palette key.
 export function createBrickMaterial(colorKey = 'red') {
@@ -93,7 +105,7 @@ export function createBrickMaterial(colorKey = 'red') {
     roughness: colorKey === 'black' ? 0.6 : colorKey === 'plain' ? 0.3 : 0.15,
   });
   if (colorKey === 'lamp') mat.emissive.setHex(0x8a6a20);
-  mat.onBeforeCompile = bevel;
+  mat.onBeforeCompile = colorKey === 'black' ? bevel : glossy;
   cache.set(colorKey, mat);
   return mat;
 }

@@ -1,6 +1,6 @@
 // Speed readout, only when the address ends in ?fps. Normal play builds nothing and costs nothing.
 // Tapping it exports a text report. It holds no personal data or saved settings.
-export function createDiag(renderer, target, adaptive) {
+export function createDiag(renderer, target, adaptive, tier) {
   if (!new URLSearchParams(location.search).has('fps')) return null;
   renderer.info.autoReset = false;
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -29,7 +29,7 @@ export function createDiag(renderer, target, adaptive) {
   document.body.append(box);
 
   const report = () => [
-    'LEGO City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu}`,
+    'LEGO City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu} (${tier})`,
     `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x`, '', ...log, '', ...errors,
   ].join('\n');
   box.addEventListener('click', async () => {
@@ -58,7 +58,7 @@ export function createDiag(renderer, target, adaptive) {
     if (now - since < 1000) return;
     const line = `${Math.round((frames * 1000) / (now - since))} fps  worst ${Math.round(worst)} ms  stalls ${stalls}\n`
       + `3D ${target.width}x${target.height}  screen ${renderer.domElement.width}x${renderer.domElement.height}\n`
-      + `draws ${calls}  tris ${Math.round(triangles / 1000)}k  shadows 1/${adaptive.shadowEvery}  fsr ${adaptive.fsr ? 'on' : 'off'}`;
+      + `draws ${calls}  tris ${Math.round(triangles / 1000)}k  shadows 1/${adaptive.shadowEvery}  fsr ${adaptive.fsr ? 'on' : 'off'}  effects ${adaptive.rich ? 'on' : 'off'}`;
     box.textContent = `${line}\ntap to export`;
     log.push(`${new Date().toISOString()} ${line.replace(/\n/g, ' | ')}`);
     if (log.length > 300) log.shift();

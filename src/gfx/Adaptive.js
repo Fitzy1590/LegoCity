@@ -7,7 +7,7 @@ const SETTLE_MS = 4000;    // loading is always jerky and says nothing about the
 const KEY = 'legocity.scale';   // what this phone managed last time
 const WINDOW_MS = 500;
 
-export function createAdaptive(dpr, onChange) {
+export function createAdaptive(dpr, onChange, tier) {
   const max = Math.max(MIN, Math.min(dpr, 2));      // the sharpest it renders
   const full = Math.min(dpr, 3);                    // the screen size it is scaled up to
   const lean = Math.min(dpr, 1.5);                  // last resort on a phone that cannot keep up
@@ -15,7 +15,7 @@ export function createAdaptive(dpr, onChange) {
   try { saved = Number(localStorage.getItem(KEY)) || 0; } catch { /* private mode, or no storage */ }
   const wantFsr = typeof location === 'undefined' || !/[?&]fsr=0/.test(location.search);
   // Starting at CRISP or better: one bad session must not stay blurry.
-  const api = { scale: Math.max(MIN, Math.min(max, Math.max(CRISP, saved || START))), output: full, shadowEvery: 2, farView: true, fsr: wantFsr, frame };
+  const api = { scale: Math.max(MIN, Math.min(max, tier === 'LOW' ? 0.85 : Math.max(CRISP, saved || START))), output: full, shadowEvery: 2, farView: true, fsr: wantFsr, rich: false, frame };
   const changed = () => {
     try { localStorage.setItem(KEY, api.scale.toFixed(2)); } catch { /* not remembered */ }
     onChange();
@@ -45,6 +45,7 @@ export function createAdaptive(dpr, onChange) {
       raised = 0;
       const step = average > 30 ? 0.75 : 0.87;
       if (api.scale > CRISP) api.scale = Math.max(CRISP, api.scale * step);
+      else if (api.rich) api.rich = false;   // for good this session: coming and going would show
       else if (api.shadowEvery < 4) api.shadowEvery = 4;
       else if (api.fsr) api.fsr = false;   // its two passes cost some frame time themselves
       else if (api.scale > MIN) api.scale = Math.max(MIN, api.scale * step);
