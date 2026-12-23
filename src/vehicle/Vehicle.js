@@ -56,7 +56,7 @@ export function createVehicle(scene, type = 'red') {
   const right = new THREE.Vector3();
   const basis = new THREE.Matrix4();
 
-  function collide(colliders) {
+  function collide(colliders, rampAt) {
     state.crashed = 0;
     const radius = RADIUS * Math.max(0.7, Math.min(2, state.size || 1));   // bigger vehicles, bigger hit box
     for (let i = colliders.length - 1; i >= 0; i--) {
@@ -66,7 +66,10 @@ export function createVehicle(scene, type = 'red') {
       const nz = Math.max(c.minZ, Math.min(state.z, c.maxZ));
       const dx = state.x - nx, dz = state.z - nz;
       const d2 = dx * dx + dz * dz;
-      if (d2 >= radius * radius) continue;
+      // A ramp's own walls only keep cars out from the sides and back. They use a slim hit box, so
+      // tanks and trucks fit between them, and never hold a car that is up on that ramp.
+      const reach = c.ramp ? Math.min(radius, 4) : radius;
+      if (d2 >= reach * reach || (c.ramp && rampAt?.(state.x, state.z)?.jump === c.ramp)) continue;
       if (!c.wall && (state.cloak || state.y > c.top)) continue;   // cloaked: slip through   // jumping clean over it
       if (!c.wall && world.smash) {
         // Everything but the city wall breaks, so the car never gets stuck.
@@ -78,14 +81,14 @@ export function createVehicle(scene, type = 'red') {
       }
       if (d2 > 1e-6) {
         const d = Math.sqrt(d2);
-        const push = radius - d;
+        const push = reach - d;
         state.x += (dx / d) * push;
         state.z += (dz / d) * push;
       } else {
         // Centre inside the box: push out along the shortest axis.
         const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
-        const ox = (c.maxX - c.minX) / 2 + radius - Math.abs(state.x - cx);
-        const oz = (c.maxZ - c.minZ) / 2 + radius - Math.abs(state.z - cz);
+        const ox = (c.maxX - c.minX) / 2 + reach - Math.abs(state.x - cx);
+        const oz = (c.maxZ - c.minZ) / 2 + reach - Math.abs(state.z - cz);
         if (ox < oz) state.x += (state.x >= cx ? 1 : -1) * ox;
         else state.z += (state.z >= cz ? 1 : -1) * oz;
       }
@@ -196,7 +199,7 @@ export function createVehicle(scene, type = 'red') {
     const fromX = state.x, fromZ = state.z;
     state.x += Math.sin(state.heading) * state.speed * dt;
     state.z += Math.cos(state.heading) * state.speed * dt;
-    collide(w.colliders);
+    collide(w.colliders, w.rampAt);
     // Mountains: slower uphill, and a cliff stops you.
     const slope = w.hill?.(state.x, state.z);
     if (slope && !state.airborne) {
@@ -339,7 +342,7 @@ export function createVehicle(scene, type = 'red') {
     state.vy = 0;
     state.airtime = 0;    // no jump celebrations while simply flying
     FLIERS[state.type](state, dt, input, w);
-    collide(w.colliders);
+    collide(w.colliders, w.rampAt);
     group.position.set(state.x, state.y, state.z);
     group.rotation.order = 'YXZ';
     group.rotation.set(state.pitch, state.heading, state.bank);
