@@ -2,6 +2,7 @@
 // Weapons.js). Hold ACTION to fire. Shots lean towards a baddie ahead, and people never get hurt.
 import * as THREE from 'three';
 import { note, SHOTS } from './Sound.js';
+import { damage } from '../world/Smash.js';
 
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
@@ -29,8 +30,8 @@ export const GUNS = {
   amphib: gun({ label: 'BUBBLES', speed: 48, every: 0.3, size: 3.2, colors: [0xbff4ff, 0xffd6f5, 0xd8ffc8], clear: true, wobble: 14, reach: 9, muzzles: [[0, 8, 9]], sound: () => note(350, 0, 0.14, 'sine', 0.1, 900) }),
   fighter: gun({ label: 'DARTS', speed: 190, every: 0.4, size: 1.3, shape: rocket, colors: [0xfe8a18], homing: 3, trail: 0xfff3b0, muzzles: [[-9, 3, 2], [9, 3, 2]], sound: () => note([600, 900], 0, 0.18, 'square', 0.05, 1600) }),
   gunship: gun({ label: 'STUDS', speed: 170, every: 0.09, size: 0.9, shape: stud, colors: [0xf2cd37], damage: 0.5, muzzles: [[-5, 3, 6], [5, 3, 6]], sound: () => note(1300, 0, 0.04, 'square', 0.035, 600) }),
-  pirate: gun({ label: 'CANNON', speed: 105, gravity: 34, every: 0.9, size: 2.1, colors: [0x16171a], damage: 1, reach: 7, broadside: true,
-    muzzles: [[-7, 5, -8], [-7, 5, 0], [-7, 5, 8], [7, 5, -8], [7, 5, 0], [7, 5, 8]], sound: () => [0, 0.07, 0.14].forEach((t) => note(75, t, 0.25, 'sawtooth', 0.14, 30)) }),
+  pirate: gun({ label: 'CANNON', speed: 105, every: 0.9, size: 2.1, colors: [0x16171a], damage: 1, reach: 7,
+    muzzles: [[-3, 5, 10], [0, 5, 12], [3, 5, 10]], sound: () => [0, 0.07, 0.14].forEach((t) => note(75, t, 0.25, 'sawtooth', 0.14, 30)) }),
   battleship: gun({ label: 'BIG GUNS', speed: 150, gravity: 45, lob: true, every: 1.4, size: 3, colors: [0xfe8a18], trail: 0x9aa0a6, damage: 3, reach: 12,
     muzzles: [[-3, 14, 18], [0, 14, 20], [3, 14, 18]], sound: () => { note([55, 82], 0, 0.6, 'sawtooth', 0.2, 25); note(400, 0.05, 0.3, 'square', 0.05, 60); } }),
 };
@@ -95,47 +96,53 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
     b.mesh.visible = true;
   }
 
-  // The nearest baddie roughly ahead (any way round for a broadside), or null.
-  function mark(s, spec) {
+  // Guns shoot straight ahead. They only bend to a baddie that is very nearly dead ahead already
+  // (a bit more for one in the air, which is harder to line up).
+  function mark(s) {
     let best = null, near = RANGE;
     for (const f of foes()) {
       const d = Math.hypot(f.x - s.x, f.z - s.z);
       const ahead = (Math.sin(s.heading) * (f.x - s.x) + Math.cos(s.heading) * (f.z - s.z)) / (d || 1);
-      if (d < near && (spec.broadside || ahead > (spec.side ? 0.6 : 0.8))) { near = d; best = f; }
+      if (d < near && ahead > (f.air ? 0.93 : 0.985)) { near = d; best = f; }
     }
     return best;
   }
 
   function volley(car, spec) {
-    const s = car.state, foe = mark(s, spec), fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+    const s = car.state, foe = mark(s), fx = Math.sin(s.heading), fz = Math.cos(s.heading);
     const turn = spec.alternate ? n % 2 : -1;
     for (const [i, [mx, my, mz]] of spec.muzzles.entries()) {
       if (spec.alternate && i !== turn) continue;
       const shot = shots.find((q) => !q.mesh.visible);
       if (!shot) return;
       from.set(mx, my, mz).multiply(car.group.scale).applyQuaternion(car.group.quaternion).add(car.group.position);
-      const side = spec.broadside ? Math.sign(mx) : 0;
-      const drop = spec.drop && !(foe && foe.air);   // bombs fall, unless there is a plane to shoot
-      if (drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);   // let go, and it falls
-      else if (foe) to.set(foe.x + (Math.random() - 0.5) * 5, foe.y + 5, foe.z + (Math.random() - 0.5) * 5);
-      else if (side) to.set(from.x + fz * side * 70, 0, from.z - fx * side * 70);
-      else to.set(from.x + fx * 110, s.airborne ? from.y : 1, from.z + fz * 110);
+      const drop = spec.drop && s.airborne && !foe?.air;   // bombs fall from the air, unless there is a plane to shoot
+      if (drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);
+      else if (foe) to.set(foe.x, foe.y + 5, foe.z);
+      else to.set(from.x + fx * 100, from.y - (s.airborne ? Math.sin(s.pitch || 0) * 100 : 0), from.z + fz * 100);
       if (spec.fan) {   // spread sideways
         const a = (i - (spec.muzzles.length - 1) / 2) * spec.fan, dx = to.x - from.x, dz = to.z - from.z;
         to.x = from.x + dx * Math.cos(a) + dz * Math.sin(a);
         to.z = from.z + dz * Math.cos(a) - dx * Math.sin(a);
       }
       const speed = (spec.drop && !drop ? 160 : spec.speed) + Math.abs(s.speed);
-      const time = drop ? Math.sqrt(2 * Math.max(1, from.y) / spec.gravity) : Math.max(0.15, from.distanceTo(to) / speed);
+      const time = drop ? Math.sqrt(2 * Math.max(1, from.y) / spec.gravity) : Math.max(0.01, from.distanceTo(to) / speed);
       shot.v.copy(to).sub(from).divideScalar(time);
-      shot.v.y = drop ? 0 : shot.v.y + spec.gravity * time / 2;   // arcs so that it still comes down on the mark
-      if (spec.lob) shot.v.y += Math.random() * 8;
+      if (drop) shot.v.y = 0;
       shot.mesh.geometry = spec.shape;
       shot.mesh.material = paint(spec.colors[n++ % spec.colors.length], spec.clear);
       shot.mesh.scale.setScalar(spec.size);
-      shot.mesh.position.copy(from);
       shot.mesh.visible = true;
-      Object.assign(shot, { age: 0, spec, foe, trail: 0 });
+      // From the ground a shot takes whatever stands in its path, however low. A gun out on a
+      // wing also covers the gap to the middle, so what is dead ahead is never straddled.
+      Object.assign(shot, { age: 0, spec, foe, trail: 0, drop, flat: !s.airborne, pad: Math.abs(mx) * car.group.scale.x });
+      // Start at the middle of the vehicle, so something right against the nose is hit too.
+      const p = shot.mesh.position, reach = Math.hypot(from.x - s.x, from.z - s.z);
+      for (let d = 0; d < reach; d += 3) {
+        p.set(s.x + (from.x - s.x) * d / reach, from.y, s.z + (from.z - s.z) * d / reach);
+        if (strikes(shot)) { burstAt(p, spec, shot.mesh.material.color.getHex()); shot.mesh.visible = false; break; }
+      }
+      if (shot.mesh.visible) p.copy(from);
     }
     (SHOTS[s.type] || spec.sound)();
   }
@@ -151,9 +158,8 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   // At most a few things come down in one frame, so a volley never stutters.
   let breaks = 0;
   function knock(i, shot) {
-    world.smash(world.colliders[i], { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 });
-    world.colliders.splice(i, 1);
-    breaks++;
+    const by = { heading: Math.atan2(shot.v.x, shot.v.z), speed: 30 };
+    if (damage(world, world.colliders[i], shot.spec.damage, by, shot.mesh.position)) breaks++;
   }
   // A heavy shell takes its neighbours with it.
   function devastate(shot) {
@@ -168,12 +174,14 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   // Whether the shot has arrived at something.
   function strikes(shot) {
     const p = shot.mesh.position, spec = shot.spec;
-    if (hit(p, spec.reach, spec.damage)) return true;
-    const car = traffic.cars.find((c) => c.wait <= 0 && p.y < 10 && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7);
+    const { flat, pad } = shot;
+    if (hit(flat ? { x: p.x, y: 5, z: p.z } : p, spec.reach + pad, spec.damage)) return true;
+    const car = traffic.cars.find((c) => c.wait <= 0 && (flat || p.y < 10) && Math.hypot(c.mesh.position.x - p.x, c.mesh.position.z - p.z) < 7 + pad / 2);
     if (car) { traffic.wreck(car, onWreck); if (spec.damage >= 2) devastate(shot); return true; }
     for (let i = world.colliders.length - 1; i >= 0; i--) {
       const c = world.colliders[i];
-      if (p.x < c.minX - 1 || p.x > c.maxX + 1 || p.z < c.minZ - 1 || p.z > c.maxZ + 1 || p.y > c.top + 1) continue;
+      const e = 1 + pad;
+      if (p.x < c.minX - e || p.x > c.maxX + e || p.z < c.minZ - e || p.z > c.maxZ + e || (!flat && p.y > c.top + 1)) continue;
       // Real ammunition breaks what it hits; water, paint and bubbles just splash off.
       if (!c.wall && !spec.clear && !spec.splat && spec.label !== 'WATER' && breaks < 3) knock(i, shot);
       if (spec.damage >= 2) devastate(shot);
@@ -208,7 +216,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
         to.set(shot.foe.x, shot.foe.y + 5, shot.foe.z).sub(p).setLength(shot.v.length());
         shot.v.lerp(to, Math.min(1, sp.homing * dt));
       }
-      shot.v.y -= sp.gravity * dt;
+      if (shot.drop) shot.v.y -= sp.gravity * dt;
       const steps = Math.max(1, Math.ceil((shot.v.length() * dt) / 4));
       for (let k = 0; k < steps; k++) {
         p.addScaledVector(shot.v, dt / steps);
