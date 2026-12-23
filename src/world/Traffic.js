@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, brickColor } from '../gfx/Kit.js';
 import { sizeOf } from '../vehicle/Scale.js';
+import { score } from '../fx/Score.js';
 import { MODELS } from '../vehicle/Models.js';
 
 // Cars and trucks that drive the streets and burst into their own bricks when hit. They wander
@@ -175,6 +176,7 @@ export function createTraffic(scene, world) {
 
   // Blow a car into its bricks; a fresh one turns up shortly.
   function wreck(car, onHit) {
+    score(Math.round(car.mesh.userData.size / 0.75 * 5) * 10);   // 50 for a car, more for a truck
     const p = car.mesh.position;
     car.wait = RESPAWN;
     car.mesh.visible = false;

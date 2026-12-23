@@ -202,7 +202,7 @@ export function createMultiplayer({ scene, world, traffic, local, goTo, toggleNi
       const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
       if (i < 0) return;   // that part of the city is not built here
       applying = true;
-      world.smash(world.colliders[i], { heading: m.h, speed: m.v });
+      world.smash(world.colliders[i], { heading: m.h, speed: m.v, nobody: true });
       world.colliders.splice(i, 1);
       applying = false;
     } else if (m.t === 'act' && friend?.shown) friend.actions.trigger(friend.car);

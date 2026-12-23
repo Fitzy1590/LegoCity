@@ -8,6 +8,7 @@ import { createFoam } from '../fx/Foam.js';
 import { engine, zap, missile, hit, boom } from '../fx/Engine.js';
 import { note } from '../fx/Sound.js';
 import { showEnd } from '../fx/EndScreen.js';
+import { score as addPoints } from '../fx/Score.js';
 
 const TIME = 120, ENEMIES = 8;
 const FLOOR = 96, ROOF = 128;                  // above the rooftops
@@ -103,7 +104,7 @@ const CSS = `
 #dog-aim.aiming { stroke: #FACC15; }
 #dog-aim.locked { stroke: #EF4444; stroke-width: 7; }
 #dog-way { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; fill: #FACC15; stroke: #0F172A; stroke-width: 2; }
-body.dogfight #gold, body.dogfight #left, body.dogfight #mission { display: none !important; }
+body.dogfight #gold i, body.dogfight #coins, body.dogfight #left, body.dogfight #mission { display: none !important; }
 body.dogfight #controls button[data-action="missile"] { visibility: visible; }
 body.dogfight.jet #controls button[data-action="horn"] { visibility: hidden; }
 `;
@@ -245,6 +246,7 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     const p = e.mesh.position;
     if (e.health > 0) { hit(); effects.explode(p.x, p.y, p.z, 8); return; }
     score += 1;
+    addPoints(300);
     e.down = 2;
     e.mesh.visible = false;
     if (target === e) { target = null; lock = 0; }
