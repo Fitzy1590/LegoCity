@@ -58,6 +58,7 @@ import { build, PARTS } from './vehicle/Custom.js';
 import { slowMo } from './fx/SlowMo.js';
 import { createSteering } from './controls/Steering.js';
 import { createLayout } from './controls/Layout.js';
+import { createPan } from './controls/Pan.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
@@ -98,6 +99,7 @@ nightButton.addEventListener('click', () => {
 const input = createInput(document);
 const steering = createSteering(input);
 const layout = createLayout(steering);
+const pan = createPan(camera, canvas);
 const world = createWorld(scene);
 const mountains = createMountains(scene);
 const car = createVehicle(scene);
@@ -952,6 +954,7 @@ let waited = 0;   // frames spent in the garage
 const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 function loop(now) {
+  pan.restore();
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
   friends.update(raw);
@@ -1188,6 +1191,7 @@ function loop(now) {
   follow(target);
 
   mountains.update(dt, s, camera);
+  pan.apply(raw, target, s.speed, views.first);
   update();
   extras.frame();
 }
@@ -1295,6 +1299,7 @@ function stroll(dt, raw, now) {
   effects.update(dt, camera);
   follow(walker.group.position);
   mountains.update(dt, walker.state, camera);
+  pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
 
 window.booted = true;
