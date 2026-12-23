@@ -168,14 +168,19 @@ function cactus(kit, x, z) {
 }
 
 // One 60-unit length of bridge deck along z: kerbs, and a tall red arch over the middle of the river.
-function bridge(kit, x, z) {
-  [-9, 9].forEach((o) => kit.box('white', x, 0, z + o, 60, 1.4, 1));
-  if (x < RIVER.x0 + 60) {
+const DECK = 13;
+// One block of bridge along x (or along z): a deck, low white sides, and on the river's main
+// bridges (every RIVER.every) the red towers.
+function bridge(kit, x, z, alongZ) {
+  if (alongZ) { kit.box('grey', x, 0.04, z, DECK * 2, 0.16, 60); [-DECK, DECK].forEach((o) => kit.box('white', x + o, 0, z, 1, 1.4, 60)); return; }
+  kit.box('grey', x, 0.04, z, 60, 0.16, DECK * 2);
+  [-DECK, DECK].forEach((o) => kit.box('white', x, 0, z + o, 60, 1.4, 1));
+  if (x > RIVER.x0 && x < RIVER.x0 + 60 && onBridge(z)) {
     const mid = (RIVER.x0 + RIVER.x1) / 2;
-    [-11, 11].forEach((o) => kit.box('red', mid, 0, z + o, 3, 24, 3));
-    kit.box('red', mid, 24, z, 3, 3, 25);
+    [-DECK - 2, DECK + 2].forEach((o) => kit.box('red', mid, 0, z + o, 3, 24, 3));
+    kit.box('red', mid, 24, z, 3, 3, DECK * 2 + 7);
     // Stepped cables down to each bank.
-    [-11, 11].forEach((o) => { for (let i = 1; i < 6; i++) [-1, 1].forEach((s) => kit.box('white', mid + s * i * 10, 0, z + o, 0.6, 24 - i * 4, 0.6)); });
+    [-DECK - 2, DECK + 2].forEach((o) => { for (let i = 1; i < 6; i++) [-1, 1].forEach((s) => kit.box('white', mid + s * i * 10, 0, z + o, 0.6, 24 - i * 4, 0.6)); });
   }
 }
 
@@ -685,6 +690,10 @@ export function createCity(scene, colliders) {
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
       }
       if (type === 'river') { if (low) bridge(kit, x, z - 30); return; }
+      if (type === 'sea') {   // every road that reaches the sea carries on across it
+        if (low) bridge(kit, x, z - 30);
+        if (left) bridge(kit, x - 30, z, true);
+      }
       if (type === 'freeway') {
         if (x > FREEWAY.x) ground(ROAD, FREEWAY.x, z, 36, 60, 0.25);
         if (!railBlocked(x, z, 30, 60)) freeway(kit, x, z);
@@ -759,8 +768,13 @@ export function createCity(scene, colliders) {
     }
     const type = districtAt(x, z);
     if (type === 'adelaide') return adelaideWater(x, z);
-    if (type === 'river') return x > RIVER.x0 + 9 && x < RIVER.x1 - 9 && !onBridge(z);
-    return districtAt(centre(x), centre(z)) === 'sea';
+    const wet = type === 'river' ? x > RIVER.x0 + 9 && x < RIVER.x1 - 9 : districtAt(centre(x), centre(z)) === 'sea';
+    return wet && !onDeck(x, z);
+  }
+  // A road over water is a bridge, dry a little wider than the road so big cars do not catch its edges.
+  function onDeck(x, z) {
+    const lz = Math.round(z / 60) * 60, lx = Math.round(x / 60) * 60;
+    return (Math.abs(z - lz) <= DECK && roadsAt(centre(x), lz + 30)[0]) || (Math.abs(x - lx) <= DECK && roadsAt(lx + 30, centre(z))[1]);
   }
   // Nearest open sea block to (x, z), with sea all round it, or null.
   function waterSpot(x = 0, z = 0) {

@@ -62,6 +62,7 @@ const SHELL = [
   './src/world/modes/MoonDrive.js',
   './src/world/Castle.js',
   './src/world/Interiors.js',
+  './src/vehicle/Unstick.js',
   './src/world/Coaster.js',
   './assets/missions/coaster.jpg',
   './assets/thumbs/aatank.webp',
