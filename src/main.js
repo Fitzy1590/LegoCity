@@ -60,6 +60,7 @@ import { createLayout } from './controls/Layout.js';
 import { createReplay } from './fx/Replay.js';
 import { createExtras, speak, award } from './fx/Extras.js';
 import { createWalker } from './vehicle/Walker.js';
+import { createInteriors } from './world/Interiors.js';
 import { createViews } from './controls/Views.js';
 import { createHeroes } from './vehicle/Heroes.js';
 import { createAerial } from './vehicle/Aerial.js';
@@ -172,7 +173,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -183,7 +184,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) { if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
+  else if (walking) { if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -205,6 +206,15 @@ const heroes = createHeroes(scene, walker, burst);
 const aerial = createAerial(scene, walker, heroes);
 let heroModes = null;
 const horses = createHorses(scene, walker);
+// Doors on the landmarks and airports, and the rooms behind them (walk mode only).
+const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
+// Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
+function leaveRoom(walk) {
+  if (!inside.room) return;
+  inside.leave(walk ? walker : null);
+  showScene(scene, camera);
+  views.snap();
+}
 let walking = false;
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
@@ -230,6 +240,7 @@ function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
   if (on === walking) return;
+  if (!on && inside.room) leaveRoom(true);   // the car never follows you into a room
   if (on) { kart.stop(); setDive(false); leaveMoon(); }   // nothing else may keep the screen
   replay.cancel();
   slowMo.stop();
@@ -503,6 +514,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  leaveRoom();
   setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();
@@ -1184,7 +1196,25 @@ const eject = createEject(scene, {
 });
 
 const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the parachute in
+// Indoors: only the room and the walker run, and only the room is drawn.
+function indoors(dt, raw) {
+  const s = walker.update(dt, input.state, inside.room.world);
+  engine(null);
+  views.lens();
+  walker.group.visible = !views.first;
+  views.walk(raw, s, [], walker.size);
+  heroes.update(raw, camera, views.first);
+  if (inside.update(dt, s)) leaveRoom(true);
+}
 function stroll(dt, raw, now) {
+  if (inside.room) return indoors(dt, raw);
+  const door = !horses.riding && !eject.on && walker.state.type === 'walker' && !walker.state.airborne && inside.at(walker.state);
+  if (door) {
+    aerial.stop();
+    showScene(inside.enter(door, walker).scene, camera);
+    views.snap();
+    return indoors(dt, raw);
+  }
   eject.update(dt, true);
   // Sky heroes fly themselves, except on horseback or under a parachute.
   const flying = heroes.power && !horses.riding && !eject.on;
