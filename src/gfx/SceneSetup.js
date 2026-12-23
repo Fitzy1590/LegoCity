@@ -7,6 +7,7 @@ import { createBrickMaterial } from './LegoMaterials.js';
 import { createAdaptive } from './Adaptive.js';
 import { createDiag } from './Diag.js';
 import { createUpscaler } from './Upscale.js';
+import { CEL, INK, bindCelSwitch } from './CelShaderEngine.js';
 import { detectTier, createEffectsSwitch, createContactShadows } from './LegoGraphicsPipeline.js';
 
 // The one full-screen pass: draws the 3D picture up to the screen's own resolution. It sharpens
@@ -18,6 +19,10 @@ const Final = {
     blur: { value: 0 },                      // max tilt-shift radius in uv
     sharpen: { value: 0.15 },
     lens: { value: 0 },                      // screen height over width for the round lens blur, 0 for the cheap one
+    tDepth: { value: null },                 // the rest is for the cartoon ink lines
+    view: { value: new THREE.Vector2() },
+    range: { value: new THREE.Vector2() },
+    inkWidth: { value: 1 },
   },
   vertexShader: /* glsl */`
     varying vec2 vUv;
@@ -34,6 +39,9 @@ const Final = {
     varying vec2 vUv;
     #ifdef TO_TEXTURE
       #include <tonemapping_pars_fragment>
+    #endif
+    #ifdef INK
+      ${INK}
     #endif
     void main() {
       // Sharp band half-height 0.22 around the middle of the screen.
@@ -69,12 +77,24 @@ const Final = {
         vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
         c = clamp(c + (4.0 * c - n - s - e - w) * sharpen, lo, hi);
       }
+      #ifdef INK
+        c = ink(c);
+      #endif
       // Warm, punchy grade to match the mock screenshots.
       float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(mix(vec3(lum), c, 1.22), 0.0) * vec3(1.02, 1.0, 0.98);
+      #ifdef CEL
+        // Bright flat colour, with only the very top rounded off.
+        c *= 1.32;
+        c = mix(c, 0.72 + 0.28 * tanh((c - 0.72) / 0.28), step(0.72, c));
+      #endif
       gl_FragColor = vec4(c, 1.0);
       #ifdef TO_TEXTURE
-        gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(c), 1.0));   // three skips both off screen
+        #ifdef CEL
+          gl_FragColor = sRGBTransferOETF(gl_FragColor);
+        #else
+          gl_FragColor = sRGBTransferOETF(vec4(ACESFilmicToneMapping(c), 1.0));   // three skips both off screen
+        #endif
       #else
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -95,11 +115,11 @@ export function createScene(canvas) {
 
   const scene = new THREE.Scene();
   // Haze and sky share one colour at the horizon, so the far city fades into the sky without a line.
-  const HAZE = '#dde6e8', NIGHT_HAZE = '#1a1f45';
-  scene.background = createSkyTexture('#3f97e8', HAZE);
+  const HAZE = CEL ? '#c4e6fb' : '#dde6e8', NIGHT_HAZE = '#1a1f45', SKY = CEL ? '#1f86ec' : '#3f97e8';
+  scene.background = createSkyTexture(SKY, HAZE);
   scene.fog = new THREE.Fog(HAZE, 550, 1100);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  renderer.toneMapping = CEL ? THREE.LinearToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = CEL ? 1 : 1.18;
 
   // Studio reflections, so the plastic shines like the real thing.
   const room = new RoomEnvironment(renderer);
@@ -110,14 +130,16 @@ export function createScene(canvas) {
     else if (o.material) o.material.color.multiplyScalar(o.material.isMeshBasicMaterial ? 0.16 : 0.08);
   });
   const env = new THREE.PMREMGenerator(renderer).fromScene(room, 0.04).texture;
-  scene.environment = env;
+  // A black environment rather than none: removing it would rebuild every shader and freeze.
+  const darkEnv = new THREE.PMREMGenerator(renderer).fromScene(new THREE.Scene()).texture;
+  scene.environment = CEL ? darkEnv : env;   // the cartoon look has no reflections
 
   // Tilt-shift miniature look: narrow FOV, high elevation, 45 degree yaw.
   const camera = new THREE.PerspectiveCamera(36, 1, 3, 1500);
   camera.position.set(40, 45, 40);
   camera.lookAt(0, 0, 0);
 
-  const hemi = new THREE.HemisphereLight(0xdcebff, 0x8a7a68, 1.0);
+  const hemi = new THREE.HemisphereLight(CEL ? 0xc6d6ff : 0xdcebff, CEL ? 0xa8a4e0 : 0x8a7a68, CEL ? 1.55 : 1.0);
   scene.add(hemi);
 
   const key = new THREE.DirectionalLight(0xffdcae, 2.3);
@@ -143,9 +165,15 @@ export function createScene(canvas) {
 
   // The picture is rendered at a size that follows the frame rate, then scaled up to the screen.
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+  // A slow device keeps the flat colours and goes without outlines.
+  const inked = CEL && tier !== 'LOW';
+  if (inked) target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
   const final = new THREE.ShaderMaterial(Final);
   const quad = new FullScreenQuad(final);
   final.uniforms.tDiffuse.value = target.texture;
+  final.uniforms.tDepth.value = target.depthTexture;
+  if (CEL) final.defines.CEL = '';
+  if (inked) final.defines.INK = '';
   // Lamps, windows, sirens and flames glow at night, and by day with EFFECTS on.
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.4, 0.85);
   bloom.enabled = false;
@@ -154,12 +182,15 @@ export function createScene(canvas) {
   let rich = false;
   // When the 3D picture is smaller than the screen, FSR scales it up instead of the plain stretch.
   const upscaler = createUpscaler();
-  const graded = new THREE.ShaderMaterial({ ...Final, defines: { TO_TEXTURE: '' },
+  const graded = new THREE.ShaderMaterial({ ...Final, defines: { ...final.defines, TO_TEXTURE: '' },
     uniforms: { ...final.uniforms, toneMappingExposure: { value: renderer.toneMappingExposure } } });
   const gradedQuad = new FullScreenQuad(graded);
   let fsr = false;
   const adaptive = createAdaptive(window.devicePixelRatio || 1, applySize, tier);
-  adaptive.rich = createEffectsSwitch(tier, (on) => { adaptive.rich = on; applySize(); });
+  // EFFECTS belongs to the realistic look: its blur and soft shading would muddy the cartoon one.
+  adaptive.rich = createEffectsSwitch(tier, (on) => { adaptive.rich = on && !CEL; applySize(); }) && !CEL;
+  document.getElementById('effects').hidden = CEL;
+  bindCelSwitch();
   let width = 1, height = 1;
   let night = false, shown = scene, eye = camera;
   // By day only what is brighter than a sunlit white wall may glow.
@@ -188,6 +219,7 @@ export function createScene(canvas) {
     contact.setSize(rich ? w : 2, rich ? h : 2);
     final.uniforms.lens.value = rich ? height / width : 0;
     final.uniforms.texel.value.set(1 / w, 1 / h);
+    final.uniforms.inkWidth.value = Math.max(1, Math.round(h / 700));
     const out = renderer.domElement;
     fsr = adaptive.fsr && out.width > w * 1.05;
     if (fsr) upscaler.setSize(w, h, out.width, out.height);
@@ -200,7 +232,7 @@ export function createScene(canvas) {
     renderer.setPixelRatio(adaptive.output);
     renderer.setSize(width, height, false);
     applySize();
-    final.uniforms.blur.value = 3.3 / height;
+    final.uniforms.blur.value = CEL ? 0 : 3.3 / height;
     camera.aspect = width / height;
     camera.fov = width < height ? 52 : 36;   // a tall phone screen needs a wider lens to see the street
     camera.updateProjectionMatrix();
@@ -209,18 +241,16 @@ export function createScene(canvas) {
   // Night city: dark blue sky, moonlight, glowing windows and lamps.
   const daySky = scene.background;
   const nightSky = createSkyTexture('#05081c', NIGHT_HAZE);
-  // A black environment rather than none: removing it would rebuild every shader and freeze.
-  const darkEnv = new THREE.PMREMGenerator(renderer).fromScene(new THREE.Scene()).texture;
   function toggleNight() {
     night = !night;
     scene.background = night ? nightSky : daySky;
     setBloom();
     scene.userData.night = night;
     scene.fog.color.set(night ? NIGHT_HAZE : HAZE);
-    scene.environment = night ? darkEnv : env;
-    hemi.intensity = night ? 0.8 : 1.0;
-    hemi.color.set(night ? 0xc3ccf0 : 0xdcebff);
-    hemi.groundColor.set(night ? 0x5c4f66 : 0x8a7a68);
+    scene.environment = night || CEL ? darkEnv : env;
+    hemi.intensity = CEL ? (night ? 1.0 : 1.55) : (night ? 0.8 : 1.0);
+    hemi.color.set(CEL ? (night ? 0x8fa0ff : 0xc6d6ff) : (night ? 0xc3ccf0 : 0xdcebff));
+    hemi.groundColor.set(CEL ? (night ? 0x6a58b8 : 0xa8a4e0) : (night ? 0x5c4f66 : 0x8a7a68));
     key.intensity = night ? 1.0 : 2.3;
     key.color.set(night ? 0xc4d2ff : 0xffdcae);
     const lamp = createBrickMaterial('lamp');
@@ -237,7 +267,7 @@ export function createScene(canvas) {
   }
 
   // The miniature blur is for the high camera; first person turns it off.
-  function setBlur(on) { final.uniforms.blur.value = on ? 3.3 / height : 0; }
+  function setBlur(on) { final.uniforms.blur.value = on && !CEL ? 3.3 / height : 0; }
 
   const diag = createDiag(renderer, target, adaptive, tier);
   // Two and a half times the old draw distance. ?far=1 gives the old one, to compare, and so does a phone
@@ -290,6 +320,11 @@ export function createScene(canvas) {
     if (frame++ % adaptive.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(shown, eye);
+    if (inked) {
+      const up = Math.tan(eye.fov * Math.PI / 360) / eye.zoom;
+      final.uniforms.view.value.set(up * eye.aspect, up);
+      final.uniforms.range.value.set(eye.near, eye.far);
+    }
     if (rich) contact.render(renderer, target, eye);
     if (bloom.enabled) bloom.render(renderer, null, target);
     if (fsr) {
