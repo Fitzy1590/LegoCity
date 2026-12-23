@@ -175,12 +175,20 @@ export function createFarCity(scene, built, grounds, road) {
 
   // Studs, and the big set models in the start area, are left out once far behind. Layers, not `visible`,
   // so a smashed model stays smashed.
+  let coarseRound;
   function trim(x, z) {
     for (const o of scene.children) {
       const far = Math.hypot(o.position.x - x, o.position.z - z) > NEAR;
       if (o.isInstancedMesh && o.geometry.parameters?.radiusTop === 0.62) {
         const s = o.boundingSphere;
         if (s) o.layers.set(Math.hypot(s.center.x - x, s.center.z - z) - s.radius > STUDS ? 1 : 0);
+        continue;
+      }
+      // Round parts past that distance take half the sides: too small on screen to tell.
+      if (o.isInstancedMesh && o.geometry.parameters?.radiusTop === 1 && o.geometry.parameters.radialSegments % 7 === 0) {
+        const s = o.boundingSphere;
+        o.userData.round ??= o.geometry;
+        if (s) o.geometry = Math.hypot(s.center.x - x, s.center.z - z) - s.radius > STUDS ? (coarseRound ??= new THREE.CylinderGeometry(1, 1, 1, 7)) : o.userData.round;
         continue;
       }
       o.traverse((c) => {
