@@ -5,7 +5,7 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
-import { MOUNTAINS, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
@@ -410,8 +410,37 @@ addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controll
 // The menu's map: tap anywhere on it to be put on the nearest road there.
 const map = createMap(document.getElementById('map'), car, (x, z) => {
   setGarage(false);
-  // No roads in the mountains: arrive at the foot of them, facing the peaks.
-  jumpTo(inMountains(x, z) ? { x: MOUNTAINS.x, z: MOUNTAINS.z + MOUNTAINS.r - 20, heading: Math.PI } : world.roadPoint(x, z), '');
+  jumpTo(arrive(x, z), '');
+});
+// Where a tap on the map lands. No roads in the mountains: arrive at the foot of them, facing the peaks.
+function arrive(x, z) {
+  return inMountains(x, z) ? { x: MOUNTAINS.x, z: MOUNTAINS.z + MOUNTAINS.r - 20, heading: Math.PI } : world.roadPoint(x, z);
+}
+// Quick travel from the menu: the same map, and a button for each favourite place.
+const travelSheet = document.getElementById('travel');
+function quickGo(at) {
+  travelSheet.hidden = true;
+  missions.stop();
+  closeEnd();
+  jumpTo(at, '');
+}
+const travelMap = createMap(document.getElementById('travel-map'), car, (x, z) => quickGo(arrive(x, z)));
+document.getElementById('to-map').addEventListener('click', () => { travelSheet.hidden = false; travelMap.draw(); });
+travelSheet.querySelector('[data-close]').addEventListener('click', () => { travelSheet.hidden = true; });
+document.getElementById('places').addEventListener('click', (e) => {
+  const place = e.target.closest('[data-place]')?.dataset.place;
+  if (!place) return;
+  const gate = places.zoo.entrance, boat = BOATS[car.state.type];
+  quickGo({
+    home: () => ({ x: 0, z: 0, heading: 0 }),
+    city: () => world.roadPoint(CITY.x, CITY.z),
+    river: () => (boat ? { x: (RIVER.x0 + RIVER.x1) / 2, z: 120, heading: 0 } : { x: RIVER.x0 - 45, z: 0, heading: Math.PI / 2 }),
+    freeway: () => ({ x: FREEWAY.x, z: 0, heading: Math.PI }),
+    mountains: () => arrive(MOUNTAINS.x, MOUNTAINS.z),
+    airport: () => world.runway,
+    zoo: () => world.roadPoint(gate.x - 24, gate.z),
+    desert: () => world.roadPoint(DESERT.x, DESERT.z),
+  }[place]());
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
 let nextStop = 0;
@@ -444,7 +473,7 @@ function jumpTo(at, name) {
   dogfight.stop();
   kart.stop();
   setWalking(false);
-  if (BOATS[car.state.type] && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
+  if (BOATS[car.state.type] && !world.isWater(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
   replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
@@ -836,7 +865,7 @@ function loop(now) {
     update();
     return;
   }
-  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
+  if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
     if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
       aim(car.state, 0);
