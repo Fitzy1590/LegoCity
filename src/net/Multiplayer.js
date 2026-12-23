@@ -30,7 +30,7 @@ const turned = new THREE.Quaternion();
 const valid = (code) => new RegExp(`^[0-${PICTURES.length - 1}]{${LENGTH}}$`).test(code || '');
 
 // `local()` describes this player now; `goTo(at)` puts this player beside a spot.
-export function createMultiplayer({ scene, camera, world, traffic, local, goTo, toggleNight, ready }) {
+export function createMultiplayer({ scene, camera, world, traffic, local, goTo, toggleNight, ready, enemies, wreckFx }) {
   const $ = (id) => document.getElementById(id);
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
@@ -38,6 +38,10 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   // Devices on different releases can build different cities. Read as the game
   // loads, so it is the version actually running here (0 when it cannot be read).
   let release = 0;
+  // Traffic and baddies are shared while the two players are near enough to see each other's road.
+  let together = false, shareWait = 0;
+  const NEAR = 170;
+  traffic.onWreck = (i) => { if (together) send({ t: 'wreck', i }); };
   fetch('sw.js', { cache: 'no-cache' }).then((r) => r.text())
     .then((text) => { release = Number(/legocity-v(\d+)/.exec(text)?.[1]) || 0; }).catch(() => {});
 
@@ -45,6 +49,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
     .forEach((id) => { $(id).hidden = id !== part; });
   const send = (message) => { if (conn?.open) conn.send(message); };
+  enemies.tell = send;
 
   function script(src) {
     return new Promise((done, fail) => {
@@ -243,6 +248,13 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     } else if (m.t === 'act' && friend?.shown) friend.actions.trigger(friend.car);
     else if (m.t === 'second' && friend?.shown) friend.actions.second(friend.car);
     else if (m.t === 'horn' && friend?.shown) horn(friend.car.state.type);
+    else if (m.t === 'roads' && Array.isArray(m.cars)) {
+      if (!together) return;
+      if (!hosting) traffic.mirror(m.cars);   // the host's traffic is the one both see
+      enemies.mirror(m.foes, !hosting);
+    } else if (m.t === 'wreck') { if (together) traffic.burstCar(m.i, wreckFx); }
+    else if (m.t === 'foe-hit') enemies.remoteHit(m.id, m.damage);
+    else if (m.t === 'foe-gone') enemies.remoteGone(m.id);
     else if (m.t === 'night' && !!m.on !== !!scene.userData.night) toggleNight();
     else if (m.t === 'sky' && hosting) $('rain').click();
   }
@@ -352,6 +364,16 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     if (!conn) return;
     wait -= dt;
     if (wait <= 0) { wait = 1 / 15; sendState(); }
+    const at = friend?.at;
+    if (at) {
+      const me = local(), o = (me.walking ? me.walker : me.car).state;
+      together = !me.away && at.m !== 'away' && Math.hypot(at.x - o.x, at.z - o.z) < NEAR;
+    } else together = false;
+    shareWait -= dt;
+    if (together && shareWait <= 0) {
+      shareWait = 0.1;
+      send({ t: 'roads', cars: hosting ? traffic.share() : [], foes: enemies.share() });
+    }
     // A message that makes no sense is dropped, never allowed to stop this player's game.
     if (friend?.at) try { follow(dt); } catch (e) { console.warn('friend message', e); friend.at = null; }
     if (friend?.at) point(); else $('friend-arrow').hidden = true;

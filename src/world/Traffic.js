@@ -74,7 +74,7 @@ export function createTraffic(scene, world, signs) {
     const key = `${type}/${color}`;
     if (!looks.has(key)) {
       const near = bake(type, color, material);
-      looks.set(key, { geometry: near.mesh.geometry, plain: bake(type, color, material, false).mesh.geometry, parts: near.parts, size: near.mesh.userData.size });
+      looks.set(key, { colour: color, geometry: near.mesh.geometry, plain: bake(type, color, material, false).mesh.geometry, parts: near.parts, size: near.mesh.userData.size });
     }
     return looks.get(key);
   }
@@ -137,6 +137,8 @@ export function createTraffic(scene, world, signs) {
       if (cars.some((c) => c !== car && c.wait <= 0 && Math.hypot(c.mesh.position.x - spot.x, c.mesh.position.z - spot.z) < 24)) continue;
       const type = pick(area[2]), shape = look(type, pick(COLOURS[type] || ANY));
       car.shape = shape;
+      car.type = type;
+      car.colour = shape.colour;
       car.parts = shape.parts;
       car.mesh.userData.size = shape.size;
       car.mesh.geometry = away < DETAIL ? shape.geometry : shape.plain;
@@ -185,8 +187,11 @@ export function createTraffic(scene, world, signs) {
   }
 
   // Blow a car into its bricks; a fresh one turns up shortly.
-  function wreck(car, onHit) {
-    score(Math.round(car.mesh.userData.size / 0.75 * 5) * 10);   // 50 for a car, more for a truck
+  function wreck(car, onHit, theirs = false) {
+    if (!theirs) {
+      score(Math.round(car.mesh.userData.size / 0.75 * 5) * 10);   // 50 for a car, more for a truck
+      api.onWreck?.(cars.indexOf(car));
+    }
     const p = car.mesh.position;
     car.wait = RESPAWN;
     car.mesh.visible = false;
@@ -242,6 +247,50 @@ export function createTraffic(scene, world, signs) {
     });
   }
 
+  // Two devices in one place (net/Multiplayer.js): one side's cars are copied to the other, so both
+  // see the same road. `share` lists them, `mirror` takes the other side's list.
+  let feed = null, mirrored = false;
+  const share = () => cars.flatMap((c, i) => (c.wait > 0 ? [] : [[i, c.type, c.colour, c.mesh.position.x, c.mesh.position.y, c.mesh.position.z,
+    c.mesh.rotation.y, c.mesh.scale.y / c.mesh.userData.size].map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))]));
+  function mirror(list) {
+    feed = { at: performance.now(), cars: new Map() };
+    for (const [i, type, colour, ...pose] of list) {
+      if (cars[i] && MODELS[type] && ANY.includes(colour) && pose.every(Number.isFinite)) feed.cars.set(i, { type, colour, pose });
+    }
+  }
+  // The other side wrecked car i: it flies apart here too, without points.
+  function burstCar(i, onHit) { if (cars[i]?.wait <= 0) wreck(cars[i], onHit, true); }
+
+  function follow(dt, player, onHit) {
+    const ease = Math.min(1, dt * 12);
+    cars.forEach((car, i) => {
+      const them = feed.cars.get(i);
+      if (!them) { car.wait = Math.max(car.wait - dt, 0.01); car.mesh.visible = false; return; }
+      if (car.wait > 0.5) { car.wait -= dt; return; }   // just wrecked here: wait for them to hear
+      const [x, y, z, turned, flat] = them.pose, p = car.mesh.position;
+      const fresh = !car.mesh.visible || car.type !== them.type || car.colour !== them.colour;
+      if (fresh) {
+        const shape = look(them.type, them.colour);
+        Object.assign(car, { shape, type: them.type, colour: them.colour, parts: shape.parts, v: 0, parked: 0, float: 0, spin: 0, flat: 0, towed: false });
+        car.mesh.userData.size = shape.size;
+        car.mesh.scale.setScalar(shape.size);
+        car.mesh.visible = true;
+        p.set(x, y, z);
+        car.mesh.rotation.set(0, turned, 0);
+      }
+      car.wait = 0;
+      p.x += (x - p.x) * ease;
+      p.y += (y - p.y) * ease;
+      p.z += (z - p.z) * ease;
+      car.mesh.rotation.y += Math.atan2(Math.sin(turned - car.mesh.rotation.y), Math.cos(turned - car.mesh.rotation.y)) * ease;
+      car.mesh.scale.y = car.mesh.userData.size * flat;
+      const away = Math.hypot(p.x - player.x, p.z - player.z);
+      car.mesh.castShadow = away < DETAIL;
+      car.mesh.geometry = away < DETAIL ? car.shape.geometry : car.shape.plain;
+      if (away < HIT && player.y < 7 && !player.cloak && flat > 0.9) wreck(car, onHit);
+    });
+  }
+
   // player: the vehicle state. onHit(x, y, z, pieces, size, heading) is called for every car wrecked.
   // crossings: level crossings, whose `shut` runs from 0 (open) to 1. hide: modes with no traffic.
   function update(dt, player, onHit, crossings = [], hide = false) {
@@ -250,6 +299,9 @@ export function createTraffic(scene, world, signs) {
     area = home ? AREAS.midtown : AREAS[world.districtAt(player.x, player.z)] || ELSEWHERE;
     const first = !wanted;
     wanted = hide ? 0 : area[0];
+    if (!hide && feed && performance.now() - feed.at < 1500) { mirrored = true; follow(dt, player, onHit); return; }
+    // Back on its own: the copied cars make way for local ones.
+    if (mirrored) { mirrored = false; cars.forEach((c) => { c.wait = 0.01; c.mesh.visible = false; }); }
     for (let i = 0; i < cars.length; i++) {
       const car = cars[i];
       if (hide) {
@@ -313,5 +365,6 @@ export function createTraffic(scene, world, signs) {
     }
   }
 
-  return { update, strike, wreck, grab, drop, slip, float, squash, cars };
+  const api = { update, strike, wreck, grab, drop, slip, float, squash, cars, share, mirror, burstCar, onWreck: null };
+  return api;
 }
