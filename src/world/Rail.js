@@ -14,34 +14,53 @@ const CHUNK = 120, STEP = 4.5, SPEED = 34, TRAINS = 6, GAP = 17, CARS = 5;
 const lobes = [4, 5, 6][Math.floor(hash(3, 7) * 3)];
 const radiusOf = (p1, p2) => (a) => R + WIDE * Math.sin(lobes * a + p1) + FINE * Math.sin((2 * lobes + 1) * a + p2);
 
-// Of a few shapes, take the one that runs through the fewest jumps, landmarks and airport.
-let radius, fewest = Infinity;
-for (let n = 0; n < 60 && fewest; n++) {
-  const f = radiusOf(hash(n, 11) * 7, hash(n, 23) * 7);
-  let hits = 0;
-  for (let a = 0; a < Math.PI * 2; a += 0.012) {
-    const x = Math.cos(a) * f(a), z = Math.sin(a) * f(a);
-    if (inJumpLane(x, z, 16, 16) || districtAt(x, z) === 'airport') hits++;
-  }
-  if (hits < fewest) { fewest = hits; radius = f; }
+// The line round one shape: the west side as it comes, the east side swapped for a loop whose two
+// river crossings run straight and square, half way between road bridges (and between roads).
+const A0 = 1.3, EAST = 900;
+const gap = (z) => (z > 510 ? 630 : 390);
+function lineFor(f) {
+  const polar = (a) => [Math.cos(a) * f(a), Math.sin(a) * f(a)];
+  const dense = [];
+  for (let a = A0; a < Math.PI * 2 - A0; a += 0.004) dense.push(polar(a));
+  const north = gap(polar(A0)[1]), south = -gap(-polar(-A0)[1]);
+  const way = [polar(-A0 - 0.12), polar(-A0), ...[320, 380, 440, 500, 560].map((x) => [x, south]), [EAST - 80, south * 0.75], [EAST, 0],
+    [EAST - 80, north * 0.75], ...[560, 500, 440, 380, 320].map((x) => [x, north]), polar(A0), polar(A0 + 0.12)];
+  const curve = new THREE.CatmullRomCurve3(way.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const first = 1 / (way.length - 1), at = new THREE.Vector3();
+  for (let t = first; t < 1 - first; t += 0.0008) { curve.getPoint(t, at); dense.push([at.x, at.z]); }
+  // Even steps of STEP all the way round: [x, z, heading].
+  const even = [];
+  let left = 0;
+  dense.forEach(([x, z], n) => {
+    const [nx, nz] = dense[(n + 1) % dense.length], run = Math.hypot(nx - x, nz - z);
+    for (; left < run; left += STEP) even.push([x + (nx - x) * (left / run), z + (nz - z) * (left / run)]);
+    left -= run;
+  });
+  return even.map(([x, z], n) => { const [nx, nz] = even[(n + 1) % even.length]; return [x, z, Math.atan2(nx - x, nz - z)]; });
 }
 
-// Points every STEP or so along the line: [x, z, heading].
-const points = [];
-for (let a = 0; a < Math.PI * 2;) {
-  const r = radius(a), slope = (radius(a + 0.001) - r) / 0.001;
-  const next = a + STEP / Math.hypot(r, slope);
-  const x = Math.cos(a) * r, z = Math.sin(a) * r;
-  points.push([x, z, Math.atan2(Math.cos(next) * radius(next) - x, Math.sin(next) * radius(next) - z)]);
-  a = next;
+// Of a few shapes, take the one that runs through the fewest jumps, landmarks and airport.
+let points, fewest = Infinity;
+for (let n = 0; n < 40 && fewest; n++) {
+  const line = lineFor(radiusOf(hash(n, 11) * 7, hash(n, 23) * 7));
+  const hits = line.filter(([x, z]) => inJumpLane(x, z, 16, 16) || districtAt(x, z) === 'airport').length;
+  if (hits < fewest) { fewest = hits; points = line; }
 }
 const LAP = points.length * STEP;
 
+// The points in squares of 40, so "is this near the line?" stays quick.
+const near = new Map();
+points.forEach((p) => {
+  const key = `${Math.floor(p[0] / 40)},${Math.floor(p[1] / 40)}`;
+  if (!near.has(key)) near.set(key, []);
+  near.get(key).push(p);
+});
 export function nearRail(x, z, margin) {
-  const rho = Math.hypot(x, z);
-  if (rho < 300 || rho > 1100 + margin) return false;
-  const a = (Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2), r = radius(a);
-  return Math.abs(rho - r) / Math.hypot(1, (radius(a + 0.001) - r) * 1000 / r) < margin;
+  const reach = Math.ceil(margin / 40), i = Math.floor(x / 40), j = Math.floor(z / 40);
+  for (let a = i - reach; a <= i + reach; a++)
+    for (let b = j - reach; b <= j + reach; b++)
+      if (near.get(`${a},${b}`)?.some(([px, pz]) => Math.hypot(px - x, pz - z) < margin)) return true;
+  return false;
 }
 
 // Ramps across the line, about every 280 units, from alternate sides. Each needs a clear run.
@@ -108,13 +127,27 @@ const [STX, STZ, STH] = points[stop];
 
 export const liveCrossings = new Set();
 
+// River, or a block of sea.
+const wet = (x, z) => districtAt(x, z) === 'river' || districtAt(Math.floor(x / 60) * 60 + 30, Math.floor(z / 60) * 60 + 30) === 'sea';
+
 // Lay chunk (i, j)'s share of the line. Returns what City.js has to remember, or null.
 export function buildRail(scene, i, j) {
   const here = cells.get(`${i},${j}`);
   if (!here) return null;
   const kit = createKit();
-  here.track.forEach(([x, z, h]) => {
-    if (districtAt(x, z) === 'river') kit.box('grey', x, 0.13, z, 12, 0.16, STEP + 0.6, 0, h);   // rail bridge deck
+  here.track.forEach(([x, z, h], k) => {
+    if (wet(x, z)) {
+      // A rail bridge: a solid deck, a red girder truss either side and a stone pier now and then.
+      const sx = Math.cos(h), sz = -Math.sin(h);
+      kit.box('grey', x, 0.05, z, 13, 0.3, STEP + 0.8, 0, h);
+      [-6.8, 6.8].forEach((o) => {
+        const px = x + sx * o, pz = z + sz * o;
+        kit.box('red', px, 0, pz, 1, 0.9, STEP + 0.8, 0, h);
+        kit.box('red', px, 4.2, pz, 0.7, 0.6, STEP + 0.3, 0, h);
+        if (k % 2 === 0) kit.box('red', px, 0.9, pz, 0.6, 3.4, 0.6, 0, h);
+      });
+      if (k % 5 === 0) kit.box('tan', x, 0, z, 17, 0.45, 2.6, 0, h);
+    }
     kit.box('brown', x, 0.3, z, 9, 0.3, 1.6, 0, h);
     [-2.8, 2.8].forEach((o) => kit.box('grey', x + Math.cos(h) * o, 0.55, z - Math.sin(h) * o, 0.6, 0.4, STEP + 0.3, 0, h));
   });
