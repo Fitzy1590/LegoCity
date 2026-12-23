@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBrickMaterial, PALETTE } from './LegoMaterials.js';
 
 // Brick kit in world units with real stud geometry. Everything is batched into InstancedMeshes,
@@ -23,7 +24,89 @@ const unitStud = () => geo('stud', () => {
 
 // layered: for vehicles. Where a box's face would lie exactly on an earlier box's face (the two
 // then flicker), the later one is grown a hair on that side, so it always shows on top.
+// Turning wheels and running tracks, for the vehicle being driven. While `rolling` is on, kits keep
+// wheels apart from the body: one instanced mesh per wheel size, so it costs a draw call or two.
+let rolling = false;
+export function withRolling(on, make) {
+  const was = rolling;
+  rolling = on;
+  try { make(); } finally { rolling = was; }
+}
+const wheelShapes = new Map();
+let rubber = null;
+function wheelShape(r, width) {
+  const key = `${r}/${width}`;
+  if (!wheelShapes.has(key)) {
+    const group = new THREE.Group();
+    withRolling(false, () => { const kit = createKit(); kit.wheel(0, 0, 0, r, width); kit.build(group); });
+    const parts = [], m = new THREE.Matrix4();
+    for (const mesh of group.children) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, m);
+        const colour = brickColor(mesh, i), g = mesh.geometry.clone().applyMatrix4(m);
+        const colours = new Float32Array(g.attributes.position.count * 3);
+        for (let v = 0; v < colours.length; v += 3) colours.set([colour.r, colour.g, colour.b], v);
+        g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+        g.deleteAttribute('uv');
+        g.deleteAttribute('edged');
+        parts.push(g);
+      }
+      mesh.dispose();
+    }
+    wheelShapes.set(key, mergeGeometries(parts));
+    parts.forEach((g) => g.dispose());
+  }
+  return wheelShapes.get(key);
+}
+
+const spot = new THREE.Object3D();
+spot.rotation.order = 'YXZ';
+// Where a track link is, d along the loop round a side view len long and h high.
+function linkAt(t, d) {
+  const { len, h } = t, round = 2 * (len + h);
+  d = ((d % round) + round) % round;
+  if (d < len) return [t.y + h, len / 2 - d + t.z, 0];             // top, running back
+  if ((d -= len) < h) return [t.y + h - d, t.z - len / 2, Math.PI / 2];
+  if ((d -= h) < len) return [t.y, t.z - len / 2 + d, 0];          // bottom, running forward
+  return [t.y + d - len, t.z + len / 2, Math.PI / 2];
+}
+function place(mesh) {
+  const { wheels, track } = mesh.userData;
+  if (wheels) {
+    wheels.forEach((w, i) => {
+      spot.position.set(w.x, w.y, w.z);
+      spot.rotation.set(w.angle, w.steer, 0);
+      spot.updateMatrix();
+      mesh.setMatrixAt(i, spot.matrix);
+    });
+  } else {
+    const round = 2 * (track.len + track.h);
+    for (let i = 0; i < mesh.count; i++) {
+      const [y, z, tilt] = linkAt(track, (i / mesh.count) * round - track.moved);
+      spot.position.set(track.x, y, z);
+      spot.rotation.set(tilt, 0, 0);
+      spot.updateMatrix();
+      mesh.setMatrixAt(i, spot.matrix);
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+// Rolls a vehicle's wheels and tracks on by `distance` (in the model's own units) and turns the
+// front wheels to `steer` radians.
+export function roll(group, distance, steer) {
+  group.traverse((o) => {
+    const { wheels, track } = o.userData;
+    if (wheels) for (const w of wheels) {
+      w.angle += distance / w.r;
+      if (w.front) w.steer = steer;
+    }
+    if (track) track.moved -= distance;
+    if (wheels || track) place(o);
+  });
+}
+
 export function createKit({ layered = false } = {}) {
+  const spins = rolling, wheels = [], tracks = [];
   const solids = [];
   function layer(lo, hi) {
     for (let again = true, n = 0; again && n < 6; n++) {
@@ -86,6 +169,7 @@ export function createKit({ layered = false } = {}) {
   }
   // Wheel with treads, grey rim and hub. Axis along x.
   function wheel(x, y, z, r, width) {
+    if (spins) { wheels.push({ x, y, z, r, width, angle: 0, steer: 0 }); return; }
     cyl('black', x, y, z, r, width, 'x');
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -100,7 +184,37 @@ export function createKit({ layered = false } = {}) {
     }
   }
 
+  // Cleats round a crawler track centred at x: its bottom at y, len long, h high, w wide. They
+  // move when rolling.
+  function track(x, y, len, h, w, z = 0) {
+    const t = { x, y, len, h, z, w, moved: 0 };
+    if (spins) { tracks.push(t); return; }
+    for (let at = -len / 2 + 0.6; at < len / 2; at += 1.8) box('dark', x, y + h, z + at, w, 0.35, 0.8);
+  }
+
   function build(parent) {
+    // Front wheels steer: the ones furthest forward, when there are others behind them.
+    const front = Math.max(...wheels.map((w) => w.z)), back = Math.min(...wheels.map((w) => w.z));
+    wheels.forEach((w) => { w.front = front - back > 1 && w.z > front - 0.5 && w.z > 0; });
+    const sizes = new Map();
+    for (const w of wheels) {
+      const key = `${w.r}/${w.width}`;
+      if (!sizes.has(key)) sizes.set(key, []);
+      sizes.get(key).push(w);
+    }
+    const moving = (geometry, material, count, data) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
+      Object.assign(mesh.userData, data);
+      place(mesh);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      parent.add(mesh);
+    };
+    rubber ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
+    sizes.forEach((list) => moving(wheelShape(list[0].r, list[0].width), rubber, list.length, { wheels: list }));
+    tracks.forEach((t) => moving(geo(`link${t.w}`, () => new THREE.BoxGeometry(t.w, 0.45, 0.8).setAttribute('edged', new THREE.Float32BufferAttribute(new Array(24).fill(1), 1))),
+      createBrickMaterial('dark'), Math.floor((2 * (t.len + t.h)) / 1.6), { track: t }));
+    wheels.length = tracks.length = 0;
     batches.forEach((b) => {
       const mesh = new THREE.InstancedMesh(b.geometry, createBrickMaterial(b.skin), b.list.length);
       const tint = new THREE.Color();
@@ -121,7 +235,7 @@ export function createKit({ layered = false } = {}) {
     batches.clear();
   }
 
-  return { box, brick, stud, studs, cyl, wheel, build };
+  return { box, brick, stud, studs, cyl, wheel, track, build };
 }
 
 // The colour of one brick in a built batch.

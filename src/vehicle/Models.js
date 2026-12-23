@@ -9,7 +9,8 @@ import { FUN } from './Fun.js';
 import { b737, b747, a380, orion } from './Jets.js';
 import { bus, bendybus } from './Bus.js';
 import { bouncy } from './Bouncy.js';
-import { createKit } from '../gfx/Kit.js';
+import { withRolling, createKit, roll as rollOn } from '../gfx/Kit.js';
+import { addRolling, CLEATS } from '../gfx/Wheels.js';
 import { loadModel } from '../gfx/LDraw.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { TRUCKS } from './Trucks.js';
@@ -206,12 +207,25 @@ function rest(group, type, color) {
   group.add(own);
 }
 
+// Running cleats over the tracks of the crawler set models.
+function cleats(group, set) {
+  if (!CLEATS[set]) return;
+  const [x, len, h, w, z] = CLEATS[set];
+  withRolling(true, () => {
+    const kit = createKit();
+    [-x, x].forEach((px) => kit.track(px, 0.05, len, h, w, z));
+    kit.build(group);
+  });
+}
+
 // Builds the named model into group. color (a palette key) repaints the bodywork.
-export function buildModel(group, type, color) {
+export function buildModel(group, type, color, { roll = false } = {}) {
   release(group);
-  const kit = createKit({ layered: true });
-  (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
-  kit.build(group);
+  withRolling(roll, () => {
+    const kit = createKit({ layered: true });
+    (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
+    kit.build(group);
+  });
   rest(group, type, color);
   const real = LDRAW[type];
   const token = (group.userData.token = Symbol());
@@ -223,6 +237,11 @@ export function buildModel(group, type, color) {
     if (group.userData.token !== token) return;   // another vehicle was picked meanwhile
     release(group);
     group.add(mesh);
+    if (roll) {
+      addRolling(group, mesh, set);
+      cleats(group, set);
+      rollOn(group, 0, 0);
+    }
     rest(group, type, color);
   }).catch((e) => console.warn(e));               // offline and uncached: keep the simple model
 }
