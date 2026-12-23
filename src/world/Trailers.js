@@ -1,5 +1,5 @@
-// Three trailers wait near the start. Drive into one to hook it up; drive back to its empty
-// bay to drop it off. A hooked trailer follows behind like a real one.
+// Three trailers wait near the start. None hooks on by itself: drive up to one and stop beside it
+// to hook it up, and drive back to its empty bay to drop it off. A hooked trailer follows behind.
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { FLIERS } from '../vehicle/Plane.js';
@@ -59,7 +59,7 @@ export function createTrailers(scene, world) {
     mark.position.set(bay.x, 0.45, bay.z);
     mark.userData.debris = true;
     scene.add(mark);
-    return { group, bay, away: false };
+    return { group, bay, away: false, wait: true, since: 0 };
   });
 
   const tow = createTow(scene);
@@ -84,6 +84,7 @@ export function createTrailers(scene, world) {
     if (s.type !== type) {
       type = s.type;
       drop();
+      trailers.forEach((t) => { t.wait = true; });
       car.group.updateMatrixWorld(true);
       const q = car.group.quaternion.clone();
       car.group.quaternion.identity();
@@ -96,7 +97,11 @@ export function createTrailers(scene, world) {
     for (const t of trailers) {
       const near = Math.hypot(t.group.position.x - s.x, t.group.position.z - s.z);
       if (t.wait && Math.hypot(t.bay.x - s.x, t.bay.z - s.z) > 20) t.wait = false;
-      if (t !== towed && !t.wait && s.y < 2 && near < 10) {
+      // Only a deliberate stop beside it counts; driving past or through never picks it up.
+      const stopped = t !== towed && !t.wait && s.y < 2 && near < 10 && Math.abs(s.speed) < 2;
+      t.since = stopped ? t.since || performance.now() : 0;
+      if (stopped && performance.now() - t.since > 800) {
+        t.since = 0;
         drop();
         towed = t;
         t.away = false;

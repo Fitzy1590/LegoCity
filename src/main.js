@@ -7,6 +7,7 @@ import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
+import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
@@ -96,6 +97,7 @@ const mountains = createMountains(scene);
 const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
+const tyres = createTyres(scene);
 const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
@@ -1009,6 +1011,7 @@ function loop(now) {
   mud.update(dt, car, washing, floating);
   gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
+  tyres.update(dt, car, input.state, !railway.driving);
   if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
@@ -1034,6 +1037,7 @@ function loop(now) {
     // Just past the nose, where the hit is. First person puts it further off, so it does not fill the screen.
     const reach = Math.sign(s.speed || 1) * (views.first ? 34 : 12);
     blast = [s.x + Math.sin(s.heading) * reach, s.y, s.z + Math.cos(s.heading) * reach, s.crashed];
+    if (s.hitAt) [blast[0], blast[2]] = s.hitAt;
     effects.explode(...blast);
     actions.tyres(blast[0], blast[1], blast[2]);
     buzz([60, 40, 90]);
