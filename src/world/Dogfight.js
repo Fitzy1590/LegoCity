@@ -3,7 +3,7 @@
 // frame to update() while `on` is true. Built for a small child: shots lean towards enemies, enemy
 // fire is slow and weak, and running out of shield still ends on a cheerful screen.
 import * as THREE from 'three';
-import { createKit } from '../gfx/Kit.js';
+import { createKit, piecesOf } from '../gfx/Kit.js';
 import { createFoam } from '../fx/Foam.js';
 import { engine, zap, missile, hit, boom } from '../fx/Engine.js';
 import { note } from '../fx/Sound.js';
@@ -248,13 +248,9 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     e.down = 2;
     e.mesh.visible = false;
     if (target === e) { target = null; lock = 0; }
-    effects.explode(p.x, p.y, p.z, 45);
+    effects.explode(p.x, p.y, p.z, 90);
     boom();
-    const colours = [0xf2cd37, 0x8a3fc0, 0x9bbf2a, 0xfe8a18, 0x4fe3ff];
-    burst.shatter(Array.from({ length: 26 }, (_, i) => ({
-      x: p.x + Math.random() * 10 - 5, y: p.y + Math.random() * 4 - 2, z: p.z + Math.random() * 10 - 5,
-      w: 1.6, h: 1, d: 1.6, color: colours[i % colours.length],
-    })), Math.sin(e.heading) * 30, Math.cos(e.heading) * 30);
+    burst.shatter(piecesOf(e.mesh), Math.sin(e.heading) * 30, Math.cos(e.heading) * 30);
     navigator.vibrate?.(60);
   }
 

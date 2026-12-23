@@ -2,7 +2,7 @@
 // gunboats at sea, raiders and hornets in the air, spiky buggies and clankers on land. Gentle on purpose: one or two at a time, slow
 // shots that are easy to dodge, and a hit is only a bump. Beaten ones fall into bricks and gold.
 import * as THREE from 'three';
-import { createKit } from '../gfx/Kit.js';
+import { createKit, piecesOf } from '../gfx/Kit.js';
 import { ARMED } from '../fx/Weapons.js';
 import { GUNS } from '../fx/Arsenal.js';
 import { BOATS } from '../vehicle/Boats.js';
@@ -113,9 +113,9 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     f.hp -= damage;
     f.flash = 0.3;
     if (f.hp > 0) return true;
-    const y = f.y + 6, colors = [0x8a3fc0, 0x9bbf2a, 0xf2cd37, 0xfe8a18, 0x4a4f57];
-    burst.shatter(Array.from({ length: 36 }, (_, n) => ({ x: f.x + Math.random() * 10 - 5, y: y + Math.random() * 6 - 3, z: f.z + Math.random() * 10 - 5, w: 2.4, h: 1.4, d: 2.4, color: colors[n % 5] })), 0, 0);
-    effects.explode(f.x, y, f.z, 34);
+    const y = f.y + 6;
+    burst.shatter(piecesOf(f.group), 0, 0);
+    effects.explode(f.x, y, f.z, 80);
     remove(i);
     onBeaten();
     if (!foes.length) wait = BREAK;

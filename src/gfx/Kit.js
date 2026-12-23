@@ -107,3 +107,18 @@ export function brickColor(mesh, i, out = new THREE.Color()) {
   mesh.getColorAt(i, out);
   return out.multiply(mesh.material.color);
 }
+
+// Every part of a built model where it is now, ready to be broken apart (fx/BrickBurst.js).
+export function piecesOf(group) {
+  const pieces = [];
+  group.updateMatrixWorld(true);
+  group.traverse((o) => {
+    if (!o.isInstancedMesh) return;
+    for (let i = 0; i < o.count; i++) {
+      const matrix = new THREE.Matrix4();
+      o.getMatrixAt(i, matrix);
+      pieces.push({ geometry: o.geometry, matrix: matrix.premultiply(o.matrixWorld), color: brickColor(o, i).getHex() });
+    }
+  });
+  return pieces;
+}
