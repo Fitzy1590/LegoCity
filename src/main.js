@@ -350,6 +350,11 @@ full.addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pressed', !!document.fullscreenElement));
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
+// The Tesla section swaps the paint dots for Tesla's own colours.
+function paints(tab) {
+  if (!['car', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
+}
 garageUI.addEventListener('click', (e) => {
   const pick = e.target.closest('[data-car]'), swatch = e.target.closest('[data-paint]');
   if (pick) picked = pick.dataset.car;
@@ -365,6 +370,7 @@ garageUI.addEventListener('click', (e) => {
     mark('data-tab', tab.dataset.tab);
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
     if (tab.dataset.tab === 'map') map.draw();
+    paints(tab.dataset.tab);
   }
   if (pick || swatch || who || decal || part || friend) choose();
   if (friend) bark();

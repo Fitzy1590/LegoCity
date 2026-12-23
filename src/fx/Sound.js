@@ -168,6 +168,8 @@ export const HORNS = {
   mixer: honk('signal', 0.7, TWO(0.35)),
   tanker: honk('ship', [0.95, 1.19], ONE(1), 0.35),
   tank: honk('blare', 0.5, TWO(0.3, 0.1), 0.6),
+  models: honk('beep', 1.12, ONE(0.3)), model3: honk('beep', 1.22, TWO(0.1, 0.05)), modelx: honk('beep', 0.92, ONE(0.4)), modely: honk('beep', 1.04, TWO(0.16, 0.06)),
+  cybertruck: honk('beep', 0.58, TWO(0.22, 0.08)), roadster: honk('beep', 1.5, THREE(0.08)), teslasemi: honk('beep', 0.4, ONE(0.8)),
   jeep: honk('beep', 1.35, TWO(0.12, 0.06)),
   rockettruck: honk('blare', 0.95, THREE(0.16), 0.5),
   armoured: honk('siren', 0.7, ONE(0.8), 0.4),

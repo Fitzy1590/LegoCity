@@ -1,6 +1,14 @@
 // Offline cache: app shell plus the pinned Three.js build.
 const CACHE = 'legocity-v147';
 const SHELL = [
+  './src/vehicle/Teslas.js',
+  './assets/thumbs/models.webp',
+  './assets/thumbs/model3.webp',
+  './assets/thumbs/modelx.webp',
+  './assets/thumbs/modely.webp',
+  './assets/thumbs/cybertruck.webp',
+  './assets/thumbs/roadster.webp',
+  './assets/thumbs/teslasemi.webp',
   './src/vendor/three/build/three.module.js',
   './src/vendor/three/examples/jsm/environments/RoomEnvironment.js',
   './src/vendor/three/examples/jsm/postprocessing/Pass.js',

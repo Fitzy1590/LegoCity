@@ -21,6 +21,8 @@ export const PALETTE = {
   lamp: 0xffe9a0,
   purple: 0x8a3fc0,
   pink: 0xe4509a,
+  // Tesla's factory paints (screen shades, matched by eye).
+  teslawhite: 0xeef0f2, teslablack: 0x1c1e22, teslagrey: 0x50545a, teslasilver: 0xa6abb1, teslared: 0xa80f1e, teslablue: 0x1f3c6e, teslamarine: 0x1560bd, teslafrost: 0x93b4c8, teslasteel: 0xb9bbba,
   plain: 0xffffff,   // white base for bricks that carry their own colour
   sage: 0xb3c48c,
   olive: 0x8a9650,
