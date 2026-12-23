@@ -226,12 +226,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     if (id !== 'courier') show(of, of);
     finish(left > limit * 0.5 ? 3 : left > limit * 0.2 ? 2 : 1, title);
   }
-  function timeUp() {
-    over = true;
-    speak('Good try! Play again?');
-    [523, 659, 784].forEach((f, i) => note(f, i * 0.14, 0.18, 'triangle', 0.12));
-    finish(got > 0 ? 2 : 1, 'TRY AGAIN!');
-  }
   const near = (s, p, r = 11) => s.y < 12 && Math.hypot(p.x - s.x, p.z - s.z) < r;
 
   // The bar under the count: water, hopper or the robber's strength.
@@ -557,10 +551,6 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     clock += dt;
     if (run && !over) {
       run(dt, s);
-      if (!over && !holding) {
-        tick(dt);
-        if (!left) timeUp();
-      }
     }
     hitBoards(s);
     guide(s, clock);
