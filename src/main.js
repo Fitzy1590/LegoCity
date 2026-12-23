@@ -5,6 +5,7 @@ import { createScene } from './gfx/SceneSetup.js';
 import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
+import { STATION } from './world/Coaster.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
@@ -667,6 +668,23 @@ missions.addMode('MOON BUGGY', 'assets/missions/moonbuggy.jpg', () => {
   slowMo.stop();
   moon.drive();
 });
+// The rollercoaster: from GAME MODES, or drive onto the gold square at its station.
+const funfair = LANDMARKS.find((l) => l.kind === 'coaster');
+const boarding = { x: funfair.x, z: funfair.z + STATION.dz - 12 };
+function rideCoaster() {
+  leaveMoon();
+  setGarage(false);
+  setWalking(false);
+  replay.cancel();
+  slowMo.stop();
+  if (BOATS[car.state.type]) { car.setType('red', paint.red); label(); }
+  jumpTo({ x: boarding.x - 24, z: boarding.z, heading: -Math.PI / 2 }, '');   // parked beside the station for afterwards
+  car.group.visible = false;
+  moon.ride(funfair.x, funfair.z);
+}
+moon.off = () => { showScene(scene, camera); car.group.visible = true; };
+moon.rideAgain = rideCoaster;
+missions.addMode('ROLLERCOASTER', 'assets/missions/coaster.jpg', rideCoaster);
 document.getElementById('play-list').addEventListener('click', leaveMoon, true);
 // Passenger plane trip (world/Flight.js): the home airport to the far one.
 const flight = createFlight(scene, { world, missions, jumpTo, ride, speak });
@@ -1038,6 +1056,7 @@ function loop(now) {
   signs.update(dt, s);
   train.update(dt, s);
   railway.update(dt, s, input.state);
+  if (!s.airborne && s.y < 2 && car.group.visible && Math.hypot(s.x - boarding.x, s.z - boarding.z) < 8) rideCoaster();
   places.update(dt, s);
   weather.update(dt, s);
   world.jumps.update(now / 1000, s, effects, party);
