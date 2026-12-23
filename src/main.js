@@ -813,6 +813,20 @@ function setDive(on) {
   label();
 }
 
+// The speed slider gives the vehicle more time per frame. It is taken in several short steps, so a
+// fast setting does not skip through walls, ramps or the water's edge.
+function drive(time) {
+  const steps = Math.max(1, Math.ceil(sliders.values.speed / 100 - 0.01));
+  let s, crashed = 0, hitAt = null, landedAir = 0, sprung = -1, loopEntered = false;
+  for (let i = 0; i < steps; i++) {
+    s = car.update(time / steps, input.state, world);
+    if (s.crashed > crashed) ({ crashed, hitAt } = s);
+    landedAir = Math.max(landedAir, s.landedAir);
+    if (s.sprung >= 0) sprung = s.sprung;
+    loopEntered ||= s.loopEntered;
+  }
+  return Object.assign(s, { crashed, hitAt, landedAir, sprung, loopEntered });   // what happened on any step
+}
 // Where the camera wants to be for the vehicle as it is now: fills desired and lookAt.
 // The vehicle's true width, height and length, measured again only when the model changes.
 const bounds = new THREE.Box3(), dims = new THREE.Vector3();
@@ -1071,7 +1085,7 @@ function loop(now) {
   }
   eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
-  const s = railway.driving ? car.state : car.update(dt * sliders.values.speed / 100, input.state, world);   // on the train the rails drive
+  const s = railway.driving ? car.state : drive(dt * sliders.values.speed / 100);   // on the train the rails drive
   car.spin(dt * sliders.values.speed / 100, input.state.turn);
   // Stuck on something? Back onto the road by itself (land vehicles, driving only).
   if (!railway.driving && car.group.visible && !BOATS[s.type] && !FLIERS[s.type]) unstick(dt, input.state, s);
