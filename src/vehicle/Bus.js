@@ -82,12 +82,12 @@ export function bendybus(kit, color = 'red', group) {
   shell(kit, 1.2, 15, [2.8, 12]);
   nose(kit, group, color, 17);
   roofline(kit, color, 1.2, 15);
-  const back = new THREE.Group(), own = createKit();
+  const back = new THREE.Group(), own = createKit({ layered: true });
   back.userData.trailer = true;
   shell(own, -17, -1.2, [-11]);
   tail(own, color, -17);
   [-4.6, 4.6].forEach((x) => {
-    own.box('yellow', x, 2.7, -13, 0.35, 3.8, 0.9, 0.5);
+    own.box('yellow', x * 1.02, 2.7, -13, 0.35, 3.8, 0.9, 0.5);
     own.box(color, x, 2.6, -15.4, 0.35, 3.6, 3.4);
   });
   roofline(own, color, -15, -1.2);

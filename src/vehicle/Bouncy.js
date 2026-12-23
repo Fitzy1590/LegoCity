@@ -4,7 +4,7 @@ import { createKit } from '../gfx/Kit.js';
 // The bouncy car: a little body riding high on four fat yellow springs. The body is its own group
 // so it can bob and squash (userData.body); the springs stretch with it (userData.springs).
 export function bouncy(kit, color = 'lime', group) {
-  const body = new THREE.Group(), own = createKit();
+  const body = new THREE.Group(), own = createKit({ layered: true });
   body.userData.body = true;
   own.box('dark', 0, 7.2, 0, 6, 1, 13);
   own.box(color, 0, 8.6, 0, 7, 2.4, 13);

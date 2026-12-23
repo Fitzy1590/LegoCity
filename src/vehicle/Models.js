@@ -199,7 +199,7 @@ const REST = {
 const x0 = 0;
 function rest(group, type, color) {
   if (!REST[type]) return;
-  const kit = createKit(), own = new Group();
+  const kit = createKit({ layered: true }), own = new Group();
   own.userData.rest = true;
   REST[type](kit, color || 'yellow');
   kit.build(own);
@@ -209,7 +209,7 @@ function rest(group, type, color) {
 // Builds the named model into group. color (a palette key) repaints the bodywork.
 export function buildModel(group, type, color) {
   release(group);
-  const kit = createKit();
+  const kit = createKit({ layered: true });
   (MODELS[type] || sports)(kit, color || (type === 'purple' ? 'purple' : undefined), group);
   kit.build(group);
   rest(group, type, color);
