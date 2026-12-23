@@ -1,4 +1,4 @@
-import { AIRPORT, AIRPORT2, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
+import { AIRPORT, AIRPORT2, FREEWAY, RIVER, MOUNTAINS, CITY, EDGE, TOWNS, districtAt, townNear } from './Layout.js';
 import { SITES } from './Sites.js';
 import { VOLCANO } from './Mountains.js';
 
@@ -29,6 +29,11 @@ export function createMap(canvas, car, travel) {
           g.fillRect(px, py, step, step);
         }
       }
+      // Too thin for the pixels above, so drawn over them: the river and the freeway.
+      const strip = (x, z0, z1, wide, fill) => { g.fillStyle = fill; g.fillRect(pixel(-x) - wide / 2, pixel(-z1), wide, pixel(-z0) - pixel(-z1)); };
+      strip((RIVER.x0 + RIVER.x1) / 2, MOUNTAINS.z + MOUNTAINS.r, EDGE, 7, COLOURS.sea);
+      strip((RIVER.x0 + RIVER.x1) / 2, -EDGE, MOUNTAINS.z - MOUNTAINS.r, 7, COLOURS.sea);
+      strip(FREEWAY.x, FREEWAY.z0, FREEWAY.z1, 5, '#2b2f36');
       land = g.getImageData(0, 0, W, W);
     }
     g.putImageData(land, 0, 0);

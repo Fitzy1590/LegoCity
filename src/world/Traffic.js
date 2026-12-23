@@ -17,6 +17,8 @@ const COLOURS = { taxi: ['yellow'], police: ['blue'], bus: ['red'], schoolbus: [
 // Cars wanted round the player, cruising speed and vehicle mix, by district.
 const AREAS = { downtown: [18, 14, CITY], midtown: [16, 16, CITY], suburb: [14, 18, OUTSKIRTS], desert: [4, 26, DESERT],
   airport: [0, 14, CITY], sea: [0, 14, CITY], mountain: [0, 14, CITY] };
+AREAS.river = [12, 16, CITY];
+AREAS.freeway = [12, 26, OUTSKIRTS];
 const ELSEWHERE = [8, 18, OUTSKIRTS];
 const POOL = 18;
 const GRID = 60;        // road grid; beyond the start, traffic keeps to every other road,

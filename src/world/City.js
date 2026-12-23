@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
-import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt } from './Layout.js';
+import { AIRPORT, AIRPORT2, CORE, EDGE, districtAt, hash, roadsAt, onBridge, FREEWAY, RIVER } from './Layout.js';
 import { trex } from './Trex.js';
 import { RAIL } from './Train.js';
 import { buildRail, liveCrossings, nearRail, railBlocked } from './Rail.js';
@@ -20,7 +20,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -164,6 +164,34 @@ function streetDetail(kit, x, z) {
 function cactus(kit, x, z) {
   kit.cyl('green', x, 6, z, 1.4, 12);
   [-1, 1].forEach((s) => { kit.box('green', x + s * 2, 5 + s, z, 2.6, 1.6, 1.6); kit.box('green', x + s * 3, 5 + s, z, 1.6, 5, 1.6); });
+}
+
+// One 60-unit length of bridge deck along z: kerbs, and a tall red arch over the middle of the river.
+function bridge(kit, x, z) {
+  [-9, 9].forEach((o) => kit.box('white', x, 0, z + o, 60, 1.4, 1));
+  if (x < RIVER.x0 + 60) {
+    const mid = (RIVER.x0 + RIVER.x1) / 2;
+    [-11, 11].forEach((o) => kit.box('red', mid, 0, z + o, 3, 24, 3));
+    kit.box('red', mid, 24, z, 3, 3, 25);
+    // Stepped cables down to each bank.
+    [-11, 11].forEach((o) => { for (let i = 1; i < 6; i++) [-1, 1].forEach((s) => kit.box('white', mid + s * i * 10, 0, z + o, 0.6, 24 - i * 4, 0.6)); });
+  }
+}
+
+// The freeway's paint, lamps and verges beside one block; a green sign arch every so often.
+function freeway(kit, x, z) {
+  const side = Math.sign(x - FREEWAY.x), line = FREEWAY.x;
+  if (side > 0) for (let t = -20; t <= 20; t += 20) {
+    kit.box('yellow', line, 0.3, z + t, 0.8, 0.1, 20);
+    [-9, 9].forEach((o) => kit.box('white', line + o, 0.3, z + t, 0.6, 0.1, 9));
+  }
+  kit.cyl('grey', line + side * 21, 6, z, 0.4, 12);
+  kit.box('yellow', line + side * 19.5, 12, z, 3, 0.8, 1.6);
+  pine(kit, x + side * 12, z + 15);
+  if (Math.abs(Math.floor(z / 60)) % 8 === 4) {
+    kit.box('grey', line + side * 20, 0, z + 22, 1.6, 15, 1.6);
+    if (side > 0) { kit.box('grey', line, 14, z + 22, 42, 1.4, 1.2); kit.box('green', line, 15, z + 22, 16, 6, 0.8); }
+  }
 }
 
 // One 60-unit block of the given district, centred at (x, z).
@@ -597,7 +625,7 @@ export function createCity(scene, colliders) {
       // The ring of blocks the railway runs through stays open grass.
       const railway = Math.max(Math.abs(x), Math.abs(z)) === RAIL;
       if (GROUND[type]) {
-        const size = type === 'sea' || type === 'desert' ? 60 : 44;
+        const size = ['sea', 'desert', 'river', 'freeway', 'mountain'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.
@@ -607,6 +635,12 @@ export function createCity(scene, colliders) {
       for (let t = -12; t <= 12; t += 12) {
         if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);
+      }
+      if (type === 'river') { if (low) bridge(kit, x, z - 30); return; }
+      if (type === 'freeway') {
+        if (x > FREEWAY.x) ground(ROAD, FREEWAY.x, z, 36, 60, 0.25);
+        if (!railBlocked(x, z, 30, 60)) freeway(kit, x, z);
+        return;
       }
       if (railway || type === 'mountain') return;
       if (['downtown', 'midtown', 'suburb', 'kingdom', 'snow', 'fair'].includes(type) && !inJumpLane(x, z, 40, 40) && !railBlocked(x, z, 40, 40)) streetDetail(kit, x, z);
@@ -674,6 +708,8 @@ export function createCity(scene, colliders) {
     if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
       return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
     }
+    const type = districtAt(x, z);
+    if (type === 'river') return x > RIVER.x0 + 9 && x < RIVER.x1 - 9 && !onBridge(z);
     return districtAt(centre(x), centre(z)) === 'sea';
   }
   // Nearest open sea block to (x, z), with sea all round it, or null.
