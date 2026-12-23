@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v155';
+const CACHE = 'legocity-v156';
 const SHELL = [
   './src/world/Signs.js',
   './assets/thumbs/blackcab.webp',
@@ -185,7 +185,7 @@ const SHELL = [
   './assets/models/index.json',
   ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
     'dozer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
-  './src/vehicle/Giants.js',
+  './src/vehicle/Giants.js', './src/vehicle/Beasts.js',
   './icons/icon-192.png', './icons/icon-512.png',
   // Sounds, so they play with no network too.
   ...['beep', 'bell', 'blare', 'buzz', 'chug', 'deep', 'diesel', 'float', 'growl', 'hover', 'mech', 'moto', 'prop', 'race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'rocket', 'rotor', 'sedan', 'ship', 'signal', 'siren', 'turbo', 'v8', 'van'].map((n) => `./assets/sounds/${n}.ogg`),

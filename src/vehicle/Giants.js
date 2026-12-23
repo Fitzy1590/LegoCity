@@ -1,6 +1,7 @@
 // Our own playable giants: dinosaurs that stomp through the city. Models are a few big bricks,
 // drawn at minifigure size and scaled up, facing +z.
 import { GIANT_VOICES } from '../fx/Voices.js';
+import { BEASTS, createPowers } from './Beasts.js';
 
 // Big pieces get studs, so the giants read as bricks.
 const box = (k, c, x, y, z, w, h, d) => (w >= 2 && d >= 2 ? k.brick : k.box)(c, x, y, z, w, h, d);
@@ -12,6 +13,7 @@ const four = (x, z, w, h, c) => [[-x, z], [x, z], [-x, -z], [x, -z]].map(([u, v]
 // scale, walk, run, radius (what it flattens), jump, eye height, nose (eye's distance ahead),
 // back and up (third person camera), roar [from Hz, to Hz], and a special move.
 export const GIANTS = {
+  ...BEASTS,
   trex: {
     name: 'T. REX', special: 'ROAR', scale: 2.8, walk: 22, run: 42, radius: 8, jump: 46, eye: 30, nose: 17, back: 74, up: 34, roar: [130, 45],
     legs: [[-1.8, -0.5, 1.8, 4.2, 2.2, 'green'], [1.8, -0.5, 1.8, 4.2, 2.2, 'green']],
@@ -81,10 +83,11 @@ export const GIANTS = {
   },
 };
 
+const BEASTS_BY_NAME = new Set(Object.values(BEASTS).map((b) => b.name));
 const PER_FRAME = 2;   // buildings broken per frame, so a big stomp never stalls the phone
 const REBUILD_HINT = 1.2;
 
-export function createGiants(walker, burst) {
+export function createGiants(walker, burst, scene) {
   let queue = [], charge = 0, rest = 0, blizzard = 0;
 
   const roar = (g) => GIANT_VOICES[g.name]?.roar(0.5);
@@ -97,15 +100,17 @@ export function createGiants(walker, burst) {
       if (Math.hypot(x - Math.max(c.minX, Math.min(x, c.maxX)), z - Math.max(c.minZ, Math.min(z, c.maxZ))) < r) queue.push(c);
     }
   }
+  const powers = createPowers(scene, walker, flatten);
   const ahead = (s, d) => [s.x + Math.sin(s.heading) * d, s.z + Math.cos(s.heading) * d];
 
   function special(g, world) {
     if (rest > 0) return;
     rest = REBUILD_HINT;
     roar(g);
-    GIANT_VOICES[g.name]?.special(0.45);
+    GIANT_VOICES[g.name]?.special?.(0.45);
     const s = walker.state;
-    if (g.special === 'CHARGE') charge = 2;
+    if (BEASTS_BY_NAME.has(g.name)) powers.fire(g, world);
+    else if (g.special === 'CHARGE') charge = 2;
     else if (g.special === 'TAIL') flatten(world, s.x, s.z, 32);
     else if (g.special === 'SWEEP') flatten(world, ...ahead(s, 30), 20);
     else if (g.special === 'QUAKE') flatten(world, s.x, s.z, 45);
@@ -116,6 +121,7 @@ export function createGiants(walker, burst) {
 
   function update(dt, world, effects) {
     const g = walker.size;
+    powers.update(dt, world, effects);
     rest = Math.max(0, rest - dt);
     if (g) {
       const s = walker.state;
@@ -131,7 +137,7 @@ export function createGiants(walker, burst) {
       if (s.landedAir) {   // a stomp: jump and come down hard
         flatten(world, s.x, s.z, g.radius + 18);
         effects.explode(s.x, s.y + 2, s.z, 40);
-        GIANT_VOICES[g.name]?.stomp(0.55);
+        GIANT_VOICES[g.name]?.stomp?.(0.55);
       }
       if (s.speed) flatten(world, ...ahead(s, Math.sign(s.speed) * g.radius * 0.5), g.radius);
     }
@@ -143,5 +149,5 @@ export function createGiants(walker, burst) {
     }
   }
 
-  return { update, special, roar, clear: () => { queue = []; charge = 0; blizzard = 0; } };
+  return { update, special, roar, clear: () => { queue = []; charge = 0; blizzard = 0; powers.clear(); } };
 }

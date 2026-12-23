@@ -22,7 +22,7 @@ export const health = (c) => { const w = worth(c); return w < 80 ? 1 : Math.min(
 // Hurt what stands on collider c. Until its health is gone it only loses bricks near `at`; then it
 // blows up and comes off the map. True if it came down. This is for weapons: driving or flying into
 // something still brings it straight down.
-export function damage(world, c, amount, by, at = by) {
+export function damage(world, c, amount, by, at = by, keep = false) {
   const max = health(c);
   c.hp = (c.hp ?? max) - amount;
   if (c.hp > 0) {
@@ -30,7 +30,7 @@ export function damage(world, c, amount, by, at = by) {
     return false;
   }
   c.hp = undefined;   // whole again if it is ever put back
-  world.smash(c, by);
+  world.smash(c, by, keep);   // `keep`: it gets rebuilt later
   const i = world.colliders.indexOf(c);
   if (i >= 0) world.colliders.splice(i, 1);
   if (max > 1) world.blow?.((c.minX + c.maxX) / 2, Math.min(14, c.top / 2), (c.minZ + c.maxZ) / 2, 40 + max * 8);
