@@ -35,6 +35,11 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   const sheet = $('friend'), status = $('friend-status');
   let peer = null, conn = null, code = '', hosting = false, friend = null;
   let heard = 0, retries = 0, timer = 0, applying = false, met = false, askedAt = -1e9, away = true;
+  // Both devices must run the same release, or they build different cities. Read as the game
+  // loads, so it is the version actually running here (0 when it cannot be read).
+  let release = 0, theirRelease;
+  fetch('sw.js', { cache: 'no-cache' }).then((r) => r.text())
+    .then((text) => { release = Number(/legocity-v(\d+)/.exec(text)?.[1]) || 0; }).catch(() => {});
 
   const say = (text) => { status.textContent = text; };
   const show = (part) => ['friend-choose', 'friend-host', 'friend-join', 'friend-linked']
@@ -133,7 +138,9 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
         send({ t: 'ping' });
         if (performance.now() - heard > 20000) lost(c);
       }, 2000);
-      if (hosting) send({ t: 'hello', seed: SEED, night: !!scene.userData.night });
+      theirRelease = undefined;
+      if (hosting) send({ t: 'hello', seed: SEED, night: !!scene.userData.night, release });
+      else send({ t: 'release', release });
       linked();
     });
     c.on('data', (m) => {
@@ -185,8 +192,30 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   const nums = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   const sound = (m) => nums([m.x, m.y, m.z, m.h, m.v], 5) && nums(m.q, 4) && nums(m.k, 3) && (m.parked === undefined || nums(m.parked, 4));
 
+  // The link is refused when the two games differ.
+  function refuse(text) {
+    stop();
+    sheet.hidden = false;
+    say(text);
+  }
+  const OLD_THERE = 'The other device has an older game. Close it there, open it again, then start a new game.';
+
   function receive(m) {
-    if (m.t === 'hello') {
+    if (m.t === 'release') theirRelease = m.release;
+    // An older game never says which release it is.
+    else if (hosting && m.t === 's' && theirRelease === undefined) refuse(OLD_THERE);
+    else if (m.t === 'hello') {
+      if (m.release === undefined || (release && m.release && m.release < release)) { refuse(OLD_THERE); return; }
+      if (release && m.release > release) {
+        // This one is older: reload once to fetch the new game, then join again.
+        if (sessionStorage.getItem('legocity.updated') === String(m.release)) { refuse('This device has an older game. Close it and open it again.'); return; }
+        sessionStorage.setItem('legocity.updated', m.release);
+        const link = new URL(location.href);
+        link.searchParams.set('seed', Number(m.seed));
+        link.searchParams.set('join', code);
+        location.replace(link.href);
+        return;
+      }
       // Every game makes its own map, so the guest reloads into the host's.
       if (m.seed !== SEED && Number.isSafeInteger(m.seed)) {
         const link = new URL(location.href);
