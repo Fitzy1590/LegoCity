@@ -217,16 +217,33 @@ export function createScene(canvas) {
     camera.far = far ? 1500 : 600;
     camera.updateProjectionMatrix();
   }
-  // Draws the whole city once, out of sight behind the garage, so the graphics chip has every shape
-  // and shader before GO. Without this the first frame of driving stalls.
-  function warm() {
-    const culled = [];
-    scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+  // Asks for every shader of the city without waiting for them, where the browser can build them aside.
+  function precompile() {
+    renderer.setRenderTarget(target);
+    renderer.compileAsync(scene, camera);
+    renderer.setRenderTarget(null);
+  }
+  // Draws the city once, out of sight behind the garage, so the graphics chip has every shape and
+  // shader before GO. A share of it each call (step 0 to steps - 1): all at once was a long freeze.
+  function warm(step, steps) {
+    const culled = [], hidden = [];
+    scene.children.forEach((o, i) => {
+      if (i % steps === step) o.traverse((c) => { if (c.frustumCulled) { c.frustumCulled = false; culled.push(c); } });
+      else if (o.visible && !holdsLight(o)) { o.visible = false; hidden.push(o); }   // a hidden light would mean new shaders
+    });
     renderer.shadowMap.needsUpdate = true;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    culled.forEach((o) => { o.frustumCulled = true; });
+    if (step === steps - 1) bloom.render(renderer, null, target);   // nor does the first nightfall freeze
+    renderer.setRenderTarget(null);
+    culled.forEach((c) => { c.frustumCulled = true; });
+    hidden.forEach((o) => { o.visible = true; });
     renderer.shadowMap.needsUpdate = true;
+  }
+  function holdsLight(o) {
+    let found = false;
+    o.traverse((c) => { found ||= !!c.isLight; });
+    return found;
   }
 
   let frame = 0;
@@ -248,16 +265,8 @@ export function createScene(canvas) {
     diag?.frame();
   }
 
-  // Build the shaders before they are needed, so the first crash or nightfall does not freeze.
-  setTimeout(() => {
-    renderer.setRenderTarget(target);
-    renderer.compile(scene, camera);
-    bloom.render(renderer, null, target);
-    renderer.setRenderTarget(null);
-  }, 1500);
-
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, warm, resize, follow, setBlur, toggleNight, showScene, environment: env };
+  return { renderer, scene, camera, update, precompile, warm, resize, follow, setBlur, toggleNight, showScene, environment: env };
 }
