@@ -143,7 +143,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
       const side = Math.sin(f.age * 0.7) * (f.air ? 35 : 22) * f.circle + (f.circle < 0 ? -14 : 0);
       const tx = s.x + fx * ahead + fz * side, tz = s.z + fz * ahead - fx * side;
       const top = f.air ? Math.abs(s.speed) + 45 : 28;   // slow enough on land and sea to be left behind
-      const gap = Math.hypot(tx - f.x, tz - f.z), step = Math.min(gap, top * dt);
+      const px = f.x, pz = f.z, gap = Math.hypot(tx - f.x, tz - f.z), step = Math.min(gap, top * dt);
       if (gap > 0.1) { f.x += (tx - f.x) / gap * step; f.z += (tz - f.z) / gap * step; }
       f.heading = Math.atan2(s.x - f.x, s.z - f.z);
       const diff = Math.cos(f.age * 0.7) * 0.4 * f.circle;
@@ -162,6 +162,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
           world.smash(c, { heading: f.heading, speed: 20 });
           world.colliders.splice(k, 1);
         }
+        if (world.isWater(f.x, f.z)) { f.x = px; f.z = pz; }   // buggies stay dry too
         f.y = world.groundAt(f.x, f.z);
       }
       f.flash = Math.max(0, f.flash - dt);
