@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ADELAIDE } from './AdelaideMap.js';
-import { CITY, NEON, SEED, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
+import { CITY, EDGE, NEON, SEED, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
 import { railBlocked } from './Rail.js';
 
 const FIRST = ['Sunny', 'Maple', 'Rocket', 'Honey', 'Pebble', 'Rainbow', 'Turtle', 'Willow', 'Button', 'Cherry', 'Dino', 'Puddle', 'Moon', 'Tiger', 'Apple', 'Bubble'];
@@ -38,7 +38,7 @@ export function namedTowns() {
   // Little city centres out in the countryside.
   for (let i = -18; i <= 18; i++) for (let j = -18; j <= 18; j++) {
     const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL, town = townNear(x, z);
-    if (Math.hypot(x - CITY.x, z - CITY.z) < 1700 || (town && Math.hypot(x - town.x, z - town.z) < 1200)) continue;
+    if (Math.max(Math.abs(x), Math.abs(z)) > EDGE - 300 || Math.hypot(x - CITY.x, z - CITY.z) < 1700 || (town && Math.hypot(x - town.x, z - town.z) < 1200)) continue;
     if (districtAt(x, z) === 'downtown') named.push({ name: name(n++), x, z, r: CELL / 2 });
   }
   return named;

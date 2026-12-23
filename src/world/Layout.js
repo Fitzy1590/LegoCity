@@ -2,7 +2,7 @@ import { adelaideRoads, inAdelaide } from './AdelaideMap.js';
 
 // A new map every time the game loads: where the airport, the big jumps, the downtown and the desert
 // go, and what every other block is. Everything follows from SEED (?seed=123 replays a map).
-export const EDGE = 11100;   // half size of the whole map
+export const EDGE = 6500;    // half size of the whole map
 export const CORE = 240;     // District.js owns everything inside this half size: the start area never moves
 const SITE = 480;            // the airport and each big jump get their own square of this size
 
@@ -21,7 +21,7 @@ const whole = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
 // A long river splits the island north to south just beyond the start, bridged every RIVER.every
 // units, and a freeway runs beyond it out to the mountains. Both airports stay west of them.
 export const RIVER = { x0: 360, x1: 480, every: 240 };
-export const FREEWAY = { x: 720, z0: -9100, z1: 240 };
+export const FREEWAY = { x: 720, z0: -4500, z1: 240 };
 export const onBridge = (z) => Math.abs(z - Math.round(z / RIVER.every) * RIVER.every) <= 9;
 
 export const AIRPORT = { x: (whole(-1, 1), -SITE), z: (random() < 0.5 ? -1 : 1) * whole(1, 2) * SITE };
@@ -90,12 +90,12 @@ const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'ki
 export const TOWNS = 2200;
 export function townNear(x, z) {
   const i = Math.round(x / TOWNS), j = Math.round(z / TOWNS);
-  if ((!i && !j) || Math.max(Math.abs(i), Math.abs(j)) > 4) return null;   // the start has CITY
+  if ((!i && !j) || Math.max(Math.abs(i), Math.abs(j)) > 2) return null;   // the start has CITY
   return { x: i * TOWNS + (hash(i + 7, j) - 0.5) * 360, z: j * TOWNS + (hash(j, i + 13) - 0.5) * 360 };
 }
 
 // Snowy peaks and a volcano at the far edge (world/Mountains.js): no streets or buildings there.
-export const MOUNTAINS = { x: 1100, z: -10000, r: 1000 };
+export const MOUNTAINS = { x: 1100, z: -5400, r: 1000 };
 export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z) < MOUNTAINS.r;
 
 export function districtAt(x, z) {
