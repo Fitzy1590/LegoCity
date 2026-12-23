@@ -9,7 +9,7 @@ const bush = (k, x, z, s = 2.4) => { k.box('leaf', x, 0, z, s, s * 0.8, s); k.st
 const columns = (k, x, z, n, gap, h) => { for (let i = 0; i < n; i++) k.cyl('white', x + (i - (n - 1) / 2) * gap, h / 2, z, 0.8, h); };
 
 // ---- City centre: one big building to a block, [width, depth, height, draw].
-const CIVIC = [
+export const CIVIC = [
   [34, 26, 22, function bank(k, x, z) {
     k.box('tan', x, 0, z, 34, 16, 22);
     columns(k, x, z + 13, 6, 6, 14);
@@ -122,11 +122,6 @@ const CIVIC = [
     });
   }],
 ];
-export function civic(k, x, z, put) {
-  const [w, d, h, draw] = CIVIC[Math.floor(hash(x + 5, z - 9) * CIVIC.length) % CIVIC.length];
-  put(x, z, w, d, h, () => draw(k, x, z, hash(z, x + 4)));
-}
-
 // ---- Suburb houses, for one 20 x 20 lot.
 export const HOMES = [
   function modern(k, x, z, wall) {
