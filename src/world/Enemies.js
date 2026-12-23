@@ -71,7 +71,17 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
   const theirs = pool(6, 0xff5a1f, 2.4);
 
   const foes = [];   // { group, air, hp, x, y, z, heading, circle, reload, flash }
-  let wait = FIRST, turn = 0;
+  let wait = FIRST, turn = 0, ids = 0;
+  let feed = null;   // the other device's baddies, when they are the ones we show
+  const beaten = new Set();
+
+  function make(air, sea, n) {
+    const group = (air ? planes : sea ? boats : cars)[n].clone();
+    group.rotation.order = 'YXZ';
+    group.traverse((o) => { o.userData.debris = true; });
+    scene.add(group);
+    return group;
+  }
 
   function spawn(s, air, sea) {
     const count = Math.random() < 0.4 ? 2 : 1;
@@ -82,11 +92,8 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
         const ox = x - OCEAN.x, oz = z - OCEAN.z, out = Math.hypot(ox, oz), max = OCEAN.radius - 60;
         if (out > max) { x = OCEAN.x + ox / out * max; z = OCEAN.z + oz / out * max; }
       }
-      const group = (air ? planes : sea ? boats : cars)[turn++ % 2].clone();
-      group.rotation.order = 'YXZ';
-      group.traverse((o) => { o.userData.debris = true; });
-      scene.add(group);
-      foes.push({ group, air, sea, hp: air || !sea ? 2 : HEALTH, x, y: air ? s.y : 0, z, heading: a + Math.PI, circle: i ? -1 : 1, reload: 2 + i, flash: 0 });
+      const n = turn++ % 2, group = make(air, sea, n);
+      foes.push({ id: ++ids, n, group, air, sea, hp: air || !sea ? 2 : HEALTH, x, y: air ? s.y : 0, z, heading: a + Math.PI, circle: i ? -1 : 1, reload: 2 + i, flash: 0 });
     }
   }
 
@@ -113,15 +120,88 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     const f = foes[i];
     f.hp -= damage;
     f.flash = 0.3;
+    if (f.ghost) api.tell?.({ t: 'foe-hit', id: f.id, damage });
     if (f.hp > 0) return true;
-    const y = f.y + 6;
-    burst.shatter(piecesOf(f.group), 0, 0);
-    effects.explode(f.x, y, f.z, 80);
-    remove(i);
     onBeaten();
     score(f.air ? 300 : 200);
-    if (!foes.length) wait = BREAK;
+    if (f.ghost) beaten.add(f.id);
+    else api.tell?.({ t: 'foe-gone', id: f.id });
+    blowUp(i);
     return true;
+  }
+  function blowUp(i) {
+    const f = foes[i];
+    burst.shatter(piecesOf(f.group), 0, 0);
+    effects.explode(f.x, f.y + 6, f.z, 80);
+    remove(i);
+    if (!foes.length) wait = BREAK;
+  }
+
+  // Two devices in one place (net/Multiplayer.js). `share` lists this side's own baddies; `mirror`
+  // takes the other side's. `lead` (the guest) always shows the host's; the host shows the guest's
+  // only while it has none of its own.
+  const r = (v) => Math.round(v * 100) / 100;
+  const share = () => ({
+    foes: foes.filter((f) => !f.ghost).map((f) => [f.id, f.air ? 1 : f.sea ? 2 : 0, f.n, r(f.x), r(f.y), r(f.z), r(f.heading), f.hp]),
+    balls: theirs.filter((b) => !b.ghost && b.mesh.visible).map((b) => b.mesh.position.toArray().map(r)),
+  });
+  function mirror(data, lead) {
+    const list = data.foes.filter((a) => a.length === 8 && a.every(Number.isFinite) && (a[2] === 0 || a[2] === 1) && !beaten.has(a[0]));
+    if (!list.length && !data.foes.length) { feed = null; return; }
+    if (!lead && foes.some((f) => !f.ghost)) return;
+    feed = { at: performance.now(), list, balls: data.balls.filter((b) => b.length === 3 && b.every(Number.isFinite)).slice(0, theirs.length) };
+  }
+  // The other side hit, or destroyed, one of the baddies.
+  function remoteHit(id, damage) {
+    const i = foes.findIndex((f) => !f.ghost && f.id === id);
+    if (i < 0 || !Number.isFinite(damage)) return;
+    foes[i].hp -= damage;
+    foes[i].flash = 0.3;
+    if (foes[i].hp <= 0) blowUp(i);
+  }
+  function remoteGone(id) {
+    const i = foes.findIndex((f) => f.ghost && f.id === id);
+    beaten.add(id);
+    if (i >= 0) blowUp(i);
+  }
+
+  function dropGhosts() {
+    for (let i = foes.length - 1; i >= 0; i--) if (foes[i].ghost) remove(i);
+    theirs.forEach((b) => { if (b.ghost) b.ghost = b.mesh.visible = false; });
+  }
+  function follow(dt, s) {
+    const ease = Math.min(1, dt * 12);
+    const wanted = new Map(feed.list.map((a) => [a[0], a]));
+    for (let i = foes.length - 1; i >= 0; i--) if (!foes[i].ghost || !wanted.has(foes[i].id)) remove(i);
+    for (const [id, kind, n, x, y, z, heading, hp] of feed.list) {
+      if (beaten.has(id)) continue;
+      let f = foes.find((o) => o.id === id);
+      if (!f) {
+        const air = kind === 1, sea = kind === 2;
+        foes.push(f = { id, n, group: make(air, sea, n), air, sea, hp, ghost: true, x, y, z, heading, flash: 0 });
+      }
+      f.hp = Math.min(f.hp, hp);
+      f.x += (x - f.x) * ease;
+      f.y += (y - f.y) * ease;
+      f.z += (z - f.z) * ease;
+      f.heading += Math.atan2(Math.sin(heading - f.heading), Math.cos(heading - f.heading)) * ease;
+      f.flash = Math.max(0, f.flash - dt);
+      f.group.position.set(f.x, f.y + Math.sin(f.flash * 40) * f.flash * 4, f.z);
+      f.group.rotation.set(0, f.heading, f.air ? 0 : Math.sin(f.flash * 30) * f.flash);
+    }
+    theirs.forEach((b, i) => {
+      const at = feed.balls[i];
+      b.ghost = true;
+      b.mesh.visible = !!at;
+      if (!at) return;
+      b.mesh.position.set(...at);
+      if (Math.hypot(at[0] - s.x, at[2] - s.z) < 9 && Math.abs(at[1] - s.y - 5) < 9) {
+        s.speed *= 0.5;
+        effects.explode(...at, 12);
+        feed.balls[i] = null;
+      }
+    });
+    wait = BREAK;
   }
 
   function fire(list, x, y, z, tx, ty, tz, speed) {
@@ -135,6 +215,8 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
 
   // s: the player's vehicle state. allowed: free roam with enemies switched on.
   function update(dt, s, allowed) {
+    if (feed && allowed && performance.now() - feed.at < 1500) { follow(dt, s); return; }
+    if (foes.some((f) => f.ghost) || theirs.some((b) => b.ghost)) dropGhosts();
     const armed = s.type in GUNS || s.type in ARMED;
     const air = armed && !!FLIERS[s.type];
     const sea = armed && !!BOATS[s.type] && inOcean(s.x, s.z);
@@ -207,5 +289,6 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     }
   }
 
-  return { update, clear, hit, foes };
+  const api = { update, clear, hit, foes, share, mirror, remoteHit, remoteGone, tell: null };
+  return api;
 }
