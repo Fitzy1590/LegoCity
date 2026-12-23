@@ -97,6 +97,7 @@ const SHELL = [
   './src/world/modes/FishingMode.js',
   './src/world/modes/ShowMode.js',
   './src/world/PitStop.js',
+  './src/fx/Rainbow.js',
   './assets/missions/show.jpg',
   './assets/missions/pit.jpg',
   './assets/missions/fishing.jpg',
