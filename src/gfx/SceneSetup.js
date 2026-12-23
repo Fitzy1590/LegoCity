@@ -86,7 +86,7 @@ const Final = {
       #ifdef CEL
         // Bright flat colour, with only the very top rounded off.
         c *= 1.32;
-        c = mix(c, 0.72 + 0.28 * tanh((c - 0.72) / 0.28), step(0.72, c));
+        c = mix(c, 0.68 + 0.25 * tanh((c - 0.68) / 0.32), step(0.68, c));
       #endif
       gl_FragColor = vec4(c, 1.0);
       #ifdef TO_TEXTURE
@@ -164,7 +164,7 @@ export function createScene(canvas) {
   }
 
   // The picture is rendered at a size that follows the frame rate, then scaled up to the screen.
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier === 'HIGH' ? 4 : 2 });
   // A slow device keeps the flat colours and goes without outlines.
   const inked = CEL && tier !== 'LOW';
   if (inked) target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
@@ -219,7 +219,7 @@ export function createScene(canvas) {
     contact.setSize(rich ? w : 2, rich ? h : 2);
     final.uniforms.lens.value = rich ? height / width : 0;
     final.uniforms.texel.value.set(1 / w, 1 / h);
-    final.uniforms.inkWidth.value = Math.max(1, Math.round(h / 700));
+    final.uniforms.inkWidth.value = Math.max(1, Math.round(h / 600));
     const out = renderer.domElement;
     fsr = adaptive.fsr && out.width > w * 1.05;
     if (fsr) upscaler.setSize(w, h, out.width, out.height);
