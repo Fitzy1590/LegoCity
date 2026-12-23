@@ -789,8 +789,8 @@ function aim(s, raw) {
     camHeading += turn * Math.min(1, raw * 3);
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back for anything big, so it never fills the screen.
-    const view = chaseView();
-    const [back, up] = chaseRig(view);
+    const view = s.seat ? 1 : chaseView();   // on a horse: the camera an ordinary car gets
+    const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(view);
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
@@ -916,8 +916,8 @@ function loop(now) {
   }
   if (!settings.hidden || !sliders.panel.hidden || !heroSheet.hidden || !steering.sheet.hidden || !travelSheet.hidden || !horseSheet.hidden || endOpen() || dogfight.picking || kart?.picking) {   // a menu is up: the game waits
     engine(null);
-    if (!sliders.panel.hidden && !walking && !views.first) {   // show the camera sliders working
-      aim(car.state, 0);
+    if (!sliders.panel.hidden && (!walking || horses.riding) && !views.first) {   // show the camera sliders working
+      aim(walking ? walker.state : car.state, 0);
       camera.position.copy(desired);
       camera.lookAt(lookAt);
     }
@@ -1182,8 +1182,15 @@ function stroll(dt, raw, now) {
   const near = horses.near;
   horses.update(dt, world);
   if (near !== horses.near) label();
+  const saddle = horses.riding && !views.first && !eject.on;   // third person on horseback: the vehicle chase camera
+  if (!saddle) camHeading = s.heading;
   if (flying) aerial.camera(raw, camera, world, rig, views.first);
-  else views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
+  else if (saddle) {
+    target.set(s.x, s.y, s.z);
+    aim(s, raw);
+    camera.position.lerp(desired, views.ease(Math.min(1, raw * 4)));
+    camera.lookAt(lookAt);
+  } else views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first && !horses.riding);
   crash.update(dt, camera);
