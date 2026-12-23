@@ -119,6 +119,10 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     } catch { say('No connection. Check the internet and try again.'); }
   }
   function dial() {
+    if (conn?.open) return;   // the server came back while the two were still linked
+    // Cut off from the server (the phone slept, or the app was left): connect() would give nothing.
+    // Reconnecting fires 'open' again, which dials.
+    if (peer.disconnected) { peer.reconnect(); return; }
     const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
     wire(c);
     setTimeout(() => { if (conn === c && !c.open) say('Could not connect. Try the same Wi-Fi on both.'); }, 15000);
