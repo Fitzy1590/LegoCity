@@ -525,7 +525,6 @@ export function createCity(scene, colliders) {
       if (color !== ROAD) {
         map = createStudTexture(color);
         map.repeat.set(w / S, d / S);
-        map.anisotropy = 4;
         textures.set(key, map);
       }
       materials.set(key, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
