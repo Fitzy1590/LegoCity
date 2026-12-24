@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
+import { ripple } from '../gfx/Water.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, AIRPORT2, CORE, EDGE, LANDMARKS, districtAt, hash, roadsAt, onBridge, FREEWAY, RIVER } from './Layout.js';
 import { trex } from './Trex.js';
@@ -479,7 +480,7 @@ function farLandmarks(land, under) {
 // jumps: the home airport has two stunt ramps with jumbos under them; the far one is left clear.
 function airport(makeKit, solid, ground, at, jumps) {
   const X = at.x, Z = at.z;
-  ground(0x8d9298, X, Z, 1060, 420, 0.3);          // apron
+  ground(0x8d9298, X, Z, 1060, 408, 0.3);          // apron, stopping short of the town railway
   ground(0x3c4046, X, Z, 1040, 70, 0.4);           // runway
   const paint = makeKit();
   for (let x = -500; x <= 500; x += 24) paint.box('white', X + x, 0.4, Z, 12, 0.1, 1.4);
@@ -546,7 +547,8 @@ export function createCity(scene, colliders) {
   function ground(color, x, z, w, d, y) {
     if (!materials.has(color)) {
       const map = color === ROAD ? null : createStudTexture(color);
-      materials.set(color, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
+      const material = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 });
+      materials.set(color, color === GROUND.river ? ripple(material) : groundDetail(material, ...(map ? [] : [0.16, 0.3])));
     }
     const geometry = plane1.clone(), uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / S), uv.getY(i) * (d / S));

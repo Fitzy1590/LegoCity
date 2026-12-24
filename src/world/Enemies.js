@@ -92,6 +92,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
         const ox = x - OCEAN.x, oz = z - OCEAN.z, out = Math.hypot(ox, oz), max = OCEAN.radius - 60;
         if (out > max) { x = OCEAN.x + ox / out * max; z = OCEAN.z + oz / out * max; }
       }
+      if (!air && !sea && world.isWater(x, z)) continue;   // no buggies in the river
       const n = turn++ % 2, group = make(air, sea, n);
       foes.push({ id: ++ids, n, group, air, sea, hp: air || !sea ? 2 : HEALTH, x, y: air ? s.y : 0, z, heading: a + Math.PI, circle: i ? -1 : 1, reload: 2 + i, flash: 0 });
     }

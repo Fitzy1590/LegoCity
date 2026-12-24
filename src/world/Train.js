@@ -36,13 +36,23 @@ export function carriage(kit, i) {
 export function createTrain(scene, colliders) {
   // Track, crossings and posts never smash.
   const kit = createKit();
-  for (let d = 0; d < LAP; d += 4.5) {
+  // A gravel bed all round, boards where the roads cross, close sleepers and two steel rails.
+  [-1, 1].forEach((s) => {
+    kit.box('grey', 0, 0.12, s * RAIL, 2 * RAIL + 11.5, 0.3, 11.5);
+    kit.box('grey', s * RAIL, 0.1, 0, 11.5, 0.3, 2 * RAIL - 11.5);
+    [-60, 0, 60].forEach((v) => {
+      kit.box('dark', v, 0.2, s * RAIL, 16, 0.4, 9.4);
+      kit.box('dark', s * RAIL, 0.2, v, 9.4, 0.4, 16);
+    });
+  });
+  for (let d = 0; d < LAP; d += 2.5) {
     const [x, z, h] = onTrack(d);
-    kit.box('brown', x, 0.15, z, 9, 0.35, 1.6, 0, h);
+    if ([-60, 0, 60].some((v) => Math.abs((Math.abs(x) === RAIL ? z : x) - v) < 8)) continue;
+    kit.box('brown', x, 0.4, z, 9, 0.25, 1.2, 0, h);
   }
-  [-1, 1].forEach((s) => [RAIL - 2.6, RAIL + 2.6].forEach((o) => {
-    kit.box('grey', 0, 0.5, s * o, 2 * o, 0.5, 0.6);
-    kit.box('grey', s * o, 0.5, 0, 0.6, 0.5, 2 * o);
+  [-1, 1].forEach((s) => [RAIL - 2.8, RAIL + 2.8].forEach((o) => {
+    kit.box('dark', 0, 0.6, s * o, 2 * o, 0.45, 0.7);
+    kit.box('dark', s * o, 0.6, 0, 0.7, 0.45, 2 * o);
   }));
 
   // Crossings: [x, z, road runs along x].
