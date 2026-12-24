@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
+import { ripple } from '../gfx/Water.js';
 
 export const OCEAN = { x: 14000, z: 0, radius: 1200, surfaceY: 1.8, floorY: -60 };
 export const inOcean = (x, z) => Math.hypot(x - OCEAN.x, z - OCEAN.z) < OCEAN.radius + 200;
@@ -17,7 +18,7 @@ const WAVES = 60, SPREAD = 360;
 const STEP = 6, CELLS = 100;   // fine cells round the boat, stretched out to the horizon
 
 // Three crossing swells. The same sum runs in the water's shader and here, so things float on it.
-const SWELL = [[0.07, 0.02, 1.6, 0.7], [-0.03, 0.11, 1.3, 0.5], [0.13, -0.12, 2.2, 0.35]];
+const SWELL = [[0.07, 0.02, 1.6, 1], [-0.03, 0.11, 1.3, 0.7], [0.13, -0.12, 2.2, 0.45]];
 let clock = 0;
 export function waveAt(x, z) {
   if (!inOcean(x, z)) return 0.2;
@@ -42,7 +43,7 @@ function sea() {
   const material = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, side: THREE.DoubleSide });
   const uniforms = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector2(OCEAN.x, OCEAN.z) } };
   const sum = SWELL.map(([a, b, w, amp]) => `p = dot(at, vec2(${a}, ${b})) + uTime * ${w.toFixed(2)};
-    h += sin(p) * ${amp}; slope += cos(p) * ${amp} * vec2(${a}, ${b});`).join('\n');
+    h += sin(p) * ${amp.toFixed(2)}; slope += cos(p) * ${amp.toFixed(2)} * vec2(${a}, ${b});`).join('\n');
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `uniform float uTime; uniform vec2 uOrigin; varying float vSwell;\n${shader.vertexShader}`
@@ -56,8 +57,9 @@ function sea() {
     shader.fragmentShader = `varying float vSwell;\n${shader.fragmentShader}`
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= 1.0 + vSwell * 0.22;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.9, 1.0), smoothstep(0.95, 1.55, vSwell) * 0.6);`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.9, 1.0), smoothstep(1.4, 2.2, vSwell) * 0.5);`);
   };
+  ripple(material, 'sea');
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = OCEAN.surfaceY;
   mesh.receiveShadow = true;
