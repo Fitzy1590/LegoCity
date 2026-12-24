@@ -1,10 +1,9 @@
 // The child's screens: the menu, the game modes and the garage each open with a few big favourites.
-// Everything else waits behind a MORE button that a grown-up holds down. Each screen goes back to
-// simple when it closes.
+// Everything else waits behind a MORE button. Each screen goes back to simple when it closes.
 const MENU = ['to-friend', 'to-garage', 'play', 'to-map', 'to-walk', 'stunt'];
 const MODES = ['FIRE', 'POLICE', 'RUBBISH', 'BUS', 'BIG AIR', 'KART RACE', 'TRAIN', 'ZOO'];
 const CARS = ['red', 'fire', 'police', 'monster', 'digger', 'heli'];   // until the child has driven six
-const KEY = 'legocity.recent', HOLD = 900;
+const KEY = 'legocity.recent';
 
 const CSS = `
 #settings:not(.all) #side > :not(${MENU.map((id) => `#${id}`).join()}, .more) { display: none; }
@@ -13,10 +12,9 @@ const CSS = `
 #play-sheet:not(.all) #play-list > :not(${MODES.map((n) => `[aria-label="${n}"]`).join()}, #invite) { display: none; }
 #garage:not(.all) .tabs, #garage:not(.all) [data-list]:not([data-list="fav"]), #garage:not(.all) .parts, #garage.all [data-list="fav"] { display: none !important; }
 #garage [data-list="fav"] { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 88px; max-width: 360px; }
-button.more { min-height: 48px; padding: 0 20px; border: 3px solid #fff; border-radius: 16px; background: #334155; color: #fff; font: 800 14px/1 system-ui, sans-serif; touch-action: none; flex-shrink: 0; }
+button.more { min-height: 48px; padding: 0 20px; border: 3px solid #fff; border-radius: 16px; background: #334155; color: #fff; font: 800 14px/1 system-ui, sans-serif; touch-action: manipulation; flex-shrink: 0; }
 #side button.more { grid-column: 1 / -1; width: auto; height: 48px; justify-self: center; font-size: 14px; }
 #settings.all .more, #play-sheet.all .more, #garage.all .more { display: none; }
-button.more.holding { background: #00B8C4; color: #0F172A; transition: background ${HOLD}ms linear; }
 /* The long lists scroll inside their own box, so BACK and MORE never lie over a button. */
 #settings > #side, #play-sheet > #play-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; align-content: start; }
 @media (orientation: landscape) and (max-height: 520px) {
@@ -33,16 +31,11 @@ button.more.holding { background: #00B8C4; color: #0F172A; transition: backgroun
 }
 `;
 
-// MORE opens the rest of a screen only when held. A controller or keyboard press opens it at once.
+// MORE opens the rest of a screen.
 function more(screen) {
-  const b = Object.assign(document.createElement('button'), { className: 'more', textContent: 'MORE (hold)' });
-  let timer = 0;
-  const open = () => { screen.classList.add('all'); };
-  const stop = () => { clearTimeout(timer); b.classList.remove('holding'); };
-  b.addEventListener('pointerdown', () => { b.classList.add('holding'); timer = setTimeout(open, HOLD); });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, stop);
-  b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.detail) open(); });   // stays on the screen
-  new MutationObserver(() => { if (screen.hidden) { stop(); screen.classList.remove('all'); } })
+  const b = Object.assign(document.createElement('button'), { className: 'more', textContent: 'MORE' });
+  b.addEventListener('click', (e) => { e.stopPropagation(); screen.classList.add('all'); });   // stays on the screen
+  new MutationObserver(() => { if (screen.hidden) screen.classList.remove('all'); })
     .observe(screen, { attributes: true, attributeFilter: ['hidden'] });
   return b;
 }
