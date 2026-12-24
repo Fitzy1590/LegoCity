@@ -34,6 +34,18 @@ export const AIRPORT2 = { x: -(1 + Math.floor(hash(3, 5) * 2)) * SITE, z: -Math.
 export const NEON = { x0: 840, x1: 1680, z0: -480, z1: 480 };
 export const inNeon = (x, z) => x > NEON.x0 && x < NEON.x1 && z > NEON.z0 && z < NEON.z1;
 
+// Themed towns (world/Themes.js): fixed 720-unit squares out past the city. The beach has the open
+// sea on its far side.
+export const THEME_HALF = 360;
+export const THEMES = [
+  ['west', 'WILD WEST', -3600, 0, '#b45309'], ['beach', 'BEACH TOWN', -5040, 600, '#0891b2'], ['pirate', 'PIRATE COVE', -3600, 3600, '#111827'],
+  ['candy', 'CANDY LAND', 0, 3600, '#db2777'], ['viking', 'VIKING VILLAGE', 1800, 3600, '#57534e'], ['sakura', 'SAKURA GARDENS', 3600, 3600, '#e11d48'],
+  ['space', 'SPACE BASE', -3600, -1800, '#4338ca'], ['jungle', 'JUNGLE VILLAGE', -3600, -3600, '#15803d'], ['fiesta', 'FIESTA TOWN', -1800, -3600, '#ea580c'],
+  ['santa', 'NORTH POLE', 3600, -3600, '#0284c7'], ['spooky', 'SPOOKY HOLLOW', -1800, 3600, '#6b21a8'], ['greek', 'ANCIENT GREECE', -3600, 1800, '#0369a1'],
+].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
+const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
+const offshore = (x, z) => THEMES.some((t) => t.id === 'beach' && x < t.x - THEME_HALF && Math.abs(z - t.z) < THEME_HALF * 2);
+
 const cells = [];
 for (let i = -3; i <= 3; i++)
   for (let j = -3; j <= 3; j++) {
@@ -72,6 +84,7 @@ export const LANDMARKS = [
 for (const kind of ['pyramids', 'uluru']) {
   const clear = (x, z) => !inAdelaide(x, z) && Math.abs(x - 420) > 200 && Math.abs(x - FREEWAY.x) > 200
     && ![AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 360 && Math.abs(x - a.x) < 700)
+    && !themeAt(x, z) && !offshore(x, z)
     && LANDMARKS.every((l) => Math.hypot(l.x - x, l.z - z) >= 480);
   const spot = [[0, 0], [0, 480], [0, -480], [480, 0], [-480, 0], [480, 480], [-480, -480], [960, 0], [-960, 0], [0, 960]]
     .map(([dx, dz]) => ({ x: Math.round((DESERT.x + dx) / 240) * 240, z: Math.round((DESERT.z + dz) / 240) * 240 }))
@@ -108,6 +121,9 @@ export function districtAt(x, z) {
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
   if (inNeon(x, z)) return 'neon';
+  const theme = themeAt(x, z);
+  if (theme) return theme.id;
+  if (offshore(x, z)) return 'sea';
   if (within(MANSIONS, x, z)) return 'mansions';
   if (within(DANGER, x, z)) return 'danger';
   const city = Math.hypot(x - CITY.x, z - CITY.z);

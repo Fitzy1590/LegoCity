@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { adelaideBlock } from './AdelaideMap.js';
 import { CORE, EDGE, FREEWAY, districtAt, hash, roadsAt } from './Layout.js';
+import { themeBlock, themeGround } from './Themes.js';
 import { railBlocked } from './Rail.js';
 import { siteAt } from './Sites.js';
 import { LOTS, cityAt, lotAt, outline, special } from './Buildings.js';
@@ -115,6 +116,11 @@ export function createFarCity(scene, built, grounds, road) {
       if (r > 0.45) box('orange', x, 0, z, 18, 4.5 * (2 + Math.floor(hash(z, x) * 4)), 16);
     } else if (type === 'fair') {
       if (r > 0.5) cone(pick(['red', 'blue', 'green', 'orange'], hash(z, x)), x, 0, z, 20, 17, 20);
+    } else if (themeGround[type]) {
+      // One stand-in outline for each building, not for the whole block.
+      let on;
+      const kit = { box: (...a) => on.box(...a), brick: (...a) => on.brick(...a), cyl: (...a) => on.cyl(...a), stud() {}, studs() {} };
+      themeBlock(kit, type, x, z, (px, pz, w, d, top, draw) => { if (top > 8) stand((k) => { on = k; draw(); }); });
     } else if (type === 'neon') {
       stand((k) => neonBlock(k, x, z, (px, pz, w, d, top, draw) => { if (top) draw(); }));
     } else if (type === 'mansions') {
@@ -160,7 +166,7 @@ export function createFarCity(scene, built, grounds, road) {
         }
         if (type === 'airport' || siteAt(x, z)) continue;
         if (grounds[type]) {
-          const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
+          const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
           put(floors, grounds[type], x, 0.12, z, size, 1, size);
         }
         const [low, left] = roadsAt(x, z);
