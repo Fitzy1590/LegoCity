@@ -70,7 +70,7 @@ export function createPads(scene, world) {
     for (let i = 0; i < 3; i++) {
       const r = hash(chunk.x + i * 17, chunk.z - i * 5);
       const at = world.roadPoint(chunk.x + (hash(chunk.z, i) - 0.5) * 110, chunk.z + (hash(i, chunk.x) - 0.5) * 110);
-      if (Math.abs(at.x - chunk.x) > 60 || Math.abs(at.z - chunk.z) > 60 || siteAt(at.x, at.z)) continue;
+      if (Math.abs(at.x - chunk.x) > 60 || Math.abs(at.z - chunk.z) > 60 || Math.max(Math.abs(at.x), Math.abs(at.z)) > world.edge - 30 || siteAt(at.x, at.z)) continue;
       pads.push({ x: at.x, z: at.z, kind: Math.floor(r * KINDS.length), heading: at.heading });
     }
     pads.push(...(chunk.rail?.pads || []));   // those beside the railway

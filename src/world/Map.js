@@ -1,4 +1,4 @@
-import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, DANGER, NEON } from './Layout.js';
+import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, DANGER, NEON, THEMES, THEME_HALF } from './Layout.js';
 import { ADELAIDE } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
 import { namedTowns } from './TownSigns.js';
@@ -6,7 +6,7 @@ import { namedTowns } from './TownSigns.js';
 // The map in the menu: each area in its own colour, with the same picture as its button and its
 // name. It shows the part of the world where the places are; the few further off sit on the edge,
 // pointing the way. Tap a picture to go there, or anywhere else to be put on the nearest road.
-const VIEW = 3400;   // half size of what is drawn, in world units
+const VIEW = 5600;   // half size of what is drawn, in world units
 const LAND = '#3f9b3f';
 const ADL = { x: ADELAIDE.x - (ADELAIDE.west + ADELAIDE.east) / 2, z: ADELAIDE.z + (ADELAIDE.south + ADELAIDE.north) / 2 };
 
@@ -39,6 +39,7 @@ export function createMap(canvas, car, travel) {
   const landmark = { colosseum: 'COLOSSEUM', liberty: 'LIBERTY', eiffel: 'EIFFEL', opera: 'OPERA', bigben: 'BIG BEN', castle: 'CASTLE', coaster: 'COASTER', pyramids: 'PYRAMIDS', uluru: 'ULURU' };
   // [button, name, x, z, colour]
   const places = () => [
+    ...THEMES.map((t) => [t.id, t.name, t.x, t.z, t.colour]),
     ['neon', 'NEON TOKYO', (NEON.x0 + NEON.x1) / 2, 0, '#d6249f'],
     ['mansions', 'MANSIONS', MANSIONS.x, MANSIONS.z, '#4d7c0f'],
     ['danger', 'DANGER ZONE ARENA', DANGER.x, DANGER.z, '#b91c1c'],
@@ -88,6 +89,7 @@ export function createMap(canvas, car, travel) {
     towns.forEach((t) => circle(px(t.x), pz(t.z), size(t.r), '#c9c2b0'));
     rect((RIVER.x0 + RIVER.x1) / 2 - 90, -VIEW, (RIVER.x0 + RIVER.x1) / 2 + 90, VIEW, '#0f7fd6');
     rect(FREEWAY.x - 40, -VIEW, FREEWAY.x + 40, FREEWAY.z1, '#2b2f36');
+    THEMES.forEach((t) => rect(t.x - THEME_HALF, t.z - THEME_HALF, t.x + THEME_HALF, t.z + THEME_HALF, t.colour));
     rect(NEON.x0, NEON.z0, NEON.x1, NEON.z1, '#ff2bd6');
     [MANSIONS, DANGER].forEach((a, i) => rect(a.x - 90, a.z - 240, a.x + 90, a.z + 240, i ? '#ef4444' : '#bef264'));
     [AIRPORT, AIRPORT2].forEach((a) => rect(a.x - 545, a.z - 215, a.x + 545, a.z + 215, '#334155'));

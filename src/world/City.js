@@ -18,6 +18,7 @@ import { lighthouse, mansion, shipyard } from './Estates.js';
 import { neonBlock, nearNeon } from './Neon.js';
 import { LOTS, cityAt, lotAt, special } from './Buildings.js';
 import { createFarCity } from './FarCity.js';
+import { themeBlock, themeGround, themeRoad } from './Themes.js';
 
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
 // its size costs nothing per frame. Layout.js decides what goes where, differently every load.
@@ -29,7 +30,7 @@ const ROAD = 0x666c74;
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
 const GROUND = { neon: 0x14122b, mansions: 0x58ab41, danger: 0x9a7b55, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
-  snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
+  snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a, ...themeGround };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
 function tower(kit, x, z, w, d, floors, wall, trim) {
@@ -209,6 +210,7 @@ function block(kit, type, x, z, put) {
   const r = hash(x, z);
   const place = placeAt(x, z);
   if (place) return buildPlace(place, kit, x, z, put);
+  if (themeGround[type]) return themeBlock(kit, type, x, z, put);
   if (type === 'sea') {
     if (r > 0.8) put(x, z, 26, 10, 10, () => {
       kit.box('red', x, 0, z, 26, 3, 10);
@@ -586,12 +588,17 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
   buildWonders(scene, makeKit, solid, LANDMARKS);
-  // Edge of the world.
+  // Edge of the world: the sea beyond, so the map is an island and never runs out into bare board.
+  [-1, 1].forEach((s) => {
+    ground(GROUND.river, 0, s * (EDGE + 2000), 2 * EDGE + 8000, 4000, 0.14);
+    ground(GROUND.river, s * (EDGE + 2000), 0, 4000, 2 * EDGE, 0.14);
+  });
   [-EDGE, EDGE].forEach((e) => { solid(0, e, 2 * EDGE, 2, 6).wall = true; solid(e, 0, 2, 2 * EDGE, 6).wall = true; });
   const standing = colliders.slice();   // what never goes away: the start area, landmarks and airport
 
   // Can traffic drive here?
   const onRoad = (x, z, alongX) => {
+    if (Math.max(Math.abs(x), Math.abs(z)) > EDGE) return false;
     const bx = Math.floor(x / 60) * 60 + 30, bz = Math.floor(z / 60) * 60 + 30;
     if (!(alongX ? roadsAt(x % 60 ? bx : x + 30, z + 30)[0] : roadsAt(x + 30, z % 60 ? bz : z + 30)[1])) return false;
     if (standing.some((c) => c.top > 3 && x > c.minX - 6 && x < c.maxX + 6 && z > c.minZ - 6 && z < c.maxZ + 6)) return false;
@@ -613,7 +620,7 @@ export function createCity(scene, colliders) {
   // road for the run-up and the landing.
   function boostFor(i, j) {
     const cx = i * CHUNK + 60, cz = j * CHUNK + 60;
-    if (hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz) || districtAt(cx, cz) === 'adelaide' || nearNeon(cx, cz)) return null;   // a ramp would grab cars on the highway above
+    if (Math.max(Math.abs(cx), Math.abs(cz)) > EDGE - 400 || hash(cx + 7, cz - 3) > 0.6 || siteAt(cx, cz) || districtAt(cx, cz) === 'adelaide' || nearNeon(cx, cz)) return null;   // a ramp would grab cars on the highway above
     const alongX = hash(cz, cx) > 0.5, way = hash(cx - 1, cz + 1) > 0.5 ? 1 : -1;
     for (let d = -40; d <= 140; d += 10) {
       const x = alongX ? cx + way * d : cx, z = alongX ? cz : cz + way * d;
@@ -695,13 +702,13 @@ export function createCity(scene, colliders) {
         return;
       }
       if (GROUND[type]) {
-        const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
+        const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.
-      const [low, left] = roadsAt(x, z);
-      if (low) ground(ROAD, x, z - 30, 60, 16, 0.24);
-      if (left) ground(ROAD, x - 30, z, 16, 60, 0.23);
+      const [low, left] = roadsAt(x, z), road = themeRoad[type] || ROAD;
+      if (low) ground(road, x, z - 30, 60, 16, 0.24);
+      if (left) ground(road, x - 30, z, 16, 60, 0.23);
       for (let t = -12; t <= 12; t += 12) {
         if (low) kit.box('white', x + t, 0.2, z - 30, 5, 0.1, 0.7);
         if (left) kit.box('white', x - 30, 0.2, z + t, 0.7, 0.1, 5);

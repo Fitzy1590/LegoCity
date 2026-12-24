@@ -8,7 +8,7 @@ import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { STATION, chooseRide } from './world/Coaster.js';
-import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains, THEMES } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
@@ -522,6 +522,8 @@ document.getElementById('places').addEventListener('click', (e) => {
   if (!place) return;
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
+  const town = THEMES.find((t) => t.id === place);
+  if (town) return quickGo({ x: town.x, z: town.z - 330, heading: 0 });   // up its middle street
   // Just south of a famous place, on the road in front, looking at it.
   if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
   quickGo({
@@ -1126,6 +1128,12 @@ function loop(now) {
   eject.update(dt, false);
   input.state.steer = sliders.values.steer / 100;
   const s = railway.driving ? car.state : drive(dt * sliders.values.speed / 100);   // on the train the rails drive
+  // A bounce can carry a car over the edge wall: turn it back in mid-air. (Far-off modes sit well beyond.)
+  const rim = world.edge - 8, out = Math.max(Math.abs(s.x), Math.abs(s.z));
+  if (out > rim && out < world.edge + 3000 && !BOATS[s.type] && !FLIERS[s.type]) {
+    if (Math.abs(s.x) > rim) { s.x = Math.sign(s.x) * rim; s.heading = -s.heading; }
+    if (Math.abs(s.z) > rim) { s.z = Math.sign(s.z) * rim; s.heading = Math.PI - s.heading; }
+  }
   car.spin(dt * sliders.values.speed / 100, input.state.turn);
   // Stuck on something? Back onto the road by itself (land vehicles, driving only).
   if (!railway.driving && car.group.visible && !BOATS[s.type] && !FLIERS[s.type]) unstick(dt, input.state, s);

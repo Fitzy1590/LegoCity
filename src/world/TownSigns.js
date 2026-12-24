@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ADELAIDE } from './AdelaideMap.js';
-import { CITY, EDGE, NEON, SEED, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
+import { CITY, EDGE, NEON, SEED, THEMES, THEME_HALF, TOWNS, districtAt, roadsAt, townNear } from './Layout.js';
 import { railBlocked } from './Rail.js';
 
 const FIRST = ['Sunny', 'Maple', 'Rocket', 'Honey', 'Pebble', 'Rainbow', 'Turtle', 'Willow', 'Button', 'Cherry', 'Dino', 'Puddle', 'Moon', 'Tiger', 'Apple', 'Bubble'];
@@ -65,6 +65,7 @@ function places() {
   const mx = (NEON.x0 + NEON.x1) / 2 - 60;
   list.push({ x: mx, z: NEON.z0 + 30, along: 'z', town: 'Neon Tokyo' }, { x: mx, z: NEON.z1 - 30, along: 'z', town: 'Neon Tokyo' },
     { x: NEON.x0 + 30, z: 60, along: 'x', town: 'Neon Tokyo' }, { x: NEON.x1 - 30, z: 60, along: 'x', town: 'Neon Tokyo' });
+  THEMES.forEach((t) => ways(t.name, t.x, t.z, THEME_HALF));
   namedTowns().forEach((t) => ways(t.name, t.x, t.z, t.r === 900 ? 870 : t.r));
   return list;
 }
