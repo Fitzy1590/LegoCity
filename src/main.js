@@ -1,3 +1,4 @@
+import { createLifts, ROOF_VIEW } from './world/Lifts.js';
 import { createTapWalk } from './controls/TapWalk.js';
 import { createHorses, RIDE_VIEW } from './vehicle/Horses.js';
 import * as THREE from 'three';
@@ -179,7 +180,7 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? (heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : horses.riding ? 'JUMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (lifts.busy ? 'DOWN' : heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : horses.riding ? 'JUMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
@@ -194,7 +195,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room || lifts.busy) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -205,7 +206,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
-  else if (walking) { if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
+  else if (walking) { if (lifts.busy) lifts.down(walker); else if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -231,8 +232,9 @@ const unstick = createUnstick(car, world);
 // Doors on the landmarks and airports, and the rooms behind them (walk mode only).
 const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
 walker.doors = inside.doors;
+const lifts = createLifts(scene, inside.doors);   // glass lifts up the tall buildings
 const tapWalk = createTapWalk({ canvas, camera, walker,
-  ground: (x, z) => (inside.room?.world || world).groundAt(x, z),
+  ground: (x, z) => (inside.room?.world || lifts.roof || world).groundAt(x, z),
   allowed: () => walking && garageUI.hidden && !document.body.classList.contains('nohud'),
 });
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
@@ -267,6 +269,7 @@ function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
   if (on === walking) return;
+  lifts.leave();
   if (!on && inside.room) leaveRoom(true);   // the car never follows you into a room
   if (on) { kart.stop(); setDive(false); leaveMoon(); }   // nothing else may keep the screen
   replay.cancel();
@@ -348,6 +351,7 @@ function walkAsDriver() {
   if (!walking) return setWalking(true);
   horses.dismount(world);
   aerial.stop();
+  lifts.leave();
   heroes.dress(driver);
   label();
 }
@@ -562,6 +566,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
 function jumpTo(at, name) {
+  lifts.leave();
   leaveRoom();
   setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
@@ -1313,7 +1318,7 @@ function indoors(dt, raw) {
 }
 function stroll(dt, raw, now) {
   if (inside.room) return indoors(dt, raw);
-  const door = !horses.riding && !eject.on && walker.state.type === 'walker' && !walker.state.airborne && inside.at(walker.state);
+  const door = !lifts.busy && !horses.riding && !eject.on && walker.state.type === 'walker' && !walker.state.airborne && inside.at(walker.state);
   if (door) {
     aerial.stop();
     showScene(inside.enter(door, walker).scene, camera);
@@ -1325,8 +1330,14 @@ function stroll(dt, raw, now) {
   const flying = heroes.power && !horses.riding && !eject.on;
   if (!flying) aerial.stop();
   // Floating down under the parachute drifts forward, so left and right steer it.
-  const s = flying ? aerial.update(dt, input.state, world, heroModes.aim)
-    : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world);
+  // A glass lift or a rooftop takes over the walker while you are on it.
+  const wasUp = lifts.busy;
+  const onFoot = !flying && !horses.riding && !eject.on && walker.state.type === 'walker';
+  if (!onFoot) lifts.leave();
+  const lifted = onFoot && lifts.step(dt, walker, input.state, world);
+  if (wasUp !== lifts.busy) { label(); views.snap(); }
+  const s = lifted || (flying ? aerial.update(dt, input.state, world, heroModes.aim)
+    : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world));
   heroModes.update(s);
   tapWalk.update(dt);
   engine(null);
@@ -1369,7 +1380,7 @@ function stroll(dt, raw, now) {
     aim(s, raw);
     camera.position.lerp(desired, views.ease(Math.min(1, raw * 4)));
     camera.lookAt(lookAt);
-  } else views.walk(raw, s, world.colliders, eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
+  } else views.walk(raw, s, lifts.busy ? [] : world.colliders, lifts.busy ? ROOF_VIEW : eject.on ? CHUTE_VIEW : horses.riding ? RIDE_VIEW : walker.size);
   walker.group.visible = !views.first;
   heroes.update(raw, camera, views.first && !horses.riding);
   crash.update(dt, camera);

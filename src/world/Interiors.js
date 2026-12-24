@@ -58,6 +58,40 @@ function chest(k, solid, x, z) {
   solid(x, z, 7, 4.4, 4.4);
 }
 
+// Every room has an upstairs: stairs up to a gallery on the left, a lift up to one on the right.
+const UP = 12, HALF = 48;
+const STAIR = [-32, -4], PAD = [-16, -4];   // where the stairs climb, and where the lift stands (z)
+function upstairs(k, solid, coins) {
+  for (let i = 0; i < 14; i++) k.brick(i % 2 ? 'tan' : 'white', -42, 0, STAIR[0] + i * 2 + 1, 12, (i + 1) * UP / 14, 2);
+  for (const side of [-1, 1]) {
+    const x = side * 42;
+    k.box('brown', x, 0, 19, 12, UP, 46);
+    k.box(side < 0 ? 'red' : 'blue', x, UP, 19, 9, 0.2, 44);
+    // The rail: posts and a bar along the open edge. Nobody can walk off it.
+    for (let z = -2; z <= 40; z += 7) { k.box('yellow', side * 36.4, UP, z, 0.6, 3, 0.6); }
+    k.box('yellow', side * 36.4, UP + 3, 19, 0.8, 0.6, 46);
+    solid(side * 36.2, side < 0 ? 5 : 18, 0.8, side < 0 ? 74 : 44, 99);
+    // Upstairs: pictures, plants, a telescope and a bench.
+    [4, 18, 32].forEach((z, i) => { k.box('yellow', side * 47.6, UP + 3, z, 0.4, 7, 9); k.box(['blue', 'green', 'orange'][i], side * 47.3, UP + 3.8, z, 0.4, 5.4, 7.4); });
+    k.cyl('brick', side * 45, UP + 1.2, 39, 1.8, 2.4); k.cyl('green', side * 45, UP + 4, 39, 2.6, 3.4);
+    k.box('grey', side * 45, UP, 25, 0.6, 3, 0.6); k.cyl('dark', side * 45, UP + 3.6, 25, 1, 4, 'x');
+    k.box('brown', side * 46, UP + 1.4, 11, 2.4, 0.6, 7);
+    for (const z of [6, 16, 30]) coins.push([side * 41, UP + 3, z]);
+  }
+  // Lamps hanging down the middle of the room.
+  for (const z of [-24, 2, 28]) for (const x of [-24, 24]) { k.box('dark', x, 19, z, 0.3, 3, 0.3); k.cyl('lamp', x, 18.4, z, 1.6, 1.2); }
+  // Potted plants by the front corners.
+  for (const x of [-33, 33]) { k.cyl('brick', x, 1.2, -38, 1.8, 2.4); k.cyl('green', x, 4, -38, 2.6, 3.4); solid(x, -38, 4, 4, 6); }
+}
+
+// How high the floor is at (x, z), measured from the door. `lift` is the lift's height now.
+function floorAt(x, z, lift) {
+  if (Math.abs(x) <= 36) return 0;
+  if (z >= -4) return UP;
+  if (x < 0) return Math.max(0, (z - STAIR[0]) / (STAIR[1] - STAIR[0])) * UP;
+  return z >= PAD[0] ? lift : 0;
+}
+
 const ROOMS = {
   airport: { floor: 0xc9d1d9, wall: 0xf4f4f4, make(k, solid, spin) {
     // Check-in desks, the departures board, rows of seats and bags going round a carousel.
@@ -298,31 +332,48 @@ export function createInteriors(scene, { addGold }) {
       own.push(mesh);
       home.add(mesh);
     };
-    sheet(plan.floor, 72, 84, 0, 0, 0, -Math.PI / 2, 0);
-    sheet(plan.wall, 72, 20, 0, 10, 42, 0, Math.PI);
-    sheet(plan.wall, 84, 20, -36, 10, 0, 0, Math.PI / 2);
-    sheet(plan.wall, 84, 20, 36, 10, 0, 0, -Math.PI / 2);
-    sheet(plan.wall, 72, 20, 0, 10, -42, 0, 0);
-    [[0, 44, 80, 4], [0, -44, 80, 4], [-38, 0, 4, 92], [38, 0, 4, 92]].forEach(([dx, dz, w, d]) => solid(dx, dz, w, d, 99, true));
+    sheet(plan.floor, HALF * 2, 84, 0, 0, 0, -Math.PI / 2, 0);
+    sheet(plan.wall, HALF * 2, 26, 0, 13, 42, 0, Math.PI);
+    sheet(plan.wall, 84, 26, -HALF, 13, 0, 0, Math.PI / 2);
+    sheet(plan.wall, 84, 26, HALF, 13, 0, 0, -Math.PI / 2);
+    sheet(plan.wall, HALF * 2, 26, 0, 13, -42, 0, 0);
+    [[0, 44, 104, 4], [0, -44, 104, 4], [-HALF - 2, 0, 4, 92], [HALF + 2, 0, 4, 92]].forEach(([dx, dz, w, d]) => solid(dx, dz, w, d, 99, true));
     const k = createKit();
     // The way out: a lit green doorway and mat.
     k.box('lime', 0, 0.2, -39, 9, 0.25, 4.6);
     [-5, 5].forEach((u) => k.box('yellow', u, 0, -41.4, 1.2, 2.4, 1.2));   // kept low: the camera looks over it
     plan.make(k, solid, (group, run) => { home.add(group); run(0); spins.push(run); });
+    const spots = [];
+    upstairs(k, solid, spots);
     k.build(home);
+    // The lift: a yellow platform in a frame, up the right hand side.
+    const lift = new THREE.Group(), l = createKit();
+    l.box('yellow', 0, -0.6, 0, 11.4, 0.6, 11.4);
+    [-5.4, 5.4].forEach((u) => l.box('grey', u, 0, 5.4, 0.5, 3, 0.5));
+    l.box('grey', 5.4, 0, -5.4, 0.5, 3, 0.5);
+    l.build(lift);
+    lift.position.set(42, 0, (PAD[0] + PAD[1]) / 2);
+    home.add(lift);
     const gold = new THREE.MeshStandardMaterial({ color: 0xffc400, emissive: 0x7a5600, roughness: 0.3 });
     const disc = new THREE.CylinderGeometry(1.2, 1.2, 0.4, 12).rotateX(Math.PI / 2);
     const coins = [];
-    for (const [dx, dz] of [[-6, -18], [6, -6], [-6, 6], [6, 20], [0, -26], [-28, -36], [28, -36]]) {
+    for (const [dx, dz] of [[-6, -18], [6, -6], [-6, 6], [6, 20], [0, -26], [-28, -36], [28, -36]]) {   // floor coins
       if (colliders.some((c) => x + dx > c.minX - 1 && x + dx < c.maxX + 1 && z + dz > c.minZ - 1 && z + dz < c.maxZ + 1)) continue;
       const coin = new THREE.Mesh(disc, gold);
       coin.position.set(dx, 3, dz);
       coins.push(coin);
       home.add(coin);
     }
+    for (const [dx, dy, dz] of spots) {
+      const coin = new THREE.Mesh(disc, gold);
+      coin.position.set(dx, dy, dz);
+      coins.push(coin);
+      home.add(coin);
+    }
     // What the walker needs of a world.
-    const world = { colliders, groundAt: () => 0, isWater: () => false };
-    return { scene: inside, door, world, coins, spins, t: 0, free() {
+    const ride = { mesh: lift, h: 0, to: 0, on: false };
+    const world = { colliders, groundAt: (px, pz) => floorAt(px - x, pz - z, ride.h), isWater: () => false };
+    return { scene: inside, door, world, coins, spins, ride, t: 0, free() {
       inside.traverse((m) => { if (m.isInstancedMesh) m.dispose(); });
       own.forEach((m) => { m.geometry.dispose(); m.material.dispose(); });
       disc.dispose();
@@ -349,6 +400,15 @@ export function createInteriors(scene, { addGold }) {
     update(dt, s) {
       room.t += dt;
       room.spins.forEach((run) => run(room.t));
+      // Step on the lift and it goes to the other floor; wait beside it and it comes to you.
+      const ride = room.ride, dx = s.x - room.door.x, dz = s.z - room.door.z;
+      const on = dx > 36 && dz > PAD[0] && dz < PAD[1];
+      if (on && !ride.on) { ride.to = ride.h < UP / 2 ? UP : 0; chime([523, 784]); }
+      else if (!on && dx > 30 && dz > PAD[0] - 10 && dz < PAD[1] + 8) ride.to = s.y > UP / 2 ? UP : 0;
+      ride.on = on;
+      ride.h += Math.max(-7 * dt, Math.min(7 * dt, ride.to - ride.h));
+      ride.mesh.position.y = ride.h;
+      if (on && !s.airborne) s.y = ride.h;
       for (const c of room.coins) {
         if (!c.visible) continue;
         c.rotation.y += dt * 3;
