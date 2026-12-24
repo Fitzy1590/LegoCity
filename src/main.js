@@ -29,6 +29,7 @@ import { createLearning } from './world/FreeRoamLearningTriggers.js';
 import { createTraffic } from './world/Traffic.js';
 import { createSigns } from './world/Signs.js';
 import { createTownSigns } from './world/TownSigns.js';
+import { createChristmas } from './world/Christmas.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
@@ -609,6 +610,8 @@ const arsenal = createArsenal(scene, {
   world, effects, traffic, foes: () => [...enemies.foes, ...danger.foes], hit: (...a) => enemies.hit(...a) || danger.hit(...a),
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
 });
+// Giant Christmas trees and their exploding presents (world/Christmas.js).
+const christmas = createChristmas(scene, { world, effects, burst, gold: (n) => pickups.addGold(n), shots: () => arsenal.hits(), glowing: () => rainbow.on });
 // The menu switch for random enemies, remembered on the device. On unless turned off.
 const foeButton = document.getElementById('foes');
 let foesOn = localStorage.getItem('legocity.enemies') !== 'off';
@@ -1152,6 +1155,7 @@ function loop(now) {
   events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z) && !learning.active && !disasters.active);
   const cruising = roaming && !byZoo && !moon?.phase && !inOcean(s.x, s.z) && !FLIERS[s.type] && !BOATS[s.type] && !railway.driving;
   disasters.update(dt, s, cruising && !learning.active, foesOn, car.group);
+  if (!walking) christmas.update(dt, s);
   learning.update(dt, s, cruising && !rainbow.on && !disasters.active);
   rainbow.update(dt, s, cruising && !learning.active);
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
