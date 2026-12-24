@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v214';
+const CACHE = 'legocity-v215';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -225,7 +225,7 @@ const SHELL = [
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
   './src/vehicle/Plane.js', './src/vehicle/Planes.js',
-  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/Extras.js',
+  './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/EngineSynth.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',
   './src/controls/Sliders.js',

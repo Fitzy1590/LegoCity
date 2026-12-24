@@ -1,11 +1,12 @@
 // Engine sounds (one per vehicle) and the driving, smash and explosion effects.
-// Engines are CC0 recordings; the effects are made here with Web Audio. Explosions are rendered
+// Engines are worked out in EngineSynth.js (a few are CC0 recordings); the effects are made here with Web Audio. Explosions are rendered
 // once into buffers: each blast is then a single node, with a cap on how many ring at once.
 import { audio, out, note, buffers } from './Sound.js';
+import { RATE, loops, piston, spread } from './EngineSynth.js';
 import { FLIERS } from '../vehicle/Plane.js';
 import { MORE_TANKS } from '../vehicle/MoreTanks.js';
 
-// [recording, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
+// [voice, pitch standing still, pitch at top speed, loudness]. No two vehicles sound alike.
 export const ENGINES = {
   racearrow: ['race0', 0.85, 2.2], racecomet: ['race2', 0.95, 2.5], racefalcon: ['race4', 1.05, 2.8], racebolt: ['race0', 1.15, 3.1], raceblaze: ['race2', 1.25, 2.2], racethunder: ['race4', 0.85, 2.5], racebruiser: ['race0', 0.95, 2.8], racerally: ['race2', 1.05, 3.1], racestocker: ['race4', 1.15, 2.2], racezoom: ['race0', 1.25, 2.5], raceslider: ['race2', 0.85, 2.8], racespeedster: ['race4', 0.95, 3.1], racehotrod: ['race0', 1.05, 2.2], racedragster: ['race2', 1.15, 2.5], racestreak: ['race4', 1.25, 2.8],
   models: ['hover', 1.05, 2.3], model3: ['hover', 1.15, 2.5], modelx: ['hover', 0.95, 2.1], modely: ['hover', 1.1, 2.4], cybertruck: ['hover', 0.6, 1.5, 1.2], roadster: ['hover', 1.3, 3], teslasemi: ['hover', 0.45, 1.1, 1.2],
@@ -50,13 +51,26 @@ const loop = (level) => {
   return g;
 };
 let rig = null, name = '', flew = false, screeched = 0, warp = 1;
+const made = {};   // each voice's two loops, worked out the first time it is driven
+function voice(a, name) {
+  return (made[name] ||= loops(name)?.map((data) => {
+    const b = a.createBuffer(1, data.length, RATE);
+    b.getChannelData(0).set(data);
+    return b;
+  }) || [buffers[name]]);
+}
+const GEARS = 4;
 // Call every frame with the vehicle state; null for silence.
 // time: how fast the game is running, below 1 in slow motion.
 export function engine(s, input, time = 1) {
   if (!ready) return;
   warp = 0.8 + 0.2 * time;   // slow motion drops the pitch a little, and eases back with it
   const a = audio(), t = a.currentTime, set = (param, v) => param.setTargetAtTime(v, t, 0.08);
-  rig = rig || { level: loop(0), roar: loop(0), src: null, boost: null };
+  if (!rig) {
+    rig = { level: loop(0), roar: loop(0), low: a.createGain(), high: a.createGain(), srcs: [], boost: null };
+    rig.low.connect(rig.level);
+    rig.high.connect(rig.level);
+  }
   if (!s) { set(rig.level.gain, 0); set(rig.roar.gain, 0); return; }
   const [sample, idle, top, loud = 1] = ENGINES[s.type] || ENGINES.red;
   if (!buffers[sample] || !buffers.rocket) return;   // still loading
@@ -71,15 +85,29 @@ export function engine(s, input, time = 1) {
   if (name !== s.type) {
     name = s.type;
     flew = s.airborne;
-    rig.src?.stop();
-    rig.src = source(buffers[sample], rig.level);
-    rig.src.playbackRate.value = idle;
+    rig.srcs.forEach((src) => src.stop());
+    rig.srcs = voice(a, sample).map((b, i, all) => source(b, all.length > 1 ? (i ? rig.high : rig.low) : rig.level));
+    rig.level.gain.value = 0;
   }
   rig.boost = rig.boost || source(buffers.rocket, rig.roar);
   const fast = Math.min(1, Math.abs(s.speed) / 60);
   const hush = window.speechSynthesis?.speaking ? 0.5 : 1;   // quieter while the voice talks
-  set(rig.src.playbackRate, (idle + (top - idle) * fast) * warp);
-  set(rig.level.gain, (0.13 + 0.12 * fast) * loud * hush);
+  if (rig.srcs.length > 1) {
+    // Road engines run up through the gears, dropping back at each change; the rest just wind up.
+    const gear = Math.min(GEARS - 1, Math.floor(fast * GEARS)), inGear = fast * GEARS - gear;
+    const rev = piston(sample) && !FLIERS[s.type] ? (gear ? 0.25 + 0.5 * inGear + 0.08 * gear : 0.75 * inGear) : fast;
+    // This vehicle's own pitch, from its row in the table.
+    const own = Math.max(0.75, Math.min(1.3, Math.sqrt(Math.sqrt(idle * top))));
+    const s2 = spread(sample), beat = own * s2 ** rev * warp;   // 1 = the idling loop as made
+    set(rig.srcs[0].playbackRate, beat);
+    set(rig.srcs[1].playbackRate, beat / s2);
+    set(rig.low.gain, Math.cos(rev * Math.PI / 2));
+    set(rig.high.gain, Math.sin(rev * Math.PI / 2));
+    set(rig.level.gain, (0.09 + 0.08 * fast) * Math.min(1.2, loud) * hush);
+  } else {
+    set(rig.srcs[0].playbackRate, (idle + (top - idle) * fast) * warp);
+    set(rig.level.gain, (0.11 + 0.09 * fast) * loud * hush);
+  }
   // The booster roar: held with GO, loudest in the air.
   const boosting = input?.boost && (input.go || FLIERS[s.type]);   // as the flames show
   set(rig.roar.gain, boosting ? (s.airborne || s.y > 2 ? 0.4 : 0.22) * hush : 0);
