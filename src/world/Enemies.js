@@ -34,14 +34,14 @@ function grumbler(kit) {  // a squat olive barge with an orange funnel
 function wheels(kit, x, z, r) {
   [-x, x].forEach((px) => [-z, z].forEach((pz) => kit.wheel(px, r, pz, r, 2.4)));
 }
-function buggy(kit) {     // a purple spiked buggy with big yellow eyes
+export function buggy(kit) {     // a purple spiked buggy with big yellow eyes
   wheels(kit, 5.6, 5, 2.8);
   kit.brick('purple', 0, 2.4, 0, 9, 3, 14);
   kit.brick('dark', 0, 6.2, -2, 6, 3, 6);
   [-2.6, 2.6].forEach((x) => { kit.cyl('yellow', x, 6.6, 7, 1.6, 1, 'z'); kit.cyl('black', x, 6.6, 7.7, 0.7, 0.6, 'z'); });
   [-3.2, 0, 3.2].forEach((x) => kit.box('lime', x, 9.4, -2, 1, 2.6, 1));
 }
-function clanker(kit) {   // a squat olive cart with an orange drum on top
+export function clanker(kit) {   // a squat olive cart with an orange drum on top
   wheels(kit, 6, 4.6, 2.4);
   kit.brick('olive', 0, 2, 0, 10, 4, 13);
   kit.cyl('orange', 0, 8.6, -2, 3.2, 4);
