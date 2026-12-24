@@ -119,9 +119,6 @@ export function createFarCity(scene, built, grounds, road) {
       stand((k) => neonBlock(k, x, z, (px, pz, w, d, top, draw) => { if (top) draw(); }));
     } else if (type === 'mansions') {
       stand((k) => mansion(k, x, z, (px, pz, w, d, top, draw) => { if (top) draw(); }));
-    } else if (type === 'shipyard') {
-      if (r > 0.5) box('yellow', x, 28, z, 38, 3, 4);
-      box('grey', x, 0, z, 30, 9, 20);
     } else if (type === 'harbour') {
       box('grey', x, 0, z, 30, 8, 20);
     }
@@ -163,7 +160,7 @@ export function createFarCity(scene, built, grounds, road) {
         }
         if (type === 'airport' || siteAt(x, z)) continue;
         if (grounds[type]) {
-          const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
+          const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
           put(floors, grounds[type], x, 0.12, z, size, 1, size);
         }
         const [low, left] = roadsAt(x, z);

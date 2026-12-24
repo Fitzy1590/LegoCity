@@ -7,7 +7,7 @@ import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { STATION, chooseRide } from './world/Coaster.js';
-import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, SHIPYARD, inNeon, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
@@ -56,6 +56,7 @@ import { BOATS } from './vehicle/Boats.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
 import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
+import { createDangerZone } from './world/DangerZone.js';
 import { createSeaLife } from './world/SeaLife.js';
 import { createCarWash } from './world/CarWash.js';
 import { createPitStop } from './world/PitStop.js';
@@ -534,7 +535,7 @@ document.getElementById('places').addEventListener('click', (e) => {
     // At the foot of the highway, looking up it.
     neon: () => ({ x: (NEON.x0 + NEON.x1) / 2, z: NEON.z0 - 150, heading: 0 }),
     mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 210, heading: 0 }),
-    shipyard: () => ({ x: SHIPYARD.x + 30, z: SHIPYARD.z - 210, heading: 0 }),
+    danger: () => ({ x: DANGER.x + 30, z: DANGER.z - 300, heading: 0 }),
   }[place]());
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
@@ -592,6 +593,7 @@ const rainbow = createRainbow(scene, { world, traffic, enemies: () => enemies, e
 const learning = createLearning(scene, { world, speak, award, burst, button: document.getElementById('learning'),
   repaint: (colour) => { paint[car.state.type] = colour; car.setType(car.state.type, colour); label(); } });
 enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
+const danger = createDangerZone(scene, { burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
 // Rare giant monsters and natural disasters in free roam (world/Disasters.js).
 const disasters = createDisasters(scene, { world, burst, effects, speak, award, party, gold: (n) => pickups.addGold(n),
@@ -599,7 +601,7 @@ const disasters = createDisasters(scene, { world, burst, effects, speak, award, 
   claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
   release: () => { delete claimed.missile; label(); } });
 const arsenal = createArsenal(scene, {
-  world, effects, traffic, foes: () => enemies.foes, hit: (...a) => enemies.hit(...a),
+  world, effects, traffic, foes: () => [...enemies.foes, ...danger.foes], hit: (...a) => enemies.hit(...a) || danger.hit(...a),
   onWreck: (x, y, z, pieces) => { effects.explode(x, y, z, 30); burst.shatter(pieces, 0, 0); },
 });
 // The menu switch for random enemies, remembered on the device. On unless turned off.
@@ -1075,7 +1077,7 @@ function loop(now) {
     extras.frame();
     return;
   }
-  if (walking || dogfight.on || kart.active) { enemies.clear(); rainbow.stop(); learning.stop(); disasters.stop(); }
+  if (walking || dogfight.on || kart.active) { enemies.clear(); danger.clear(); rainbow.stop(); learning.stop(); disasters.stop(); }
   if (dive.on) {
     engine(null);
     dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
@@ -1141,6 +1143,7 @@ function loop(now) {
   const roaming = !dogfight.on && !dogfight.picking && !flight.on && document.getElementById('mission').hidden;
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
   enemies.update(dt, s, foesOn && roaming && !byZoo && !disasters.active);
+  danger.update(dt, s, foesOn && roaming && !disasters.active);
   events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z) && !learning.active && !disasters.active);
   const cruising = roaming && !byZoo && !moon?.phase && !inOcean(s.x, s.z) && !FLIERS[s.type] && !BOATS[s.type] && !railway.driving;
   disasters.update(dt, s, cruising && !learning.active, foesOn, car.group);

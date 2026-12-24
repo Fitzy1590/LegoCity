@@ -235,23 +235,7 @@ function floodlight(k, x, z, put) {
   });
 }
 
-// ---- Ship yards: dry docks, gantry cranes, stacked containers, sheds, lighthouses and lights.
-function dock(k, x, z, put) {
-  k.box('blue', x, 0.14, z, 40, 0.2, 22);
-  [-13, 13].forEach((s) => k.box('grey', x, 0, z + s, 42, 2.4, 3));
-  const hull = hash(x, z + 2) > 0.5 ? 'red' : 'dark';
-  put(x, z, 34, 14, 20, () => {
-    k.box(hull, x - 2, 1, z, 28, 4, 12);
-    k.box(hull, x + 14, 1, z, 5, 4, 8);
-    k.box(hull, x + 18, 1, z, 3, 4, 4);
-    k.box('white', x - 2, 5, z, 28, 2, 12.4);
-    k.box('white', x - 10, 7, z, 9, 7, 9);
-    k.box('glass', x - 10, 11, z, 9.4, 2, 9.4);
-    k.cyl('orange', x - 12, 17, z, 1.8, 6);
-    for (let u = 0; u <= 12; u += 4) k.box('grey', x + u, 7, z, 0.6, 5, 11);   // ribs still going on
-  });
-  [-19, 19].forEach((s) => floodlight(k, x + s, z - 19, put));
-}
+// ---- Ship yards: gantry cranes, stacked containers, sheds, lighthouses and lights.
 function gantry(k, x, z, put) {
   [-18, 18].forEach((u) => [-8, 8].forEach((v) => put(x + u, z + v, 2.4, 2.4, 30, () => k.box('yellow', x + u, 0, z + v, 2, 30, 2))));
   put(x, z, 40, 18, 0, () => {   // the beams only where the legs can stand
@@ -278,8 +262,7 @@ function shed(k, x, z, put) {
 }
 export function shipyard(k, x, z, put) {
   const r = hash(x + 2, z - 5);
-  if (r < 0.34) dock(k, x, z, put);
-  else if (r < 0.6) gantry(k, x, z, put);
+  if (r < 0.6) gantry(k, x, z, put);
   else if (r < 0.82) shed(k, x, z, put);
   else {
     lighthouse(k, x, z, put);

@@ -1,4 +1,4 @@
-import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, SHIPYARD, NEON } from './Layout.js';
+import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, DANGER, NEON } from './Layout.js';
 import { ADELAIDE } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
 import { namedTowns } from './TownSigns.js';
@@ -41,7 +41,7 @@ export function createMap(canvas, car, travel) {
   const places = () => [
     ['neon', 'NEON TOKYO', (NEON.x0 + NEON.x1) / 2, 0, '#d6249f'],
     ['mansions', 'MANSIONS', MANSIONS.x, MANSIONS.z, '#4d7c0f'],
-    ['shipyard', 'SHIP YARD', SHIPYARD.x, SHIPYARD.z, '#c2410c'],
+    ['danger', 'DANGER ZONE ARENA', DANGER.x, DANGER.z, '#b91c1c'],
     ['home', 'START', 0, 0, '#287f46'],
     ['city', 'LEGO CITY', CITY.x, CITY.z, '#475569'],
     ['airport', 'AIRPORT', AIRPORT.x, AIRPORT.z, '#0e7490'],
@@ -89,7 +89,7 @@ export function createMap(canvas, car, travel) {
     rect((RIVER.x0 + RIVER.x1) / 2 - 90, -VIEW, (RIVER.x0 + RIVER.x1) / 2 + 90, VIEW, '#0f7fd6');
     rect(FREEWAY.x - 40, -VIEW, FREEWAY.x + 40, FREEWAY.z1, '#2b2f36');
     rect(NEON.x0, NEON.z0, NEON.x1, NEON.z1, '#ff2bd6');
-    [MANSIONS, SHIPYARD].forEach((a, i) => rect(a.x - 90, a.z - 240, a.x + 90, a.z + 240, i ? '#f59e0b' : '#bef264'));
+    [MANSIONS, DANGER].forEach((a, i) => rect(a.x - 90, a.z - 240, a.x + 90, a.z + 240, i ? '#ef4444' : '#bef264'));
     [AIRPORT, AIRPORT2].forEach((a) => rect(a.x - 545, a.z - 215, a.x + 545, a.z + 215, '#334155'));
 
     // A round badge for each place, moved apart where two would cover each other.

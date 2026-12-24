@@ -28,7 +28,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { neon: 0x14122b, mansions: 0x58ab41, shipyard: 0x8d9298, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { neon: 0x14122b, mansions: 0x58ab41, danger: 0x9a7b55, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -219,8 +219,6 @@ function block(kit, type, x, z, put) {
     if (r > 0.9) lighthouse(kit, x, z, put);
     else if (r > 0.7) shipyard(kit, x, z, put);
     else harbour(kit, x, z, r, put);
-  } else if (type === 'shipyard') {
-    shipyard(kit, x, z, put);
   } else if (type === 'neon') {
     neonBlock(kit, x, z, put);
   } else if (type === 'mansions') {
@@ -697,7 +695,7 @@ export function createCity(scene, colliders) {
         return;
       }
       if (GROUND[type]) {
-        const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'shipyard'].includes(type) ? 60 : 44;
+        const size = ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.

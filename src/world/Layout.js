@@ -78,13 +78,13 @@ for (const kind of ['pyramids', 'uluru']) {
     .find((p) => clear(p.x, p.z));
   if (spot) LANDMARKS.push({ kind, ...spot });
 }
-// The mansion quarter and the ship yard: always on the far bank of the river, a short drive away.
-export const MANSIONS = { x: 570, z: 960 }, SHIPYARD = { x: 570, z: -960 };
+// The mansion quarter and the Danger Zone Arena: always on the far bank of the river, a short drive away.
+export const MANSIONS = { x: 570, z: 960 }, DANGER = { x: 570, z: -960 };
 const within = (a, x, z) => Math.abs(x - a.x) < 90 && Math.abs(z - a.z) < 240;
 const landmarkAt = (x, z) => LANDMARKS.some((l) => Math.abs(x - l.x) < 120 && Math.abs(z - l.z) < 120);
 
 const WILDS = ['suburb', 'suburb', 'country', 'country', 'forest', 'forest', 'kingdom', 'dino', 'fair',
-  'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown', 'mansions', 'shipyard'];
+  'snow', 'canyon', 'harbour', 'sea', 'desert', 'downtown', 'mansions', 'country'];
 
 // More cities right out to the edges, one to every TOWNS square, so it is never countryside for long.
 export const TOWNS = 2200;
@@ -109,7 +109,7 @@ export function districtAt(x, z) {
   if (site) return site;
   if (inNeon(x, z)) return 'neon';
   if (within(MANSIONS, x, z)) return 'mansions';
-  if (within(SHIPYARD, x, z)) return 'shipyard';
+  if (within(DANGER, x, z)) return 'danger';
   const city = Math.hypot(x - CITY.x, z - CITY.z);
   if (city < 450) return 'downtown';
   if (city < 800) return 'midtown';
