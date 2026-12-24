@@ -345,6 +345,14 @@ export function createVehicle(scene, type = 'red') {
     const B = w.bridge;   // the open drawbridge throws cars back out by itself (world/Targets.js)
     if (B && state.x > B.g0 - 8 && state.x < B.g1 + 8 && Math.abs(state.z - B.z) <= B.halfW) return;
     const way = state.speed < 0 ? -1 : 1, nx = Math.sin(state.heading) * 7 * way, nz = Math.cos(state.heading) * 7 * way;
+    // Nudge back when the tail or a side hangs over the edge, so no part drives along in the water.
+    const size = Math.max(1, Math.min(1.6, state.size || 1)), sin = Math.sin(state.heading), cos = Math.cos(state.heading);
+    for (const [side, along] of [[4, 0], [-4, 0], [0, 7], [0, -7]]) {
+      const px = (cos * side + sin * along) * size, pz = (cos * along - sin * side) * size;
+      if (!w.isWater(state.x + px, state.z + pz)) continue;
+      const x = state.x - px * 0.12, z = state.z - pz * 0.12;
+      if (!w.isWater(x, z)) Object.assign(state, { x, z });
+    }
     const wet = (x, z) => w.isWater(x, z) || w.isWater(x + nx, z + nz);
     if (!wet(state.x, state.z)) { dry = { x: state.x, z: state.z }; return; }
     if (!w.isWater(fromX, fromZ)) {
@@ -378,6 +386,11 @@ export function createVehicle(scene, type = 'red') {
     state.vy = 0;
     state.airtime = 0;    // no jump celebrations while simply flying
     FLIERS[state.type](state, dt, input, w);
+    // Only the seaplane sits on water; every other aircraft stays up above it.
+    if (state.type !== 'seaplane' && state.y < 8 && w.isWater?.(state.x, state.z)) {
+      state.y = Math.min(8, state.y + 40 * dt);
+      state.airborne = true;
+    }
     collide(w.colliders, w.rampAt);
     group.position.set(state.x, state.y, state.z);
     group.rotation.order = 'YXZ';

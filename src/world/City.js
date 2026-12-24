@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
+import { ripple } from '../gfx/Water.js';
 import { BOOSTS, JUMPS, addBoost, apex, inJumpLane, local } from './Jumps.js';
 import { AIRPORT, AIRPORT2, CORE, EDGE, LANDMARKS, districtAt, hash, roadsAt, onBridge, FREEWAY, RIVER } from './Layout.js';
 import { trex } from './Trex.js';
@@ -546,7 +547,8 @@ export function createCity(scene, colliders) {
   function ground(color, x, z, w, d, y) {
     if (!materials.has(color)) {
       const map = color === ROAD ? null : createStudTexture(color);
-      materials.set(color, groundDetail(new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 }), ...(map ? [] : [0.16, 0.3])));
+      const material = new THREE.MeshStandardMaterial(map ? { map, roughness: 0.75 } : { color, roughness: 0.7 });
+      materials.set(color, color === GROUND.river ? ripple(material) : groundDetail(material, ...(map ? [] : [0.16, 0.3])));
     }
     const geometry = plane1.clone(), uv = geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / S), uv.getY(i) * (d / S));
