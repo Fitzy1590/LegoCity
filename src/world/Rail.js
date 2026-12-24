@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
 import { note } from '../fx/Sound.js';
 import { addBoost, inJumpLane } from './Jumps.js';
-import { hash, roadsAt, districtAt } from './Layout.js';
+import { AIRPORT, AIRPORT2, hash, roadsAt, districtAt } from './Layout.js';
 import { carriage } from './Train.js';
 import { MOMENTS } from '../fx/Voices.js';
 
@@ -39,10 +39,39 @@ function lineFor(f) {
   return even.map(([x, z], n) => { const [nx, nz] = even[(n + 1) % even.length]; return [x, z, Math.atan2(nx - x, nz - z)]; });
 }
 
-// Of a few shapes, take the one that runs through the fewest jumps, landmarks and airport.
+// The line never crosses an airport: where it would, it swings round, inside the airport if there is
+// room between it and the start, otherwise outside. BESIDE is the gap left to the apron.
+const BESIDE = 30, TURN = 900;   // TURN: how quickly it may move in or out, units per radian
+function dodge(f) {
+  const around = [AIRPORT, AIRPORT2].map((a) => {
+    const x0 = a.x - 530 - BESIDE, x1 = a.x + 530 + BESIDE, z0 = a.z - 210 - BESIDE, z1 = a.z + 210 + BESIDE;
+    const inside = Math.abs(a.z) - 210 - BESIDE > 400;
+    // How near and how far the airport is along each bearing from the start.
+    const edge = Array.from({ length: 720 }, (_, i) => {
+      const t = (i / 720) * Math.PI * 2, c = Math.cos(t) || 1e-9, s = Math.sin(t) || 1e-9;
+      const near = Math.max(Math.min(x0 / c, x1 / c), Math.min(z0 / s, z1 / s), 0);
+      const far = Math.min(Math.max(x0 / c, x1 / c), Math.max(z0 / s, z1 / s));
+      return far > near && near < R + WIDE + FINE + BESIDE ? { t, r: inside ? near - 20 : far + 20 } : null;
+    }).filter(Boolean);
+    return { inside, edge };
+  });
+  const limit = (a) => around.reduce((r, { inside, edge }) => edge.reduce((v, e) => {
+    const away = TURN * Math.max(0, Math.abs(Math.atan2(Math.sin(a - e.t), Math.cos(a - e.t))) - 0.05);
+    return inside ? Math.min(v, e.r + away) : Math.max(v, e.r - away);
+  }, r), f(a));
+  // Rounded off, so there are no sharp corners.
+  const table = Array.from({ length: 1600 }, (_, i) => limit((i / 1600) * Math.PI * 2));
+  const soft = table.map((_, i) => { let sum = 0; for (let k = -8; k <= 8; k++) sum += table[(i + k + 1600) % 1600]; return sum / 17; });
+  return (a) => {
+    const u = ((((a / (Math.PI * 2)) % 1) + 1) % 1) * 1600, i = Math.floor(u);
+    return soft[i % 1600] + (soft[(i + 1) % 1600] - soft[i % 1600]) * (u - i);
+  };
+}
+
+// Of a few shapes, take the one that runs through the fewest jumps.
 let points, fewest = Infinity;
 for (let n = 0; n < 40 && fewest; n++) {
-  const line = lineFor(radiusOf(hash(n, 11) * 7, hash(n, 23) * 7));
+  const line = lineFor(dodge(radiusOf(hash(n, 11) * 7, hash(n, 23) * 7)));
   const hits = line.filter(([x, z]) => inJumpLane(x, z, 16, 16) || districtAt(x, z) === 'airport').length;
   if (hits < fewest) { fewest = hits; points = line; }
 }
@@ -148,8 +177,14 @@ export function buildRail(scene, i, j) {
       });
       if (k % 5 === 0) kit.box('tan', x, 0, z, 17, 0.45, 2.6, 0, h);
     }
-    kit.box('brown', x, 0.3, z, 9, 0.3, 1.6, 0, h);
-    [-2.8, 2.8].forEach((o) => kit.box('grey', x + Math.cos(h) * o, 0.55, z - Math.sin(h) * o, 0.6, 0.4, STEP + 0.3, 0, h));
+    // A gravel bed (boards where a road crosses it), close wooden sleepers and two steel rails.
+    const road = here.crossings.some((c) => Math.hypot(c.x - x, c.z - z) < 10);
+    if (road) kit.box('dark', x, 0.2, z, 9.4, 0.4, STEP + 0.4, 0, h);
+    else {
+      if (!wet(x, z)) kit.box('grey', x, 0.1, z, 11.5, 0.3, STEP + 0.6, 0, h);
+      [-STEP / 4, STEP / 4].forEach((v) => kit.box('brown', x + Math.sin(h) * v, 0.4, z + Math.cos(h) * v, 9, 0.25, 1.2, 0, h));
+    }
+    [-2.8, 2.8].forEach((o) => kit.box('dark', x + Math.cos(h) * o, 0.6, z - Math.sin(h) * o, 0.7, 0.45, STEP + 0.3, 0, h));
   });
   here.crossings.forEach(({ x, z, alongX }) => [-1, 1].forEach((s) => {
     const px = alongX ? x + s * 9 : x - s * 9, pz = alongX ? z - s * 9 : z + s * 9;

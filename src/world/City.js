@@ -478,7 +478,7 @@ function farLandmarks(land, under) {
 // jumps: the home airport has two stunt ramps with jumbos under them; the far one is left clear.
 function airport(makeKit, solid, ground, at, jumps) {
   const X = at.x, Z = at.z;
-  ground(0x8d9298, X, Z, 1060, 420, 0.3);          // apron
+  ground(0x8d9298, X, Z, 1060, 408, 0.3);          // apron, stopping short of the town railway
   ground(0x3c4046, X, Z, 1040, 70, 0.4);           // runway
   const paint = makeKit();
   for (let x = -500; x <= 500; x += 24) paint.box('white', X + x, 0.4, Z, 12, 0.1, 1.4);
