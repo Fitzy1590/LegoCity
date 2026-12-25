@@ -143,10 +143,13 @@
     .sheet[hidden] { display: none; }
     #travel { gap: 10px; }
     #travel canvas { width: min(96vw, 60vh); height: min(96vw, 60vh); flex-shrink: 0; border-radius: 12px; }
-    #places { display: grid; grid-template-columns: repeat(5, 70px); gap: 6px; }
+    /* The list scrolls by itself, so the map and BACK stay put and nothing covers a button. */
+    #places { display: grid; grid-template-columns: repeat(5, 70px); gap: 6px; flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+    #places .place[hidden] { display: none; }
+    #places .place.first { background: #ffd6f5; box-shadow: inset 0 0 0 3px #d6249f; }
     #travel small { font: 500 10px system-ui, sans-serif; opacity: .8; text-align: center; max-width: 92vw; }
     #places .place { width: 70px; height: 64px; color: #1b1d22; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; font: 800 11px system-ui, sans-serif; }
-    @media (orientation: landscape) { #travel { flex-direction: row; flex-wrap: wrap; align-content: safe center; } #travel canvas { width: min(92vh, 52vw); height: min(92vh, 52vw); } #places { grid-template-columns: repeat(4, 70px); } #places .place { width: 70px; height: 56px; } }
+    @media (orientation: landscape) { #travel:not([hidden]) { display: grid; grid-template-columns: auto auto; grid-template-rows: minmax(0, 1fr) auto auto; place-content: center; align-items: center; justify-items: center; } #travel > * { grid-column: 2; } #travel canvas { grid-column: 1; grid-row: 1 / 4; width: min(92vh, 52vw); height: min(92vh, 52vw); } #places { grid-template-columns: repeat(4, 70px); max-height: 100%; } #places .place { width: 70px; height: 56px; } }
     .sheet h2 { margin: 0; }
     .sheet img { max-width: 100%; max-height: 62vh; border-radius: 16px; }
     button.wide-btn, a.wide-btn { min-width: 200px; min-height: 56px; border-radius: 16px; background: #287F46; color: #fff; font: 800 22px/56px system-ui, sans-serif; text-align: center; text-decoration: none; }
@@ -275,6 +278,7 @@
   <div id="travel" class="sheet" hidden>
     <canvas id="travel-map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas>
     <div id="places">
+      <button class="btn place first" data-place="neon"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 29V11h8v18M13 29V4h7v25M20 29V15h7v14M3 29h26M16.5 9v3M16.5 16v3"/></svg><span>TOKYO</span></button>
       <button class="btn place" data-place="adelaide"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 29s-9-9-9-15a9 9 0 0118 0c0 6-9 15-9 15z"/><circle cx="16" cy="14" r="3"/></svg><span>ADELAIDE</span></button>
       <button class="btn place" data-place="oval"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="16" cy="20" rx="13" ry="8"/><path d="M6 14V4M26 14V4M3 4h6M23 4h6"/></svg><span>OVAL</span></button>
       <button class="btn place" data-place="home"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15L16 5l12 10M7 14v13h18V14"/></svg><span>HOME</span></button>
@@ -283,6 +287,7 @@
       <button class="btn place" data-place="freeway"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4L4 28M22 4l6 24M16 5v4M16 14v5M16 24v4"/></svg><span>FREEWAY</span></button>
       <button class="btn place" data-place="mountains"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 27L12 9l6 10 4-6 8 14zM9 15l3 2 3-2"/></svg><span>MOUNTAINS</span></button>
       <button class="btn place" data-place="airport"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 3v26M16 12L3 19M16 12l13 7M11 28l5-3 5 3"/></svg><span>AIRPORT</span></button>
+      <button class="btn place" data-place="airport2" hidden></button>
       <button class="btn place" data-place="zoo"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M10 27q-3-9 6-9t6 9q-6-3-12 0zM6 15v-2M12 9V7M20 9V7M26 15v-2"/></svg><span>ZOO</span></button>
       <button class="btn place" data-place="desert"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 28V6M16 18H9v-7M16 15h7V8M6 28h20"/></svg><span>DESERT</span></button>
       <button class="btn place" data-place="pyramids"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M2 27L12 9l10 18zM18 19l4-6 8 14h-8"/></svg><span>PYRAMIDS</span></button>
@@ -304,7 +309,6 @@
       <button class="btn place" data-place="santa"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 3l-7 10h4l-7 9h20l-7-9h4zM16 22v7"/></svg><span>NORTH POLE</span></button>
       <button class="btn place" data-place="spooky"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 8a12 10 0 1 0 .1 0M16 8V3M11 16h2M19 16h2M11 23l5-2 5 2"/></svg><span>SPOOKY HOLLOW</span></button>
       <button class="btn place" data-place="greek"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11L16 4l13 7zM7 14v11M13 14v11M19 14v11M25 14v11M3 28h26"/></svg><span>ANCIENT GREECE</span></button>
-      <button class="btn place" data-place="neon"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 29V11h8v18M13 29V4h7v25M20 29V15h7v14M3 29h26M16.5 9v3M16.5 16v3"/></svg><span>TOKYO</span></button>
       <button class="btn place" data-place="mansions"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 28V15l13-9 13 9v13zM9 28v-9M16 28v-9M23 28v-9"/></svg><span>MANSIONS</span></button>
       <button class="btn place" data-place="danger"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 4L29 27H3zM16 13v6M16 23v1"/></svg><span>DANGER ZONE ARENA</span></button>
       <button class="btn place" data-place="castle"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 29V8h4v4h3V8h4v4M28 29V8h-4v4h-3V8h-4v4M4 29h24M11 14h10M13 29v-6a3 3 0 0 1 6 0v6"/></svg><span>CASTLE</span></button>
