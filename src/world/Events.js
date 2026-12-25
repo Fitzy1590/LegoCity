@@ -39,6 +39,7 @@ export function createEvents(scene, world, { burst, party, gold }) {
   let now = null, wait = 12, last = '';
   // In December Santa comes first.
   let first = new Date().getMonth() === 11 ? 'santa' : null;
+  let wet = false;
 
   const bits = (x, y, z, colours, n) => burst.shatter(Array.from({ length: n }, (_, i) => ({ x: x + Math.random() * 4 - 2, y: y + Math.random() * 3,
     z: z + Math.random() * 4 - 2, w: 1.4, h: 1, d: 1.4, color: colours[i % colours.length] })), 0, 0);
@@ -209,7 +210,7 @@ export function createEvents(scene, world, { burst, party, gold }) {
       };
     },
   };
-  Object.assign(KINDS, surprises({ group, blocks, bits, near, party, gold }));
+  Object.assign(KINDS, surprises({ group, blocks, bits, near, party, gold, world }));
 
   function clear() {
     for (const o of [...group.children]) {
@@ -226,6 +227,7 @@ export function createEvents(scene, world, { burst, party, gold }) {
   function spotAhead(s) {
     const ux = Math.sin(s.heading), uz = Math.cos(s.heading);
     const x = s.x + ux * AHEAD, z = s.z + uz * AHEAD;
+    if (wet) return { x, z, ux, uz };   // at sea: only the whale asks
     if (world.isWater(x, z) || world.hill(x, z)) return null;
     return { x, z, ux, uz };
   }
@@ -239,20 +241,21 @@ export function createEvents(scene, world, { burst, party, gold }) {
     return true;
   }
 
-  // free: driving about on the ground, in no mode or mission.
-  function update(dt, s, free) {
-    if (!free) { if (now) clear(); return; }
+  // free: driving about on the ground, in no mode or mission. sea: the same, afloat in a boat.
+  function update(dt, s, free, sea = false) {
+    if (sea !== wet) { wet = sea; if (now) clear(); wait = 6; }
+    if (!free && !sea) { if (now) clear(); return; }
     if (now) {
       now.age += dt;
-      if (now.step(dt, s, now.age) || now.age > 25 || Math.hypot(s.x - now.at.x, s.z - now.at.z) > 220) clear();
+      if (now.step(dt, s, now.age) || now.age > (now.at.long || 25) || Math.hypot(s.x - now.at.x, s.z - now.at.z) > 220) clear();
       return;
     }
     if (Math.abs(s.speed) < 8) return;   // only while on the move
     wait -= dt;
     if (wait > 0) return;
-    const others = Object.keys(KINDS).filter((k) => k !== last);
-    const ok = start(first || others[Math.floor(Math.random() * others.length)], s);
-    if (ok) first = null;
+    const others = wet ? ['whale'] : Object.keys(KINDS).filter((k) => k !== last && k !== 'whale');
+    const ok = start((!wet && first) || others[Math.floor(Math.random() * others.length)], s);
+    if (ok && !wet) first = null;
     wait = ok ? 18 + Math.random() * 17 : 3;
   }
 
