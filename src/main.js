@@ -9,7 +9,7 @@ import { createInput } from './controls/InputHandler.js';
 import { createWorld } from './world/World.js';
 import { createMountains } from './world/Mountains.js';
 import { STATION, chooseRide } from './world/Coaster.js';
-import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains, THEMES } from './world/Layout.js';
+import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains, THEMES, districtAt } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
 import { createCrash } from './fx/Crash.js';
@@ -30,6 +30,7 @@ import { createLearning } from './world/FreeRoamLearningTriggers.js';
 import { createTraffic } from './world/Traffic.js';
 import { createSigns } from './world/Signs.js';
 import { createTownSigns } from './world/TownSigns.js';
+import { createTownsfolk } from './world/Townsfolk.js';
 import { createChristmas } from './world/Christmas.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
@@ -103,9 +104,9 @@ const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, 
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
 if (night) toggleNight();
-let neonDusk = false;   // Neon Tokyo turns the lights down while you are there
+let neonDusk = false;   // Neon Tokyo and Spooky Hollow turn the lights down while you are there
 function neonLight(s) {
-  const there = inNeon(s.x, s.z);
+  const there = inNeon(s.x, s.z) || districtAt(s.x, s.z) === 'spooky';
   if (there === neonDusk) return;
   neonDusk = there;
   if (!night && !!scene.userData.night !== there) toggleNight();
@@ -134,6 +135,7 @@ const party = createParty(scene, world.finish);
 // Traffic wanders the world's road grid.
 const signs = createSigns(scene, world, burst);
 const townSigns = createTownSigns(scene);
+const townsfolk = createTownsfolk(scene, burst);
 const traffic = createTraffic(scene, world, signs);
 const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;
@@ -1189,6 +1191,7 @@ function loop(now) {
   sky.update(dt, s);
   signs.update(dt, s);
   townSigns(dt, s);
+  townsfolk(dt, s);
   neonLight(s);
   world.highways(s.x, s.z);
   train.update(dt, s);
@@ -1383,6 +1386,7 @@ function stroll(dt, raw, now) {
   sky.update(dt, s);
   signs.update(dt, s);
   townSigns(dt, s);
+  townsfolk(dt, s);
   neonLight(s);
   world.highways(s.x, s.z);
   train.update(dt, s);
