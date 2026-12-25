@@ -13,6 +13,7 @@ import { build } from '../vehicle/Custom.js';
 import { createActions } from '../fx/Actions.js';
 import { horn } from '../fx/Sound.js';
 import { createGhosts } from './Ghosts.js';
+import { createClock } from './Glide.js';
 
 const PREFIX = 'legocity-v1-';   // keeps our ids apart from other users of the shared server
 const LENGTH = 5;
@@ -43,7 +44,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   let together = false, shareWait = 0;
   // Buttons pressed since the last state message, so a quick tap is not lost; and theirs.
   let pressed = 0, held = 0;
-  const NEAR = 170;
+  const NEAR = 170, APART = 220;   // the gap stops the roads swapping back and forth at the edge
   traffic.onWreck = (i) => { if (together) send({ t: 'wreck', i }); };
   fetch('sw.js', { cache: 'no-cache' }).then((r) => r.text())
     .then((text) => { release = Number(/legocity-v(\d+)/.exec(text)?.[1]) || 0; }).catch(() => {});
@@ -191,7 +192,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     if (friend) return friend;
     friend = {
       car: createVehicle(scene), walker: createWalker(scene), riders: createAccessories(scene),
-      actions: createActions(scene, traffic, false), at: null, look: '', shown: false,
+      actions: createActions(scene, traffic, false), at: null, look: '', shown: false, clock: createClock(), seen: null,
     };
     friend.car.group.visible = false;
     friend.ghosts = createGhosts(scene, { world, effects, traffic, enemies, friend });
@@ -322,7 +323,8 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     f.walker.group.visible = f.shown && walking;
     const g = walking ? f.walker.group : f.car.group;
     const far = Math.hypot(m.x - g.position.x, m.z - g.position.z) > 30;
-    const k = far ? 1 : Math.min(1, dt * 12);
+    if (f.seen !== f.at) { f.seen = f.at; f.clock.beat(); }
+    const step = f.clock.step(dt), k = far ? 1 : step;
     const s = f.car.state;
     if (walking) {
       if (m.wear && !(m.wear in Object.prototype)) f.walker.dress(m.wear, HEROES[m.wear]?.draw, GIANTS[m.wear]);
@@ -380,15 +382,17 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     }
     if (!conn) return;
     pressed |= local().fire;
+    // A slow link queues what it cannot send, and the other player falls ever further behind.
+    const behind = conn.dataChannel?.bufferedAmount > 8000;
     wait -= dt;
-    if (wait <= 0) { wait = 1 / 15; sendState(); }
+    if (wait <= 0 && !behind) { wait = 1 / 15; sendState(); }
     const at = friend?.at;
     if (at) {
       const me = local(), o = (me.walking ? me.walker : me.car).state;
-      together = !me.away && at.m !== 'away' && Math.hypot(at.x - o.x, at.z - o.z) < NEAR;
+      together = !me.away && at.m !== 'away' && Math.hypot(at.x - o.x, at.z - o.z) < (together ? APART : NEAR);
     } else together = false;
     shareWait -= dt;
-    if (together && shareWait <= 0) {
+    if (together && shareWait <= 0 && !behind) {
       shareWait = 0.1;
       send({ t: 'roads', cars: hosting ? traffic.share() : [], foes: enemies.share() });
     }

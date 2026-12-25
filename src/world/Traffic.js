@@ -1,4 +1,5 @@
 import { inOcean } from './Ocean.js';
+import { createClock } from '../net/Glide.js';
 import { EDGE } from './Layout.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -254,25 +255,32 @@ export function createTraffic(scene, world, signs) {
   // Two devices in one place (net/Multiplayer.js): one side's cars are copied to the other, so both
   // see the same road. `share` lists them, `mirror` takes the other side's list.
   let feed = null, mirrored = false;
+  const clock = createClock();
   const share = () => cars.flatMap((c, i) => (c.wait > 0 ? [] : [[i, c.type, c.colour, c.mesh.position.x, c.mesh.position.y, c.mesh.position.z,
     c.mesh.rotation.y, c.mesh.scale.y / c.mesh.userData.size].map((v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v))]));
   function mirror(list) {
     feed = { at: performance.now(), cars: new Map() };
+    clock.beat();
     for (const [i, type, colour, ...pose] of list) {
-      if (cars[i] && MODELS[type] && ANY.includes(colour) && pose.every(Number.isFinite)) feed.cars.set(i, { type, colour, pose });
+      if (cars[i] && MODELS[type] && (COLOURS[type] || ANY).includes(colour) && pose.every(Number.isFinite)) feed.cars.set(i, { type, colour, pose });
     }
   }
   // The other side wrecked car i: it flies apart here too, without points.
   function burstCar(i, onHit) { if (cars[i]?.wait <= 0) wreck(cars[i], onHit, true); }
 
   function follow(dt, player, onHit) {
-    const ease = Math.min(1, dt * 12);
+    const ease = clock.step(dt);
+    let baking = 1;   // a look not seen before takes many milliseconds to build: one a frame
     cars.forEach((car, i) => {
       const them = feed.cars.get(i);
       if (!them) { car.wait = Math.max(car.wait - dt, 0.01); car.mesh.visible = false; return; }
       if (car.wait > 0.5) { car.wait -= dt; return; }   // just wrecked here: wait for them to hear
       const [x, y, z, turned, flat] = them.pose, p = car.mesh.position;
-      const fresh = !car.mesh.visible || car.type !== them.type || car.colour !== them.colour;
+      let fresh = !car.mesh.visible || car.type !== them.type || car.colour !== them.colour;
+      if (fresh && !looks.has(`${them.type}/${them.colour}`) && !baking--) {
+        if (!car.mesh.visible) { car.wait = 0.01; return; }
+        fresh = false;   // keeps its old shape a few frames more
+      }
       if (fresh) {
         const shape = look(them.type, them.colour);
         Object.assign(car, { shape, type: them.type, colour: them.colour, parts: shape.parts, v: 0, parked: 0, float: 0, spin: 0, flat: 0, towed: false });

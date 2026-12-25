@@ -2,6 +2,7 @@
 // gunboats at sea, raiders and hornets in the air, spiky buggies and clankers on land. Gentle on purpose: one or two at a time, slow
 // shots that are easy to dodge, and a hit is only a bump. Beaten ones fall into bricks and gold.
 import * as THREE from 'three';
+import { createClock } from '../net/Glide.js';
 import { createKit, piecesOf } from '../gfx/Kit.js';
 import { ARMED } from '../fx/Weapons.js';
 import { GUNS } from '../fx/Arsenal.js';
@@ -146,10 +147,12 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     foes: foes.filter((f) => !f.ghost).map((f) => [f.id, f.air ? 1 : f.sea ? 2 : 0, f.n, r(f.x), r(f.y), r(f.z), r(f.heading), f.hp]),
     balls: theirs.filter((b) => !b.ghost && b.mesh.visible).map((b) => b.mesh.position.toArray().map(r)),
   });
+  const clock = createClock();
   function mirror(data, lead) {
     const list = data.foes.filter((a) => a.length === 8 && a.every(Number.isFinite) && (a[2] === 0 || a[2] === 1) && !beaten.has(a[0]));
     if (!list.length && !data.foes.length) { feed = null; return; }
     if (!lead && foes.some((f) => !f.ghost)) return;
+    clock.beat();
     feed = { at: performance.now(), list, balls: data.balls.filter((b) => b.length === 3 && b.every(Number.isFinite)).slice(0, theirs.length) };
   }
   // The other side hit, or destroyed, one of the baddies.
@@ -171,7 +174,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
     theirs.forEach((b) => { if (b.ghost) b.ghost = b.mesh.visible = false; });
   }
   function follow(dt, s) {
-    const ease = Math.min(1, dt * 12);
+    const ease = clock.step(dt);
     const wanted = new Map(feed.list.map((a) => [a[0], a]));
     for (let i = foes.length - 1; i >= 0; i--) if (!foes[i].ghost || !wanted.has(foes[i].id)) remove(i);
     for (const [id, kind, n, x, y, z, heading, hp] of feed.list) {
