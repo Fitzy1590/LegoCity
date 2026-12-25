@@ -148,8 +148,10 @@ export function createPad(input) {
         if (f.x > innerWidth * 2 / 3) want.add('KeyD');
       }
       if (hit(9)) openMenu();
-      if (hit(8)) view();
-      if (hit(3)) walk();
+      // Building bricks: the view button looks round, and Y only takes a brick off.
+      const bricking = document.body.classList.contains('bricking');
+      if (hit(8)) bricking ? send('keydown', 'KeyV') : view();
+      if (hit(3) && !bricking) walk();
     }
     hold(want);
     before = down;
@@ -177,6 +179,7 @@ export function createPad(input) {
       menu(root, move);
     } else if (!root && !e.repeat) {
       if (e.code === 'Escape') openMenu();
+      if (document.body.classList.contains('bricking')) return;   // building has its own keys
       if (e.code === 'KeyV') view();
       if (e.code === 'KeyG') walk();
     }
@@ -186,7 +189,7 @@ export function createPad(input) {
   // Clean screen: hold the picture to drive (sides steer, bottom reverses). The right mouse
   // button is left for looking around (controls/Pan.js).
   canvas.addEventListener('pointerdown', (e) => {
-    if (!(manual || auto) || e.button === 2 || overlay()) return;
+    if (!(manual || auto) || e.button === 2 || overlay() || document.body.classList.contains('bricking')) return;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     poll();
   });

@@ -1,7 +1,7 @@
 // The child's screens: the menu, the game modes and the garage each open with a few big favourites.
 // Everything else waits behind a MORE button. Each screen goes back to simple when it closes.
 const MENU = ['to-friend', 'to-garage', 'play', 'to-map', 'to-walk', 'stunt'];
-const MODES = ['FIRE', 'POLICE', 'RUBBISH', 'BUS', 'BIG AIR', 'KART RACE', 'TRAIN', 'ZOO'];
+const MODES = ['FIRE', 'POLICE', 'RUBBISH', 'BUS', 'BIG AIR', 'BRICKS', 'KART RACE', 'TRAIN', 'ZOO'];
 const CARS = ['red', 'fire', 'police', 'monster', 'digger', 'heli'];   // until the child has driven six
 const KEY = 'legocity.recent';
 
