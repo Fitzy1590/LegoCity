@@ -39,6 +39,7 @@ import { createSliders } from './controls/Sliders.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
+import { PARAFIELD_START } from './world/Parafield.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
 import { createTrailers } from './world/Trailers.js';
@@ -540,6 +541,7 @@ document.getElementById('places').addEventListener('click', (e) => {
     mountains: () => arrive(MOUNTAINS.x, MOUNTAINS.z),
     airport: () => world.runway,
     airport2: () => world.runway2,
+    parafield: () => PARAFIELD_START,
     zoo: () => world.roadPoint(gate.x - 24, gate.z),
     // King William Street heading north, and the south gate of the Oval.
     adelaide: () => { const [x, z] = toWorld(0, -300); return { x, z, heading: 0 }; },

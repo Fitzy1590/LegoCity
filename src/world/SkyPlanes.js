@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Planes passing over the city in the background: one small mesh each, no shadows.
-// They fly low enough to be seen by the chase camera, well ahead of the player.
-const COUNT = 3, HEIGHT = 30, SPEED = 26, SPAN = 140;
+// They fly above most roofs, well ahead of the player so the chase camera still catches them.
+const COUNT = 3, HEIGHT = 75, SPEED = 26, SPAN = 140;
 
 export function createSkyPlanes(scene) {
   const part = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -16,7 +16,7 @@ export function createSkyPlanes(scene) {
     blade.position.z = 6.4;
     mesh.add(blade);
     scene.add(mesh);
-    return { mesh, blade, along: (i / COUNT) * SPAN * 2 - SPAN, ahead: 26 + i * 24, way: i % 2 ? -1 : 1, x: 0, z: 0, placed: false };
+    return { mesh, blade, along: (i / COUNT) * SPAN * 2 - SPAN, ahead: 90 + i * 45, way: i % 2 ? -1 : 1, x: 0, z: 0, placed: false };
   });
   function update(dt, player) {
     for (const [i, p] of planes.entries()) {
@@ -30,7 +30,7 @@ export function createSkyPlanes(scene) {
         p.dir = player.heading + (p.way * Math.PI) / 2;
         p.placed = true;
       }
-      p.mesh.position.set(p.x + Math.sin(p.dir) * p.along, HEIGHT + i * 2, p.z + Math.cos(p.dir) * p.along);
+      p.mesh.position.set(p.x + Math.sin(p.dir) * p.along, HEIGHT + i * 8, p.z + Math.cos(p.dir) * p.along);
       p.mesh.rotation.y = p.dir;
     }
   }

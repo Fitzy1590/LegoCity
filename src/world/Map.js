@@ -46,6 +46,7 @@ export function createMap(canvas, car, travel) {
     ['home', 'START', 0, 0, '#287f46'],
     ['airport', 'AIRPORT', AIRPORT.x, AIRPORT.z, '#0e7490'],
     ['airport2', 'AIRPORT', AIRPORT2.x, AIRPORT2.z, '#0e7490'],
+    ['parafield', 'PARAFIELD', 4080, 2940, '#0e7490'],
     ...(zoo ? [['zoo', 'ZOO', zoo.x, zoo.z, '#047857']] : []),
     ...LANDMARKS.map((l) => [l.kind, landmark[l.kind], l.x, l.z, '#7e22ce']),
     ['desert', 'DESERT', DESERT.x, DESERT.z, '#a16207'],
