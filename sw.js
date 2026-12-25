@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v233'
+const CACHE = 'legocity-v234'
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
@@ -291,6 +291,7 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+let stalled = 0;   // when the network last kept a file waiting
 // Network first, cache as fallback when the network fails or stalls. Own files are revalidated,
 // so a new release never mixes with old files from the browser's HTTP cache.
 self.addEventListener('fetch', (e) => {
@@ -307,10 +308,13 @@ self.addEventListener('fetch', (e) => {
   const own = new URL(e.request.url).origin === location.origin;
   // Done only once the whole body has arrived, so a half-sent file counts as stalled too.
   const net = fetch(own ? e.request.url : e.request, own ? { cache: 'no-cache' } : undefined).then(async (res) => {
+    answered = true;
     if (res.ok) await caches.open(CACHE).then((c) => c.put(e.request, res.clone())).catch(() => {});
     return res;
   });
-  const slow = new Promise((done) => setTimeout(done, 4000)).then(saved).then((hit) => hit || net);
+  const patience = Date.now() - stalled < 30000 ? 400 : 4000;
+  let answered = false;
+  const slow = new Promise((done) => setTimeout(done, patience)).then(() => { if (!answered) stalled = Date.now(); }).then(saved).then((hit) => hit || net);
   e.respondWith(Promise.race([net, slow]).catch(saved));
   e.waitUntil(net.catch(() => {}));
 });

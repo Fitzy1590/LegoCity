@@ -9,7 +9,7 @@ const HIGH = 20;            // no ejecting lower than this above the ground
 const AUTO = 55;            // the parachute opens by itself here
 const POP = 70, FALL = -38, FLOAT = -11, GRAVITY = 90;   // GRAVITY matches vehicle/Walker.js
 
-function canopy() {
+export function canopy() {
   const kit = createKit(), g = new THREE.Group();
   [[-8, 'red', 11], [-4, 'yellow', 12.6], [0, 'red', 13.2], [4, 'yellow', 12.6], [8, 'red', 11]].forEach(([x, c, y]) => kit.brick(c, x, y + 4, 0, 4, 1.2, 9));
   [-9, 9].forEach((x) => [-3, 3].forEach((z) => kit.box('white', x / 2, 5, z, 0.2, 10.5, 0.2)));
@@ -114,5 +114,5 @@ body:has(#steer:is([data-kind="yoke"], [data-kind="wheel"])) #controls #eject { 
     document.body.classList.toggle('ejecting', !!phase);
   }
 
-  return { update, eject, open, get on() { return !!phase; } };
+  return { update, eject, open, get on() { return !!phase; }, get chute() { return phase === 'chute'; } };
 }

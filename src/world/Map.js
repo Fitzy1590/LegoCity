@@ -161,8 +161,8 @@ export function createMap(canvas, car, travel) {
 
     // You are here.
     const u = Math.max(14, Math.min(W - 14, px(car.state.x))), v = Math.max(14, Math.min(W - 14, pz(car.state.z)));
-    circle(u, v, 15, '#fff');
-    circle(u, v, 11, '#e0201a');
+    circle(u, v, 22, '#fff');
+    circle(u, v, 16, '#e0201a');
   }
 
   const world = (p) => VIEW - (p / W) * 2 * VIEW;

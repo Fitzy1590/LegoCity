@@ -1002,7 +1002,7 @@ friends = createMultiplayer({
   ready: () => waited >= WARM_END || garageUI.hidden,
   local: () => ({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
-    race: kart.seat, air: dogfight.plane, web: aerial.web,
+    race: kart.seat, air: dogfight.plane, web: aerial.web, chute: eject.chute,
     fire: walking ? 0 : (input.state.action ? ACTION : 0) | (input.state.missile && !claimed.missile ? MISSILE : 0) | (input.state.boost ? BOOST : 0),
     away: !garageUI.hidden || !!moon.phase || kart.active || dive.on || (!walking && !dogfight.on && !car.group.visible) || !!dogfight.picking,
   }),
@@ -1053,8 +1053,15 @@ let waited = 0;   // frames spent in the garage
 // Getting the city ready behind the garage: ask for the shaders, then hand over the city a slice a frame.
 const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
+// A yellow ring on the road under your own vehicle, to pick it out from the traffic.
+const halo = new THREE.Mesh(new THREE.RingGeometry(6.2, 7.4, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.75, depthWrite: false }));
+halo.visible = false;
+halo.userData.debris = true;
+scene.add(halo);
 function loop(now) {
   pan.restore();
+  halo.visible = false;
   const raw = Math.min((now - last) / 1000, 0.05);
   last = now;
   friends.update(raw);
@@ -1210,6 +1217,8 @@ function loop(now) {
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
   burst.update(dt, car.state);
+  halo.visible = !walking && car.group.visible && !s.airborne && !BOATS[s.type] && !FLIERS[s.type] && !dive.on && !kart.active;
+  if (halo.visible) { halo.position.set(s.x, s.y + 0.35, s.z); halo.scale.setScalar(Math.max(0.6, Math.min(2.2, s.size || 1))); }
   stunts.update(now / 1000);
   world.city.update(s.x, s.z);
   pickups.update(dt, car);

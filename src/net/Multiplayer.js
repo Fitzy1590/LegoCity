@@ -15,6 +15,7 @@ import { createActions } from '../fx/Actions.js';
 import { horn } from '../fx/Sound.js';
 import { createGhosts } from './Ghosts.js';
 import { createClock } from './Glide.js';
+import { canopy } from '../world/Eject.js';
 
 const PREFIX = 'legocity-v1-';   // keeps our ids apart from other users of the shared server
 const LENGTH = 5;
@@ -181,7 +182,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     $('menu').classList.remove('linked');
     $('friend-arrow').hidden = true;
     if (!friend) return;
-    friend.car.group.visible = friend.walker.group.visible = false;
+    friend.car.group.visible = friend.walker.group.visible = friend.chute.visible = false;
     friend.riders.set('none', 'none', 'none');
     friend.riders.follow(friend.car.group, friend.car.state.type);
     friend.at = null;
@@ -196,6 +197,10 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       actions: createActions(scene, traffic, false), at: null, look: '', shown: false, clock: createClock(), seen: null,
     };
     friend.car.group.visible = false;
+    friend.chute = canopy();
+    friend.chute.visible = false;
+    friend.chute.userData.debris = true;
+    scene.add(friend.chute);
     friend.ghosts = createGhosts(scene, { world, effects, traffic, enemies, friend });
     return friend;
   }
@@ -247,7 +252,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       if (!hosting && m.sky) world.setWeather?.(m.sky);
     } else if (m.t === 'mode') {
       window.dispatchEvent(new CustomEvent('friend-invite', { detail: { name: String(m.name), track: Number(m.track) || 0 } }));
-    } else if (m.t === 'hit') {
+    } else if (m.t === 'hit' && nums([m.x, m.z, m.h, m.v], 4)) {
       const i = world.colliders.findIndex((c) => Math.abs(c.minX - m.x) < 0.01 && Math.abs(c.minZ - m.z) < 0.01);
       if (i < 0) return;   // that part of the city is not built here
       applying = true;
@@ -289,7 +294,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     const f = pressed;
     pressed = 0;
     send({
-      f, p: r(s.pitch || 0), web: me.walking ? me.web?.map(r) : undefined,
+      f, p: r(s.pitch || 0), chute: me.walking && me.chute ? 1 : undefined, web: me.walking ? me.web?.map(r) : undefined,
       race: me.race || undefined,
       ...(air ? { air: [air.x, air.y, air.z, air.heading, air.pitch, air.bank].map(r) } : {}),
       t: 's', m: me.away ? 'away' : me.walking ? 'walk' : 'car',
@@ -332,6 +337,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       const w = f.walker.state;
       const turn = Math.atan2(Math.sin(m.h - w.heading), Math.cos(m.h - w.heading));
       f.walker.pose({ x: w.x + (m.x - w.x) * k, y: w.y + (m.y - w.y) * k, z: w.z + (m.z - w.z) * k, heading: w.heading + turn * k, speed: m.v }, dt);
+      f.walker.group.quaternion.slerp(turned.fromArray(m.q), k);   // the lean of a glide or swing
       // Their vehicle waits where they left it.
       if (m.parked) {
         const [x, y, z, h] = m.parked;
@@ -349,6 +355,9 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       flap(g, dt, g.position.y > 2);
       g.children.forEach((c) => { if (c.userData.spin) c.rotation[c.userData.spin] += dt * 22; });
     }
+    f.chute.visible = f.walker.group.visible && !!m.chute;
+    f.chute.position.copy(f.walker.group.position);
+    f.chute.rotation.y = m.h;
     f.actions.update(dt, f.car);
     f.riders.follow(f.car.group, s.type);
   }

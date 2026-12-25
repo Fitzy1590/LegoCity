@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { note } from '../fx/Sound.js';
 import { MOMENTS } from '../fx/Voices.js';
 
-// Learning challenges: every ten minutes of driving in free roam, one short spoken question with a
+// Learning challenges: every five minutes of driving in free roam, one short spoken question with a
 // picture at the screen edge. Numbers and letters are answered by driving through the right arch,
 // shapes and colours by tapping. A wrong answer just goes away; nothing can be failed. The menu
 // switch turns it off (on unless turned off, remembered on the device).
 
-const EVERY = 600, LASTS = 15, LIMIT = 45;   // seconds: of driving between challenges; of driving to answer; at most
+const EVERY = 300, LASTS = 15, LIMIT = 45;   // seconds: of driving between challenges; of driving to answer; at most
 const KEY = 'legoCity_learningMode', PLAYED = 'legoCity_learningTime';
 
 const WORDS = { B: 'bus', C: 'car', D: 'dog', F: 'fish', S: 'sun', T: 'tree' };
