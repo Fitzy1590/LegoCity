@@ -1189,7 +1189,8 @@ function loop(now) {
   const gate = places.zoo.entrance, byZoo = Math.hypot(s.x - gate.x, s.z - gate.z) < 320;   // the animals are left in peace
   enemies.update(dt, s, foesOn && roaming && !byZoo && !disasters.active);
   danger.update(dt, s, foesOn && roaming && !disasters.active);
-  events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z) && !learning.active && !disasters.active);
+  events.update(dt, s, roaming && !byZoo && !kart.active && !moon?.phase && !s.airborne && s.y < 3 && !inOcean(s.x, s.z) && !learning.active && !disasters.active,
+    roaming && !!BOATS[s.type] && (world.isWater(s.x, s.z) || inOcean(s.x, s.z)) && !learning.active);
   const cruising = roaming && !byZoo && !moon?.phase && !inOcean(s.x, s.z) && !FLIERS[s.type] && !BOATS[s.type] && !railway.driving;
   disasters.update(dt, s, cruising && !learning.active, foesOn, car.group);
   if (!walking) christmas.update(dt, s);
