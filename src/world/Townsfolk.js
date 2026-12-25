@@ -79,9 +79,18 @@ function shape(draw) {
   return mergeGeometries(parts);
 }
 
+// Exploding pumpkins, sitting about the roads of Spooky Hollow.
+const PUMPKINS = 14;
+function pumpkin(k) {
+  k.cyl('neonOrange', 0, 2, 0, 2.6, 3.6);
+  sides((s) => k.cyl('orange', s * 1.5, 2, 0, 1.7, 3.2));
+  k.box('green', 0, 3.8, 0, 0.8, 1.4, 0.8);
+  sides((t) => { sides((s) => k.box('black', s * 1, 2.2, t * 2.6, 0.9, 0.9, 0.3)); k.box('black', 0, 0.9, t * 2.6, 2.6, 0.6, 0.3); });
+}
+
 const CROWD = 24, NEAR = 40, FAR = 170;
 
-export function createTownsfolk(scene, burst) {
+export function createTownsfolk(scene, burst, effects) {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   const towns = {};   // built the first time you go there
   const dummy = new THREE.Object3D();
@@ -101,6 +110,41 @@ export function createTownsfolk(scene, burst) {
     const a = Math.random() * Math.PI * 2, r = NEAR + Math.random() * (FAR - NEAR) * 0.7;
     Object.assign(w, { x: s.x + Math.cos(a) * r, z: s.z + Math.sin(a) * r, heading: Math.random() * Math.PI * 2, wait: 0 });
   };
+  const gourds = new THREE.InstancedMesh(shape(pumpkin), material, PUMPKINS);
+  gourds.count = 0;
+  gourds.userData.debris = true;
+  gourds.frustumCulled = false;
+  scene.add(gourds);
+  let patch = [];
+  // On a road, near enough to drive into.
+  const sow = (p, s) => {
+    const along = Math.random() < 0.5, lane = Math.round(((along ? s.z : s.x) + (Math.random() - 0.5) * 140) / 60) * 60 + (Math.random() - 0.5) * 8;
+    const run = (along ? s.x : s.z) + (Math.random() < 0.5 ? -1 : 1) * (25 + Math.random() * 110);
+    Object.assign(p, { x: along ? run : lane, z: along ? lane : run, wait: 0 });
+  };
+  function pumpkins(dt, s) {
+    if (town !== 'spooky') { gourds.count = 0; patch = []; return; }
+    if (!patch.length) patch = Array.from({ length: PUMPKINS }, () => { const p = {}; sow(p, s); return p; });
+    let used = 0;
+    for (const p of patch) {
+      if (p.wait > 0) { if ((p.wait -= dt) <= 0) sow(p, s); continue; }
+      const far = Math.hypot(p.x - s.x, p.z - s.z);
+      if (far > FAR || districtAt(p.x, p.z) !== 'spooky') { sow(p, s); continue; }
+      if (far < 6 && Math.abs(s.speed) > 4 && (s.y || 0) < 7) {
+        p.wait = 5;
+        effects.explode(p.x, 1, p.z, 35);
+        burst.spawn(p.x, 2, p.z, 30);
+        continue;
+      }
+      dummy.position.set(p.x, 0, p.z);
+      dummy.rotation.set(0, p.x, 0);
+      dummy.scale.setScalar(1.2);
+      dummy.updateMatrix();
+      gourds.setMatrixAt(used++, dummy.matrix);
+    }
+    gourds.count = used;
+    gourds.instanceMatrix.needsUpdate = true;
+  }
   return function update(dt, s) {
     time += dt;
     boom -= dt;
@@ -114,6 +158,7 @@ export function createTownsfolk(scene, burst) {
         return w;
       }) : [];
     }
+    pumpkins(dt, s);
     if (!town) return;
     const kinds = meshes(town), used = kinds.map(() => 0);
     for (const w of crowd) {

@@ -135,7 +135,7 @@ const party = createParty(scene, world.finish);
 // Traffic wanders the world's road grid.
 const signs = createSigns(scene, world, burst);
 const townSigns = createTownSigns(scene);
-const townsfolk = createTownsfolk(scene, burst);
+const townsfolk = createTownsfolk(scene, burst, effects);
 const traffic = createTraffic(scene, world, signs);
 const skyPlanes = createSkyPlanes(scene);
 let cheered = false, dirt = 0, landed = -1e9;

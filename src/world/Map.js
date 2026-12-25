@@ -133,7 +133,7 @@ export function createMap(canvas, car, travel) {
     shown.forEach((s) => labels.push([s.u - R, s.v - R, R * 2, R * 2]));
     const rank = (s) => (s.place === 'neon' ? 0 : s.place === 'city' ? 1 : THEMES.some((t) => t.id === s.place) ? 2 : 3);
     [...shown].sort((a, b) => rank(a) - rank(b)).forEach((s) => {
-      const big = rank(s) < 2, tall = big ? 34 : 23;
+      const big = rank(s) === 0, tall = big ? 34 : 23;
       g.font = `900 ${big ? 30 : 20}px system-ui, sans-serif`;
       const wide = g.measureText(s.name).width + 8;
       const gap = (o, u, v) => Math.hypot(Math.max(0, Math.abs(o.u - u) - wide / 2), Math.max(0, Math.abs(o.v - v) - tall / 2));
