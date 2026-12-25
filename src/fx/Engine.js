@@ -149,7 +149,8 @@ export function blast() {
   return b;
 }
 
-let booms = null, rubble = null, ringing = 0, lastBoom = 0, lastCrumble = 0;
+const booms = [];
+let rubble = null, ringing = 0, lastBoom = 0, lastCrumble = 0;
 function play(buffer, volume, speed) {
   const a = audio(), src = a.createBufferSource(), g = a.createGain();
   src.buffer = buffer;
@@ -170,8 +171,8 @@ export function boom(power = 40) {
   if (ringing >= 3 || now - lastBoom < 0.12) return;
   lastBoom = now;
   ringing++;
-  booms = booms || [blast(), blast(), blast()];
-  play(booms[Math.floor(Math.random() * 3)], Math.min(0.55, 0.25 + power / 200), 0.85 + Math.random() * 0.3)
+  const which = Math.floor(Math.random() * 3);
+  play(booms[which] ||= blast(), Math.min(0.55, 0.25 + power / 200), 0.85 + Math.random() * 0.3)
     .onended = () => ringing--;
 }
 
@@ -193,7 +194,13 @@ export const pop = () => [0, 0.12, 0.2, 0.34].forEach((at) => note(500 + at * 15
 
 // Browsers only allow sound after a touch; nothing is built before one.
 let ready = false;
-['pointerdown', 'keydown'].forEach((e) => addEventListener(e, () => { ready = true; audio(); }, { once: true }));
+['pointerdown', 'keydown'].forEach((e) => addEventListener(e, () => {
+  if (ready) return;
+  ready = true;
+  audio();
+  // Each explosion sound takes a moment to make: one at a time now, not all three at the first bang.
+  [0, 1, 2].forEach((i) => setTimeout(() => { booms[i] ||= blast(); }, 1000 + i * 700));
+}, { once: true }));
 document.addEventListener('visibilitychange', () => {
   if (ready) audio()[document.hidden ? 'suspend' : 'resume']();
 });
