@@ -4,6 +4,7 @@
 
 import { inOcean } from '../world/Ocean.js';
 import { prop } from './Planes.js';
+import { DRAGONS } from './Dragons.js';
 
 const TAXI_SPEED = 34, AIR_SPEED = 52, BOOST_SPEED = 76;
 const TAKE_OFF = 30;              // ground speed at which it lifts off
@@ -120,7 +121,8 @@ export function fly(s, dt, input, world) {
 // Helicopter: GO flies forward and climbs, let go to hover, hold the down arrow to land.
 export function flyHeli(s, dt, input, world) {
   const boost = input.boost;
-  const want = boost ? 64 : input.go ? 31 : input.back && s.y < 0.5 ? -10 : 0;
+  const pace = DRAGONS[s.type]?.pace || 1;
+  const want = boost ? 64 * pace : input.go ? 31 * pace : input.back && s.y < 0.5 ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
   const turn = input.turn || 0;
   s.heading += turn * (input.steer || 1) * 1.6 * dt;
@@ -142,4 +144,5 @@ export function flyHeli(s, dt, input, world) {
   s.pitch = (s.pitch || 0) + ((s.airborne ? s.speed / 260 : 0) - (s.pitch || 0)) * ease;
 }
 
-export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli, gunship: flyHeli, balloon: flyHeli, airship: flyHeli, saucer: flyHeli };
+export const FLIERS = { ...Object.fromEntries(PLANES.map((t) => [t, fly])), heli: flyHeli, rescue: flyHeli, gunship: flyHeli, balloon: flyHeli, airship: flyHeli, saucer: flyHeli,
+  ...Object.fromEntries(Object.keys(DRAGONS).map((t) => [t, flyHeli])) };

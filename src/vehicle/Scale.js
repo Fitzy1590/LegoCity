@@ -27,6 +27,7 @@ const SIZES = {
   balloon: [12, 20], airship: [40, 39], glider: [8, 18], hovercraft: [7, 21, 15], saucer: [10, 22], moonbuggy: [3.5, 14], robot: [3, 9],
   plane: [12, 21], prop: [8.3, 14], seaplane: [10, 19], jet: [16, 21], airliner: [37, 37], b737: [39, 38], b747: [71, 58],
   a380: [73, 58], orion: [36, 33], heli: [12, 28], rescue: [14, 28], xwing: [13, 20], tie: [9, 14], falcon: [35, 20],
+  skydragon: [14, 26], firedragon: [15, 26], icedragon: [13, 26], wyvern: [7, 23], nightwyvern: [7, 23],
   tank: [8, 22, 15], lighttank: [5.5, 15.5, 13], heavytank: [10, 27.5, 18], rockettank: [7.5, 19, 15], aatank: [7, 17.5, 14],
   jeep: [4, 16.5], rockettruck: [7.5, 21, 14], armoured: [7, 18.5, 15], amphib: [9, 22, 15],
   fighter: [15, 26], twinjet: [19, 26.5], swingwing: [19, 26], stealthjet: [17, 25], bomber: [21, 32], gunship: [14, 27],

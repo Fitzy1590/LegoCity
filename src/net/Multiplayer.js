@@ -2,6 +2,7 @@
 // smashed things, weather and day or night. The free PeerJS server only introduces the two devices.
 // No names, no chat, no lobby: joining takes the five-picture code (or the QR code holding it).
 // Nothing is loaded and nothing runs until a player opens the FRIEND sheet.
+import { flap } from '../vehicle/Dragons.js';
 import * as THREE from 'three';
 import { SEED } from '../world/Layout.js';
 import { createVehicle } from '../vehicle/Vehicle.js';
@@ -345,6 +346,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       g.quaternion.slerp(turned.fromArray(m.q), k);
       if (m.k) g.scale.fromArray(m.k);
       Object.assign(s, { x: g.position.x, y: g.position.y, z: g.position.z, heading: m.h, speed: m.v, pitch: Number(m.p) || 0, airborne: m.y > world.groundAt(m.x, m.z) + 0.6 });
+      flap(g, dt, g.position.y > 2);
       g.children.forEach((c) => { if (c.userData.spin) c.rotation[c.userData.spin] += dt * 22; });
     }
     f.actions.update(dt, f.car);

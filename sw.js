@@ -1,8 +1,9 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v222';
+const CACHE = 'legocity-v223';
 const SHELL = [
   './src/gfx/Wheels.js',
   './src/world/Signs.js',
+  './assets/thumbs/skydragon.webp', './assets/thumbs/firedragon.webp', './assets/thumbs/icedragon.webp', './assets/thumbs/wyvern.webp', './assets/thumbs/nightwyvern.webp',
   './assets/thumbs/blackcab.webp',
   './assets/thumbs/maxitaxi.webp',
   './assets/thumbs/tuktuk.webp',
@@ -225,7 +226,7 @@ const SHELL = [
   './src/vehicle/MoreTanks.js', './src/vehicle/Military.js', './src/fx/Arsenal.js', './src/fx/Score.js', './src/fx/Crash.js', './src/world/CarWash.js', './src/fx/Foam.js', './src/fx/Weapons.js', './src/fx/Boosters.js', './src/vehicle/Custom.js', './src/vehicle/MonsterJam.js',
   './src/vehicle/Ships.js', './src/world/SkyPlanes.js',
   './src/fx/SlowMo.js', './src/fx/Voices.js', './src/fx/Replay.js',
-  './src/vehicle/Plane.js', './src/vehicle/Planes.js',
+  './src/vehicle/Dragons.js', './src/vehicle/Plane.js', './src/vehicle/Planes.js',
   './src/fx/Actions.js', './src/fx/Sound.js', './src/fx/Engine.js', './src/fx/EngineSynth.js', './src/fx/Extras.js',
   './src/vehicle/Trucks.js',
   './src/world/City.js',

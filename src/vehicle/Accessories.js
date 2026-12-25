@@ -106,6 +106,7 @@ const SEATS = {
   plane: [7.2, 4.5, 0.75], prop: [5, 1.5, 0.6], seaplane: [7, 2.4, 0.6], jet: [4.6, 3.5, 0.65],
   b737: [6.2, 10.6, 0.55], b747: [8, 15.6, 0.6], a380: [11.6, 15.4, 0.6], orion: [5.8, 9.4, 0.55],
   airliner: [6.9, 16.4, 0.6], xwing: [4.9, 1.5, 0.65], falcon: [3.8, 4.4, 0.6, 8.6],
+  skydragon: [6.4, 0.6, 0.65], firedragon: [6.4, 0.6, 0.65], icedragon: [6.4, 0.6, 0.65], wyvern: [5.6, 0.6, 0.55], nightwyvern: [5.6, 0.6, 0.55],
   motorbike: [3.8, -1, 0.8], balloon: [3.6, 0, 0.6], glider: [4.6, 3, 0.5], moonbuggy: [5, -1.4, 0.65, -1.6], scooter: [4.4, -1.2, 0.8], quad: [4.4, -1.2, 0.8], buggy: [4.6, -1.4, 0.75],
 };
 // Solid models have no cockpit to open: sit them in the roof, head and shoulders out. [z, size]

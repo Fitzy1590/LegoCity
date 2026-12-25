@@ -130,7 +130,7 @@ Object.keys(RACE_SPECS).forEach((type, i) => {
 });
 
 // Guns are held, not triggered: fx/Arsenal.js fires them. These rows only name the button.
-for (const [type, label] of [['tank', 'CANNON'], ['jeep', 'PAINT'], ['rockettruck', 'ROCKETS'], ['armoured', 'WATER'], ['amphib', 'BUBBLES'], ['fighter', 'DARTS'], ['gunship', 'STUDS'], ['lighttank', 'POP GUN'], ['heavytank', 'BIG BOOM'], ['rockettank', 'ROCKETS'], ['aatank', 'FLAK'], ['twinjet', 'MISSILES'], ['swingwing', 'STAR SPRAY'], ['stealthjet', 'ZAP'], ['bomber', 'BOMBS'], ['pirate', 'CANNON'], ['battleship', 'BIG GUNS'], ...['models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi'].map((t) => [t, 'LASER']), ...Object.keys(MORE_TANKS).map((t) => [t, 'CANNON'])]) {
+for (const [type, label] of [['tank', 'CANNON'], ['jeep', 'PAINT'], ['rockettruck', 'ROCKETS'], ['armoured', 'WATER'], ['amphib', 'BUBBLES'], ['fighter', 'DARTS'], ['gunship', 'STUDS'], ['lighttank', 'POP GUN'], ['heavytank', 'BIG BOOM'], ['rockettank', 'ROCKETS'], ['aatank', 'FLAK'], ['twinjet', 'MISSILES'], ['swingwing', 'STAR SPRAY'], ['stealthjet', 'ZAP'], ['bomber', 'BOMBS'], ['pirate', 'CANNON'], ...['skydragon', 'firedragon', 'icedragon', 'wyvern', 'nightwyvern'].map((t) => [t, 'FIRE']), ['battleship', 'BIG GUNS'], ...['models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi'].map((t) => [t, 'LASER']), ...Object.keys(MORE_TANKS).map((t) => [t, 'CANNON'])]) {
   ACTIONS[type] = { label, sound: 'engine', time: 0.1 };
 }
 ACTIONS.stealthjet.second = ACTIONS.bomber.second = 'CLOAK';

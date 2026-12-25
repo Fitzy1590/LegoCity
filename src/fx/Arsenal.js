@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { note, SHOTS } from './Sound.js';
 import { damage } from '../world/Smash.js';
 import { MORE_TANKS, measures } from '../vehicle/MoreTanks.js';
+import { DRAGONS } from '../vehicle/Dragons.js';
 
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
@@ -69,6 +70,12 @@ Object.assign(GUNS, {
   teslasemi: laser(0xff2bb0, { size: 2, every: 0.3, muzzles: [[-3, 4.5, 13], [3, 4.5, 13], [-3, 14.6, 5], [3, 14.6, 5]] }),
 });
 
+// The dragons and wyverns breathe fire: a quick stream of puffs that swell and soon die out.
+Object.entries(DRAGONS).forEach(([type, d]) => {
+  GUNS[type] = gun({ label: 'FIRE', speed: 75, every: 0.05, life: 0.8, grow: 4.5, jitter: 18, size: d.small ? 1.3 : 1.7, colors: d.flame, reach: d.small ? 5 : 7,
+    dip: -0.2, muzzles: [[0, 10.5, 15]], sound: () => note(110 + Math.random() * 90, 0, 0.12, 'sawtooth', 0.05, 50) });
+});
+
 const MAX = 70, LIFE = 2.6, RANGE = 230;
 
 export function createArsenal(scene, { world, effects, traffic, onWreck, foes, hit, ghost }) {
@@ -128,7 +135,8 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       const drop = spec.drop && s.airborne && !foe?.air;   // bombs fall from the air, unless there is a plane to shoot
       if (drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);
       else if (foe) to.set(foe.x, foe.y + 5, foe.z);
-      else to.set(from.x + fx * 100, from.y - (s.airborne ? Math.sin(s.pitch || 0) * 100 : 0), from.z + fz * 100);
+      else to.set(from.x + fx * 100, from.y - (s.airborne ? Math.sin(s.pitch || 0) * 100 + (spec.dip || 0) * 100 : 0), from.z + fz * 100);
+      if (spec.jitter) { to.x += (Math.random() - 0.5) * spec.jitter; to.z += (Math.random() - 0.5) * spec.jitter; }   // a flickering flame
       if (spec.fan) {   // spread sideways
         const a = (i - (spec.muzzles.length - 1) / 2) * spec.fan, dx = to.x - from.x, dz = to.z - from.z;
         to.x = from.x + dx * Math.cos(a) + dz * Math.sin(a);
@@ -236,7 +244,8 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       if (sp.shape === rocket || sp.shape === beam) shot.mesh.lookAt(to.copy(p).add(shot.v));
       if (sp.shape === stud) shot.mesh.rotation.z += dt * 20;
       if (sp.trail && (shot.trail -= dt) <= 0) { shot.trail = 0.05; puff(p, sp.trail, sp.size * 0.8, 4, 0.4); }
-      if (shot.age > LIFE) shot.mesh.visible = false;
+      if (sp.grow) shot.mesh.scale.setScalar(sp.size * (0.3 + shot.age * sp.grow));
+      if (shot.age > (sp.life || LIFE)) shot.mesh.visible = false;
     }
     for (const b of bits) {
       if (!b.mesh.visible) continue;
