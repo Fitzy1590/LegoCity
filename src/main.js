@@ -60,6 +60,7 @@ import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
 import { VENICE_START, inCanal } from './world/Canals.js';
+import { SF_START } from './world/SanFran.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
 import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
@@ -537,7 +538,7 @@ document.getElementById('places').addEventListener('click', (e) => {
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
   const town = THEMES.find((t) => t.id === place);
-  if (town) return quickGo(town.id === 'venice' ? VENICE_START : { x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
+  if (town) return quickGo(town.id === 'venice' ? VENICE_START : town.id === 'sanfran' ? SF_START : { x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
   // Just south of a famous place, on the road in front, looking at it.
   if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
   quickGo({

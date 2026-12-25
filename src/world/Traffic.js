@@ -1,3 +1,4 @@
+import { sfHeight } from './SanFranHills.js';
 import { inOcean } from './Ocean.js';
 import { createClock } from '../net/Glide.js';
 import { EDGE } from './Layout.js';
@@ -101,7 +102,7 @@ export function createTraffic(scene, world, signs) {
       let clear = true;
       if (!startStreet(x, z, x + dx * GRID, z + dz * GRID)) clear = (dx ? z : x) % MAIN === 0 || world.districtAt(x, z) === 'adelaide';
       if (!startStreet(x, z, x + dx * GRID, z + dz * GRID))
-      for (let t = 0.02; clear && t < 1; t += 0.06) clear = world.drivable(x + dx * GRID * t, z + dz * GRID * t, !dz);
+      for (let t = 0.02; clear && t < 1; t += 0.06) clear = world.drivable(x + dx * GRID * t, z + dz * GRID * t, !dz) && !sfHeight(x + dx * GRID * t, z + dz * GRID * t);
       roads.set(key, clear);
     }
     return roads.get(key);

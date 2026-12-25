@@ -49,6 +49,7 @@ export const THEMES = [
   ['india', 'TAJ MAHAL', 3600, -5040, '#be185d'],
   // world/Getaways.js. Glenelg has the sea on one side, south-west of Adelaide as it is.
   ['glenelg', 'GLENELG', 5040, -2400, '#0284c7'], ['dinoisle', 'DINO ISLAND', -5040, -5040, '#65a30d'], ['toys', 'TOY ROOM', -3600, -5040, '#f43f5e'],
+  ['sanfran', 'SAN FRANCISCO', -5040, 1800, '#c2410c'],
   ['venice', 'VENICE', 5040, 5040, '#7c3aed'],   // canals: world/Canals.js
   ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));

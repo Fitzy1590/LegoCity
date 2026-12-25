@@ -1,3 +1,4 @@
+import { sfHeight } from './SanFranHills.js';
 import { spare } from './Smash.js';
 import * as THREE from 'three';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
@@ -322,7 +323,7 @@ export function createWorld(scene) {
   function groundAt(x, z, y) {
     const deck = y === undefined ? 0 : deckAt(x, z);
     if (deck && y >= deck - 2.5) return deck;
-    const peak = height(x, z);
+    const peak = height(x, z) || sfHeight(x, z);
     if (peak) return peak;
     const big = rampAt(x, z);
     if (big) return big.y;
@@ -339,5 +340,5 @@ export function createWorld(scene) {
     return 0;
   }
 
-  return { colliders, groundAt, hill: (x, z, y) => (y !== undefined && deckAt(x, z) && y >= deckAt(x, z) - 2.5 ? { h: deckAt(x, z) } : hill(x, z)), highways, lift, lanes: city.lanes, drivable: city.drivable, districtAt, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
+  return { colliders, groundAt, hill: (x, z, y) => (y !== undefined && deckAt(x, z) && y >= deckAt(x, z) - 2.5 ? { h: deckAt(x, z) } : sfHeight(x, z) ? { h: sfHeight(x, z) } : hill(x, z)), highways, lift, lanes: city.lanes, drivable: city.drivable, districtAt, runway: city.runway, runway2: city.runway2, edge: EDGE, tallest: 105, isWater: city.isWater, waterSpot: city.waterSpot, roadPoint: city.roadPoint, findPlace: city.findPlace, city, jumps, rampAt, loop: LOOP, ring: RING, finish: { x: -16, z: 60 }, bridge: BRIDGE, arena: ARENA_AT };
 }
