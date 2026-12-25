@@ -84,6 +84,11 @@ export function createTraffic(scene, world, signs) {
     return looks.get(key);
   }
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  // Building a car's shape is a hitch, so each kind comes in two colours a visit, and those are built
+  // ahead of time, one a call, while the garage is open.
+  const paints = new Map([...new Set([...CITY, ...OUTSKIRTS, ...DESERT])].map((type) =>
+    [type, COLOURS[type] || [...ANY].sort(() => Math.random() - 0.5).slice(0, 2)]));
+  const unbuilt = [...paints].flatMap(([type, colours]) => colours.map((colour) => [type, colour]));
 
   // Whether the road from junction (x, z) towards way w is open; roads never change, so ask once.
   const roads = new Map();
@@ -140,7 +145,7 @@ export function createTraffic(scene, world, signs) {
       const away = Math.hypot(spot.x - player.x, spot.z - player.z);
       if (away < closest || away > 150) continue;
       if (cars.some((c) => c !== car && c.wait <= 0 && Math.hypot(c.mesh.position.x - spot.x, c.mesh.position.z - spot.z) < 24)) continue;
-      const type = pick(area[2]), shape = look(type, pick(COLOURS[type] || ANY));
+      const type = pick(area[2]), shape = look(type, pick(paints.get(type)));
       car.shape = shape;
       car.type = type;
       car.colour = shape.colour;
@@ -377,6 +382,11 @@ export function createTraffic(scene, world, signs) {
     }
   }
 
-  const api = { update, strike, wreck, grab, drop, slip, float, squash, cars, share, mirror, burstCar, onWreck: null };
+  function prime() {
+    const next = unbuilt.pop();
+    if (next) look(...next);
+  }
+
+  const api = { update, prime, strike, wreck, grab, drop, slip, float, squash, cars, share, mirror, burstCar, onWreck: null };
   return api;
 }
