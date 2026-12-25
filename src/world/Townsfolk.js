@@ -23,7 +23,16 @@ const arms = (c) => (k) => sides((s) => k.box(c, s * 1.8, 3.9, 1.7, 0.9, 0.9, 2.
 const crowd = (...rows) => rows.map(([shirt, legs, hat, hc]) => who(shirt, legs, hat || 'none', hc));
 const ride = (body, roof) => (k) => { k.box(body, 0, 1.2, 0, 4.4, 2.6, 9); k.box('glass', 0, 3.8, -0.4, 4.2, 2, 5.4); k.box(roof, 0, 5.8, -0.4, 4.6, 0.6, 6); sides((s) => sides((t) => k.cyl('black', s * 2.2, 1.2, t * 2.8, 1.2, 0.8, 'x'))); };
 
+// Dinosaurs for Dino Island: much bigger than people.
+const rex = (k) => { sides((s) => { k.box('green', s * 2.2, 0, 0, 2, 7, 3); k.box('green', s * 2.2, 0, 1.5, 2.2, 1, 3); k.box('green', s * 2.6, 9, 4.5, 0.9, 0.9, 3); }); k.box('green', 0, 6, -1, 6, 6, 10); k.box('green', 0, 7, -9, 3, 3, 8); k.box('green', 0, 11, 4, 4, 5, 4); k.box('green', 0, 14, 7, 5, 4.4, 7); k.box('red', 0, 13.6, 9, 4, 0.8, 5); sides((s) => { k.box('yellow', s * 2.55, 16.6, 7, 0.3, 1.2, 1.2); [8, 10].forEach((t) => k.box('white', s * 1.6, 13.2, t, 0.6, 1.2, 0.6)); }); };
+const longneck = (k) => { sides((s) => sides((t) => k.box('sage', s * 2.6, 0, t * 4, 2, 6, 2))); k.box('sage', 0, 5, 0, 7, 6, 12); n5((i) => k.box('sage', 0, 9 + i * 3, 6 + i * 1.6, 2.6, 3.4, 2.6)); k.box('sage', 0, 23, 14.4, 3.4, 3, 5); sides((s) => k.box('black', s * 1.75, 24.6, 15.4, 0.3, 0.8, 0.8)); n5((i) => k.box('sage', 0, 8 - i * 1.3, -7 - i * 2.4, 3 - i * 0.5, 3 - i * 0.45, 3)); };
+const trike = (k) => { sides((s) => sides((t) => k.box('orange', s * 2.4, 0, t * 3.4, 1.8, 3, 1.8))); k.box('orange', 0, 2.6, 0, 6.4, 5, 10); k.box('orange', 0, 3, 7, 4.4, 4, 5); k.box('brick', 0, 4, 4.8, 9, 7, 1); sides((s) => { k.box('white', s * 1.6, 6.4, 9.4, 0.8, 0.8, 4.4, -0.3); k.box('black', s * 2.25, 5.4, 8, 0.3, 0.8, 0.8); }); k.box('white', 0, 4.2, 10, 0.8, 1.6, 0.8); };
+const n5 = (f) => { for (let i = 0; i < 5; i++) f(i); };
+
 const FOLK = {
+  glenelg: [...crowd(['yellow', 'blue', 'cap', 'white'], ['pink', 'white'], ['blue', 'orange']), beast('white', 1.6, 1.4, 2.4, (k) => k.box('orange', 0, 3.4, 3.6, 0.5, 0.4, 1))],
+  dinoisle: [rex, longneck, trike],
+  toys: [who('red', 'blue', 'tall', 'yellow'), who('green', 'green', 'helmet'), (k) => { k.box('grey', 0, 1.6, 0, 4, 4, 3); k.box('red', 0, 5.6, 0, 3, 2.6, 2.6); sides((s) => { k.box('dark', s * 1.1, 0, 0, 1.4, 1.6, 2.4); k.box('yellow', s * 0.7, 6.6, 1.4, 0.8, 0.8, 0.2); }); k.box('yellow', 0, 2.8, 1.6, 2, 1.6, 0.2); }],
   newyork: [...crowd(['dark', 'black'], ['red', 'blue', 'cap', 'blue']), ride('yellow', 'yellow')],
   paris: [...crowd(['white', 'black', 'cap', 'black'], ['red', 'dark']), who('blue', 'black', 'cap', 'black', (k) => k.box('tan', 2, 2.6, 0.6, 0.7, 5, 0.7, 0, 0, -0.3))],
   rome: [...crowd(['white', 'tan'], ['green', 'brown'], ['red', 'red', 'horns'])],
