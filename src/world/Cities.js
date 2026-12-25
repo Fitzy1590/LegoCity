@@ -12,7 +12,13 @@ const dome = (k, c, x, y, z, r) => n(4, (i) => k.cyl(c, x, y + i * r * 0.24 + r 
 export const door = (k, x, z, c = 'brown') => k.box(c, x, 0, z, 3.4, 5.4, 0.5);
 // Bands of windows round a block, one brick a floor.
 const floors = (k, x, z, w, d, y, h, c = 'glass', step = 6) => { for (let v = y + 2.4; v + 2.4 < y + h; v += step) k.box(c, x, v, z, w + 0.3, 2.4, d + 0.3); };
-export const slab = (k, c, x, y, z, w, h, d, glass, step) => { k.box(c, x, y, z, w, h, d); floors(k, x, z, w, d, y, h, glass, step); };
+// Posts of wall up the bands turn them into separate windows: three bricks a block, whatever its height.
+// Each goes right through the block, so none may sit at an edge, where it would cover a whole face.
+const posts = (k, c, x, y, z, w, h, d) => {
+  [-w / 6, w / 6].forEach((u) => k.box(c, x + u, y, z, 1.2, h - 0.1, d + 0.5));
+  k.box(c, x, y, z, w + 0.5, h - 0.1, 1.2);
+};
+export const slab = (k, c, x, y, z, w, h, d, glass, step) => { k.box(c, x, y, z, w, h, d); floors(k, x, z, w, d, y, h, glass, step); posts(k, c, x, y, z, w, h, d); };
 export const columns = (k, c, x, y, z, w, count, h) => n(count, (i) => k.cyl(c, x - w / 2 + i * (w / (count - 1)), y + h / 2, z, 0.8, h));
 export const tree = (k, x, z, c = 'green') => { k.box('brown', x, 0, z, 1.2, 4, 1.2); k.cyl(c, x, 6.5, z, 3.4, 5); };
 export const palm = (k, x, z) => { n(4, (i) => k.cyl(i % 2 ? 'brown' : 'tan', x + i * 0.3, 1.4 + i * 2.8, z, 0.8, 2.8)); n(5, (i) => { const a = i * 1.257; k.box(i % 2 ? 'leaf' : 'green', x + 1.2 + Math.cos(a) * 2.8, 11.2, z - Math.sin(a) * 2.8, 5.6, 0.5, 1.6, 0, a, -0.25); }); };
