@@ -50,6 +50,8 @@ export const THEMES = [
   ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
+// Parafield Airport, north-east of Mawson Lakes (world/Parafield.js).
+export const PARAFIELD = { x0: 3720, x1: 4440, z0: 2580, z1: 3300 };
 const offshore = (x, z) => THEMES.some((t) => t.id === 'beach' && x < t.x - THEME_HALF && Math.abs(z - t.z) < THEME_HALF * 2);
 
 const cells = [];
@@ -124,6 +126,7 @@ export function districtAt(x, z) {
   if (x > RIVER.x0 && x < RIVER.x1) return 'river';
   if (Math.abs(x - FREEWAY.x) < 60 && z > FREEWAY.z0 && z < FREEWAY.z1) return 'freeway';
   if ([AIRPORT, AIRPORT2].some((a) => Math.abs(z - a.z) < 215 && Math.abs(x - a.x) < 545)) return 'airport';
+  if (x > PARAFIELD.x0 && x < PARAFIELD.x1 && z > PARAFIELD.z0 && z < PARAFIELD.z1) return 'parafield';
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
   if (inNeon(x, z)) return 'neon';
@@ -166,7 +169,7 @@ export function roadsAt(x, z) {
   if (type === 'adelaide') return adelaideRoads(x, z);
   // A road all round each famous place, none across it.
   if (type === 'landmark') return [LANDMARKS.some((l) => z === l.z - 90 && Math.abs(x - l.x) < 120), LANDMARKS.some((l) => x === l.x - 90 && Math.abs(z - l.z) < 120)];
-  if (type === 'airport' || type === 'mountain') return [false, false];
+  if (type === 'airport' || type === 'parafield' || type === 'mountain') return [false, false];
   if (type === 'sea') return [spans(x, z, 0), spans(x, z, 1)];
   // Every road that meets the river crosses it; the riverside road runs along the west bank.
   if (type === 'river') return [spans(x, z, 0), x - 30 === RIVER.x0];

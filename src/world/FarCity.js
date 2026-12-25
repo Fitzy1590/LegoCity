@@ -166,7 +166,7 @@ export function createFarCity(scene, built, grounds, road) {
         }
         if (type === 'airport' || siteAt(x, z)) continue;
         if (grounds[type]) {
-          const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
+          const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield'].includes(type) ? 60 : 44;
           put(floors, grounds[type], x, 0.12, z, size, 1, size);
         }
         const [low, left] = roadsAt(x, z);

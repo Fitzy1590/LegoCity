@@ -14,6 +14,7 @@ import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
 import { mawsonGround } from './Mawson.js';
+import { parafield } from './Parafield.js';
 import { buildWonders } from './Wonders.js';
 import { lighthouse, mansion, shipyard } from './Estates.js';
 import { neonBlock, nearNeon } from './Neon.js';
@@ -31,7 +32,7 @@ const ROAD = 0x666c74;
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
 const GROUND = { neon: 0x14122b, mansions: 0x58ab41, danger: 0x9a7b55, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
-  snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a, ...themeGround };
+  parafield: 0x7cae55, snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a, ...themeGround };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
 function tower(kit, x, z, w, d, floors, wall, trim) {
@@ -211,6 +212,7 @@ function block(kit, type, x, z, put) {
   const r = hash(x, z);
   const place = placeAt(x, z);
   if (place) return buildPlace(place, kit, x, z, put);
+  if (type === 'parafield') return;   // open grass: world/Parafield.js
   if (themeGround[type]) return themeBlock(kit, type, x, z, put);
   if (type === 'sea') {
     if (r > 0.8) put(x, z, 26, 10, 10, () => {
@@ -589,6 +591,7 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
   mawsonGround(scene);
+  parafield(scene, makeKit, solid);
   buildWonders(scene, makeKit, solid, LANDMARKS);
   // Edge of the world: the sea beyond, so the map is an island and never runs out into bare board.
   [-1, 1].forEach((s) => {
@@ -704,7 +707,7 @@ export function createCity(scene, colliders) {
         return;
       }
       if (GROUND[type]) {
-        const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger'].includes(type) ? 60 : 44;
+        const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.
