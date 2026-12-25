@@ -47,6 +47,7 @@ export const THEMES = [
   ['london', 'LONDON', 3600, 5040, '#dc2626'], ['singapore', 'SINGAPORE', -3600, 5040, '#0d9488'], ['manila', 'MANILA', -5040, 3600, '#2563eb'],
   ['dubai', 'DUBAI', -5040, -1800, '#a16207'], ['rio', 'RIO', -5040, -3600, '#16a34a'], ['sydney', 'SYDNEY', -1800, -5040, '#0369a1'],
   ['india', 'TAJ MAHAL', 3600, -5040, '#be185d'],
+  ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
 const offshore = (x, z) => THEMES.some((t) => t.id === 'beach' && x < t.x - THEME_HALF && Math.abs(z - t.z) < THEME_HALF * 2);

@@ -13,6 +13,7 @@ import { buildPlace, placeAt } from './Town.js';
 import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
+import { mawsonGround } from './Mawson.js';
 import { buildWonders } from './Wonders.js';
 import { lighthouse, mansion, shipyard } from './Estates.js';
 import { neonBlock, nearNeon } from './Neon.js';
@@ -587,6 +588,7 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT, true);
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
+  mawsonGround(scene);
   buildWonders(scene, makeKit, solid, LANDMARKS);
   // Edge of the world: the sea beyond, so the map is an island and never runs out into bare board.
   [-1, 1].forEach((s) => {

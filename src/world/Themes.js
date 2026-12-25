@@ -3,6 +3,7 @@
 // town costs less to draw than a street of towers. Layout.js says which blocks are theirs.
 import { THEMES, hash } from './Layout.js';
 import { CITIES } from './Cities.js';
+import { MAWSON } from './Mawson.js';
 
 const n = (count, f) => { for (let i = 0; i < count; i++) f(i); };
 const sides = (f) => { f(-1); f(1); };
@@ -248,7 +249,7 @@ for (const [id, more] of Object.entries(MORE)) {
   TOWNS[id].second = more.sight;
 }
 
-Object.assign(TOWNS, CITIES);
+Object.assign(TOWNS, CITIES, { mawson: MAWSON });
 
 export const themeGround = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.ground]));
 export const themeRoad = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.road]));
@@ -256,6 +257,7 @@ export const themeRoad = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) 
 // One 60-unit block of a themed town, centred at (x, z). put as in City.js.
 export function themeBlock(kit, type, x, z, put) {
   const town = TOWNS[type], at = THEMES.find((t) => t.id === type);
+  if (town.block) return town.block(kit, x, z, put);
   // The big sight stands in one block by the middle; you drive in beside it.
   if (x === at.x + 30 && z === at.z + 30) return put(x, z, 36, 30, 30, () => town.sight(kit, x, z));
   if (x === at.x - 30 && z === at.z + 90) return put(x, z, 36, 30, 30, () => town.second(kit, x, z));
