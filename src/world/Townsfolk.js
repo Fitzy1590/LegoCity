@@ -34,6 +34,7 @@ const FOLK = {
   dubai: [...crowd(['white', 'white', 'sombrero', 'white'], ['black', 'black']), beast('tan', 2.4, 3.4, 4, (k) => k.box('tan', 0, 6, -0.4, 2, 1.8, 1.8))],
   rio: [...crowd(['yellow', 'blue'], ['lime', 'white', 'tall', 'pink'], ['pink', 'orange', 'tall', 'yellow'])],
   india: [...crowd(['orange', 'white', 'tall', 'orange'], ['pink', 'purple']), ride('yellow', 'green')],
+  mawson: [...crowd(['blue', 'dark'], ['red', 'blue', 'cap', 'white'], ['lime', 'black']), ride('lime', 'white')],
   spooky: [
     (k) => { sides((s) => k.box('dark', s * 0.7, 0, 0, 1.2, 2.4, 1.3)); k.box('purple', 0, 2.4, 0, 2.8, 2.8, 1.6); arms('lime')(k); k.cyl('lime', 0, 6.1, 0, 1.2, 1.9); k.box('red', -0.45, 6.3, 1.15, 0.4, 0.4, 0.2); k.box('black', 0.45, 6.3, 1.15, 0.4, 0.4, 0.2); k.box('black', 0, 5.5, 1.15, 1, 0.3, 0.2); },  // zombie
     (k) => { sides((s) => { k.box('white', s * 0.6, 0, 0, 0.4, 2.6, 0.4); k.box('white', s * 1.5, 2.4, 0, 0.35, 2.8, 0.35); }); k.box('white', 0, 2.6, 0, 0.4, 2.8, 0.4); [3.2, 4, 4.8].forEach((y) => k.box('white', 0, y, 0, 2.2, 0.35, 0.8)); k.cyl('white', 0, 6.2, 0, 1.2, 1.7); sides((s) => k.box('black', s * 0.45, 6.3, 1.1, 0.45, 0.5, 0.2)); },  // skeleton

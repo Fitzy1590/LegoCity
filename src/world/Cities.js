@@ -3,21 +3,21 @@
 // and cylinders only, no studs, so they stay light to draw.
 import { BUILD } from './Wonders.js';
 
-const n = (count, f) => { for (let i = 0; i < count; i++) f(i); };
-const sides = (f) => { f(-1); f(1); };
-const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
-const gable = (k, c, x, y, z, w, d) => n(3, (i) => k.box(c, x, y + i * 1.6, z, w - i * w * 0.3, 1.6, d));
+export const n = (count, f) => { for (let i = 0; i < count; i++) f(i); };
+export const sides = (f) => { f(-1); f(1); };
+export const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
+export const gable = (k, c, x, y, z, w, d) => n(3, (i) => k.box(c, x, y + i * 1.6, z, w - i * w * 0.3, 1.6, d));
 const spire = (k, c, x, y, z, r, h) => n(4, (i) => k.cyl(c, x, y + (i + 0.5) * h / 4, z, r * (1 - i * 0.24), h / 4));
 const dome = (k, c, x, y, z, r) => n(4, (i) => k.cyl(c, x, y + i * r * 0.24 + r * 0.12, z, r * Math.cos(i * 0.38), r * 0.24));
-const door = (k, x, z, c = 'brown') => k.box(c, x, 0, z, 3.4, 5.4, 0.5);
+export const door = (k, x, z, c = 'brown') => k.box(c, x, 0, z, 3.4, 5.4, 0.5);
 // Bands of windows round a block, one brick a floor.
 const floors = (k, x, z, w, d, y, h, c = 'glass', step = 6) => { for (let v = y + 2.4; v + 2.4 < y + h; v += step) k.box(c, x, v, z, w + 0.3, 2.4, d + 0.3); };
-const slab = (k, c, x, y, z, w, h, d, glass, step) => { k.box(c, x, y, z, w, h, d); floors(k, x, z, w, d, y, h, glass, step); };
-const columns = (k, c, x, y, z, w, count, h) => n(count, (i) => k.cyl(c, x - w / 2 + i * (w / (count - 1)), y + h / 2, z, 0.8, h));
-const tree = (k, x, z, c = 'green') => { k.box('brown', x, 0, z, 1.2, 4, 1.2); k.cyl(c, x, 6.5, z, 3.4, 5); };
+export const slab = (k, c, x, y, z, w, h, d, glass, step) => { k.box(c, x, y, z, w, h, d); floors(k, x, z, w, d, y, h, glass, step); };
+export const columns = (k, c, x, y, z, w, count, h) => n(count, (i) => k.cyl(c, x - w / 2 + i * (w / (count - 1)), y + h / 2, z, 0.8, h));
+export const tree = (k, x, z, c = 'green') => { k.box('brown', x, 0, z, 1.2, 4, 1.2); k.cyl(c, x, 6.5, z, 3.4, 5); };
 const palm = (k, x, z) => { n(4, (i) => k.cyl(i % 2 ? 'brown' : 'tan', x + i * 0.3, 1.4 + i * 2.8, z, 0.8, 2.8)); n(5, (i) => { const a = i * 1.257; k.box(i % 2 ? 'leaf' : 'green', x + 1.2 + Math.cos(a) * 2.8, 11.2, z - Math.sin(a) * 2.8, 5.6, 0.5, 1.6, 0, a, -0.25); }); };
-const car = (k, x, z, c) => { k.box(c, x, 1, z, 9, 2.4, 4.4); k.box('glass', x - 0.6, 3.4, z, 4.6, 2, 4.2); sides((s) => k.cyl('black', x + s * 2.8, 1, z, 1.1, 5, 'z')); };
-const lamp = (k, x, z) => { k.box('black', x, 0, z, 0.6, 9, 0.6); k.cyl('lamp', x, 10, z, 1.2, 1.8); };
+export const car = (k, x, z, c) => { k.box(c, x, 1, z, 9, 2.4, 4.4); k.box('glass', x - 0.6, 3.4, z, 4.6, 2, 4.2); sides((s) => k.cyl('black', x + s * 2.8, 1, z, 1.1, 5, 'z')); };
+export const lamp = (k, x, z) => { k.box('black', x, 0, z, 0.6, 9, 0.6); k.cyl('lamp', x, 10, z, 1.2, 1.8); };
 
 // A big landmark from world/Wonders.js, shrunk to fit one block.
 function small(kit, x, z, kind, size) {
