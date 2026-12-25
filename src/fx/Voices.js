@@ -152,6 +152,7 @@ const RECIPES = {
   bananacar: (t) => [[0, { len: Math.min(t, 1.2), f: wobble(line(900, 180, 1.2), 6, 0.08), saw: 0.15, fall: 0.3 }], [1.2, { len: 0.3, noise: 3, low: 0.12, fall: 0.25 }]],
   hotdogcar: (t) => every(t, 0.6, (at) => part(at, { len: 0.35, f: arc(90, 170, 0.35), noise: 3, low: 0.22, am: 33, fall: 0.2 })),
   bathcar: bubbles(360, 0.13), cupcakecar: melody([1568, 1760, 2093, 2349, 1976], 0.09), snailcar: bubbles(90, 0.3),
+  gondola: melody([659, 784, 880, 784, 659, 587, 523], 0.24, 0.5),
   sailboat: rush(120, 260, 0.04), speedboat: rush(140, 600, 0.9), jetski: rush(500, 950, 0.45), yacht: melody([784, 988, 1175, 988, 1319, 1175], 0.2, 0.6), tug: (t) => every(t, 0.45, (at) => part(at, { len: 0.3, noise: 2.5, low: 0.28, fall: 0.22 })),
   fishing: (t) => [...beeps(1320, 0.07, 0.4)(0.8), [0.9, { len: 0.5, noise: 3, low: 0.3, fall: 0.4 }], ...melody([523, 659, 784], 0.16)(0.5).map(([at, v]) => [at + Math.min(1.5, t - 0.8), v])],
   fireboat: pour(0.65, 2), pirate: bang(90, 1), cargoship: clunks(80, 0.55), cruise: fireworks(420, 0.8),

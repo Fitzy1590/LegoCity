@@ -49,6 +49,7 @@ export const THEMES = [
   ['india', 'TAJ MAHAL', 3600, -5040, '#be185d'],
   // world/Getaways.js. Glenelg has the sea on one side, south-west of Adelaide as it is.
   ['glenelg', 'GLENELG', 5040, -2400, '#0284c7'], ['dinoisle', 'DINO ISLAND', -5040, -5040, '#65a30d'], ['toys', 'TOY ROOM', -3600, -5040, '#f43f5e'],
+  ['venice', 'VENICE', 5040, 5040, '#7c3aed'],   // canals: world/Canals.js
   ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
@@ -182,6 +183,10 @@ export function roadsAt(x, z) {
   if (type === 'river') return [spans(x, z, 0), x - 30 === RIVER.x0];
   // The freeway runs along its middle, crossed by the same streets that cross the bridges.
   if (type === 'freeway') return [onBridge(z - 30), x - 30 === FREEWAY.x];
+  if (type === 'venice') {   // every other street is a canal
+    const t = THEMES.find((v) => v.id === 'venice'), dry = (d) => !(d % 120 === 0 && Math.abs(d) <= 240);
+    return [dry(z - 30 - t.z), dry(x - 30 - t.x)];
+  }
   if (type !== 'desert') return [true, true];
   const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
   return [highway(z), highway(x)];

@@ -159,6 +159,7 @@ export const HORNS = {
   transporter: honk('blare', [0.9, 1.12], TWO(0.5, 0.1), 0.4),
   tractor: honk('signal', 0.85, TWO(0.2, 0.08)),
   sailboat: honk('bell', 0.45, THREE(0.16), 0.55),
+  gondola: honk('bell', 0.6, TWO(0.2, 0.12), 0.5),
   speedboat: honk('signal', [1.35, 1.7], TWO(0.16, 0.06), 0.35),
   jetski: honk('beep', 2.1, THREE(0.07), 0.35),
   yacht: honk('ship', [0.75, 1.12], TWO(0.5, 0.15), 0.4),

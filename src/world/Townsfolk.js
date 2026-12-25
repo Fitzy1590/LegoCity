@@ -30,6 +30,7 @@ const trike = (k) => { sides((s) => sides((t) => k.box('orange', s * 2.4, 0, t *
 const n5 = (f) => { for (let i = 0; i < 5; i++) f(i); };
 
 const FOLK = {
+  venice: [...crowd(['white', 'black', 'sombrero', 'tan'], ['red', 'dark'], ['pink', 'white']), beast('grey', 1.4, 1, 1.8, (k) => k.box('yellow', 0, 2, 2.4, 0.3, 0.3, 0.8))],
   glenelg: [...crowd(['yellow', 'blue', 'cap', 'white'], ['pink', 'white'], ['blue', 'orange']), beast('white', 1.6, 1.4, 2.4, (k) => k.box('orange', 0, 3.4, 3.6, 0.5, 0.4, 1))],
   dinoisle: [rex, longneck, trike],
   toys: [who('red', 'blue', 'tall', 'yellow'), who('green', 'green', 'helmet'), (k) => { k.box('grey', 0, 1.6, 0, 4, 4, 3); k.box('red', 0, 5.6, 0, 3, 2.6, 2.6); sides((s) => { k.box('dark', s * 1.1, 0, 0, 1.4, 1.6, 2.4); k.box('yellow', s * 0.7, 6.6, 1.4, 0.8, 0.8, 0.2); }); k.box('yellow', 0, 2.8, 1.6, 2, 1.6, 0.2); }],

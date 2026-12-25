@@ -110,6 +110,7 @@ Object.assign(ACTIONS, {
 const RAINBOW = [0xc91a09, 0xfe8a18, 0xf2cd37, 0x9bbf2a, 0x0055bf, 0x8a3fc0];
 Object.assign(ACTIONS, {
   sailboat: { label: 'BIG WIND', sound: 'nitro', time: 3, boost: true, tilt: -0.1, spray: puff([0, 1, -1], [6, 2, 24], [0xffffff, 0xd8f3ff], 'ball', 40, 1.4, 0) },
+  gondola: { label: 'SING', sound: 'jingle', time: 2, boost: true, spray: puff([0, 4, 0], [3, 5, 3], [0xff5fa2, 0xffd23e, 0xffffff], 'ball', 0.5) },
   speedboat: { label: 'NITRO', sound: 'nitro', time: 2.5, boost: true, tilt: -0.18, spray: puff([0, 0.3, -1.2], [8, 22, -20], WATER, 'ball', 100, 1.8, 55) },
   jetski: { label: 'JUMP', sound: 'water', time: 1.2, hop: 40, spray: puff([0, 0.1, 0], [30, 16, 0], WATER, 'ball', 90, 1.5, 55) },
   yacht: { label: 'PARTY', sound: 'jingle', time: 4, lights: [0xe4509a, 0x2060ff], spray: puff([0, 1, 0], [20, 30, 0], RAINBOW, 'cube', 60, 1.4, 30) },

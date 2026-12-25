@@ -36,6 +36,14 @@ const BUILD = {
     kit.brick('black', 0, 3.2, -5, 6, 1.2, 3);
     [-2.2, 2.2].forEach((x) => { kit.box('dark', x, 0.6, -11.6, 2.2, 4.6, 2); kit.cyl('grey', x, 5.4, -11.6, 0.9, 0.8); });
   },
+  // Venice's black boat: long, low and curled up at both ends, with a striped pole.
+  gondola(kit, c = 'black') {
+    hull(kit, c, 4.6, 24, 1.8, 'dark');
+    [-1, 1].forEach((s) => [0, 1, 2].forEach((i) => kit.box(c, 0, 1.6 + i * 1.3, s * (11.5 + i * 0.9), 1.4 - i * 0.3, 1.5, 1.6)));
+    kit.box('yellow', 0, 4.4, 13.8, 0.5, 2, 1.6);
+    kit.box('red', 0, 2, 1, 3.4, 1, 3);
+    for (let i = 0; i < 6; i++) kit.box(i % 2 ? 'white' : 'red', 3.6, 1 + i * 1.3, -6, 0.6, 1.3, 0.6);
+  },
   sailboat(kit, c = 'blue') {
     hull(kit, c, 9, 24, 2.6);
     sail(kit, 'white', 0, 9, 14, 18);
@@ -137,6 +145,7 @@ const BUILD = {
 // and how far back the camera sits compared with a car.
 const boat = (speed, accel, turn, radius, view) => ({ speed, accel, turn, radius, view });
 export const BOATS = {
+  gondola: boat(24, 18, 2, 5, 0.9),
   sailboat: boat(30, 16, 1.7, 8, 1),
   speedboat: boat(48, 34, 2.1, 7, 1),
   jetski: boat(42, 40, 2.8, 4, 0.7),
@@ -161,6 +170,7 @@ BUILD.submarine = (kit, color = 'yellow') => {
 };
 export const BOAT_MODELS = BUILD;
 
+import { keepCanal } from '../world/Canals.js';
 // One step of sailing. Same buttons as a car; heavy ships still turn when barely moving.
 export function sailBoat(state, dt, input) {
   const b = BOATS[state.type];
@@ -187,6 +197,7 @@ export function sailBoat(state, dt, input) {
     state.z = i.z + (dz / (d || 1)) * min;
     state.speed *= 1 - Math.min(1, dt * 3);
   }
+  if (keepCanal(state, dt)) return;
   // At the buoys the sea turns the boat for home, so nobody gets lost or stuck.
   const ox = state.x - OCEAN.x, oz = state.z - OCEAN.z, out = Math.hypot(ox, oz);
   if (out > OCEAN.radius - b.radius) {
@@ -199,6 +210,6 @@ export function sailBoat(state, dt, input) {
 
 // Where each captain stands: [height, forward, size].
 export const BOAT_SEATS = {
-  jetski: [2.6, -1.5, 0.75], speedboat: [1.6, -2.5, 0.75], sailboat: [3, -7, 0.75], yacht: [11.4, -3, 0.75], tug: [8.5, -10, 0.75],
+  gondola: [2.6, -6, 0.75], jetski: [2.6, -1.5, 0.75], speedboat: [1.6, -2.5, 0.75], sailboat: [3, -7, 0.75], yacht: [11.4, -3, 0.75], tug: [8.5, -10, 0.75],
   fishing: [3.6, -2, 0.75], fireboat: [8.6, -4, 0.75], pirate: [10.2, -18, 0.75], cargoship: [18, -20, 0.75], battleship: [17, -1, 0.75], cruise: [20, 4, 0.75],
 };
