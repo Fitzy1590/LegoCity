@@ -8,7 +8,7 @@ import { buildCoaster, coasterPark } from './Coaster.js';
 
 const FLOOR = { pyramids: 0xd9b56c, uluru: 0xc8763a, colosseum: 0xc9b99a, eiffel: 0x3f9b3f, opera: 0x0f7fd6, bigben: 0xc9c2b0, liberty: 0x0f7fd6, castle: 0x58ab41, coaster: 0xe4cd9e };
 
-const BUILD = {
+export const BUILD = {
   castle,
   coaster: coasterPark,
   pyramids(k, x, z, solid) {

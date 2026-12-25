@@ -234,7 +234,7 @@ const SHELL = [
   './src/world/Pickups.js',
   './src/world/Trex.js',
   './src/world/Layout.js',
-  './src/world/Themes.js', './src/world/Townsfolk.js', './src/world/Town.js',
+  './src/world/Cities.js', './src/world/Themes.js', './src/world/Townsfolk.js', './src/world/Town.js',
   './src/world/Pads.js',
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',

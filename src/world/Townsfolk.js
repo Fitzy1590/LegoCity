@@ -19,7 +19,21 @@ const who = (shirt, legs, hat, hc, extra) => (k) => { person(k, 0, 0, shirt, leg
 const arms = (c) => (k) => sides((s) => k.box(c, s * 1.8, 3.9, 1.7, 0.9, 0.9, 2.8));
 
 // Kinds by town. A function, or [function, how high it floats].
+// City people: everyday colours, and the odd vehicle that is part of the place.
+const crowd = (...rows) => rows.map(([shirt, legs, hat, hc]) => who(shirt, legs, hat || 'none', hc));
+const ride = (body, roof) => (k) => { k.box(body, 0, 1.2, 0, 4.4, 2.6, 9); k.box('glass', 0, 3.8, -0.4, 4.2, 2, 5.4); k.box(roof, 0, 5.8, -0.4, 4.6, 0.6, 6); sides((s) => sides((t) => k.cyl('black', s * 2.2, 1.2, t * 2.8, 1.2, 0.8, 'x'))); };
+
 const FOLK = {
+  newyork: [...crowd(['dark', 'black'], ['red', 'blue', 'cap', 'blue']), ride('yellow', 'yellow')],
+  paris: [...crowd(['white', 'black', 'cap', 'black'], ['red', 'dark']), who('blue', 'black', 'cap', 'black', (k) => k.box('tan', 2, 2.6, 0.6, 0.7, 5, 0.7, 0, 0, -0.3))],
+  rome: [...crowd(['white', 'tan'], ['green', 'brown'], ['red', 'red', 'horns'])],
+  london: [...crowd(['red', 'black', 'tall', 'black'], ['dark', 'dark']), ride('black', 'black')],
+  singapore: [...crowd(['pink', 'white'], ['lime', 'dark', 'cap', 'white'], ['white', 'blue'])],
+  manila: [...crowd(['white', 'dark'], ['yellow', 'blue', 'sombrero', 'tan']), ride('grey', 'red')],
+  sydney: [...crowd(['yellow', 'green', 'cap', 'green'], ['blue', 'tan']), beast('brick', 2.6, 3.2, 2.4, (k) => k.box('brick', 0, 1.6, -2.6, 1, 1, 3.6, -0.5))],
+  dubai: [...crowd(['white', 'white', 'sombrero', 'white'], ['black', 'black']), beast('tan', 2.4, 3.4, 4, (k) => k.box('tan', 0, 6, -0.4, 2, 1.8, 1.8))],
+  rio: [...crowd(['yellow', 'blue'], ['lime', 'white', 'tall', 'pink'], ['pink', 'orange', 'tall', 'yellow'])],
+  india: [...crowd(['orange', 'white', 'tall', 'orange'], ['pink', 'purple']), ride('yellow', 'green')],
   spooky: [
     (k) => { sides((s) => k.box('dark', s * 0.7, 0, 0, 1.2, 2.4, 1.3)); k.box('purple', 0, 2.4, 0, 2.8, 2.8, 1.6); arms('lime')(k); k.cyl('lime', 0, 6.1, 0, 1.2, 1.9); k.box('red', -0.45, 6.3, 1.15, 0.4, 0.4, 0.2); k.box('black', 0.45, 6.3, 1.15, 0.4, 0.4, 0.2); k.box('black', 0, 5.5, 1.15, 1, 0.3, 0.2); },  // zombie
     (k) => { sides((s) => { k.box('white', s * 0.6, 0, 0, 0.4, 2.6, 0.4); k.box('white', s * 1.5, 2.4, 0, 0.35, 2.8, 0.35); }); k.box('white', 0, 2.6, 0, 0.4, 2.8, 0.4); [3.2, 4, 4.8].forEach((y) => k.box('white', 0, y, 0, 2.2, 0.35, 0.8)); k.cyl('white', 0, 6.2, 0, 1.2, 1.7); sides((s) => k.box('black', s * 0.45, 6.3, 1.1, 0.45, 0.5, 0.2)); },  // skeleton

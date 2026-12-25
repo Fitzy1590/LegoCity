@@ -39,11 +39,11 @@ export function createMap(canvas, car, travel) {
   // [button, name, x, z, colour]
   const places = () => [
     ['neon', 'TOKYO', (NEON.x0 + NEON.x1) / 2, 0, '#d6249f'],
+    ['city', 'LEGO CITY', CITY.x, CITY.z, '#475569'],
     ...THEMES.map((t) => [t.id, t.name, t.x, t.z, t.colour]),
     ['mansions', 'MANSIONS', MANSIONS.x, MANSIONS.z, '#4d7c0f'],
     ['danger', 'DANGER ZONE ARENA', DANGER.x, DANGER.z, '#b91c1c'],
     ['home', 'START', 0, 0, '#287f46'],
-    ['city', 'LEGO CITY', CITY.x, CITY.z, '#475569'],
     ['airport', 'AIRPORT', AIRPORT.x, AIRPORT.z, '#0e7490'],
     ['airport2', 'AIRPORT', AIRPORT2.x, AIRPORT2.z, '#0e7490'],
     ...(zoo ? [['zoo', 'ZOO', zoo.x, zoo.z, '#047857']] : []),
@@ -113,7 +113,7 @@ export function createMap(canvas, car, travel) {
         v = Math.max(edge, Math.min(W - edge, hit.v + Math.sin(away + k * 0.3) * (R * 2 + 6)));
       }
       shown.push({ place, name, u, v, colour, off, x: px(x), z: pz(z) });
-      if (place === 'neon') keep = [-30, 30].map((du) => ({ u: u + du, v: v + 44 }));
+      if (place === 'neon' || place === 'city') keep = [...(keep || []), ...[-55, 0, 55].map((du) => ({ u: u + du, v: v + 44 }))];
     }
     for (const s of shown) {
       if (s.off) {   // an arrow out past the edge, towards the real place

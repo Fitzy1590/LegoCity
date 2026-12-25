@@ -42,6 +42,11 @@ export const THEMES = [
   ['candy', 'CANDY LAND', 0, 3600, '#db2777'], ['viking', 'VIKING VILLAGE', 1800, 3600, '#57534e'], ['sakura', 'SAKURA GARDENS', 3600, 3600, '#e11d48'],
   ['space', 'SPACE BASE', -3600, -1800, '#4338ca'], ['jungle', 'JUNGLE VILLAGE', -3600, -3600, '#15803d'], ['fiesta', 'FIESTA TOWN', -1800, -3600, '#ea580c'],
   ['santa', 'NORTH POLE', 3600, -3600, '#0284c7'], ['spooky', 'SPOOKY HOLLOW', -1800, 3600, '#6b21a8'], ['greek', 'ANCIENT GREECE', -3600, 1800, '#0369a1'],
+  // Real cities (world/Cities.js), a ring further out.
+  ['newyork', 'NEW YORK', -1800, 5040, '#facc15'], ['paris', 'PARIS', 0, 5040, '#6366f1'], ['rome', 'ROME', 1800, 5040, '#c2410c'],
+  ['london', 'LONDON', 3600, 5040, '#dc2626'], ['singapore', 'SINGAPORE', -3600, 5040, '#0d9488'], ['manila', 'MANILA', -5040, 3600, '#2563eb'],
+  ['dubai', 'DUBAI', -5040, -1800, '#a16207'], ['rio', 'RIO', -5040, -3600, '#16a34a'], ['sydney', 'SYDNEY', -1800, -5040, '#0369a1'],
+  ['india', 'TAJ MAHAL', 3600, -5040, '#be185d'],
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
 const offshore = (x, z) => THEMES.some((t) => t.id === 'beach' && x < t.x - THEME_HALF && Math.abs(z - t.z) < THEME_HALF * 2);

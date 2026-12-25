@@ -2,6 +2,7 @@
 // buildings, townsfolk and one big sight in the middle. Boxes and cylinders only, no studs, so a
 // town costs less to draw than a street of towers. Layout.js says which blocks are theirs.
 import { THEMES, hash } from './Layout.js';
+import { CITIES } from './Cities.js';
 
 const n = (count, f) => { for (let i = 0; i < count; i++) f(i); };
 const sides = (f) => { f(-1); f(1); };
@@ -246,6 +247,8 @@ for (const [id, more] of Object.entries(MORE)) {
   TOWNS[id].props.push(...more.props);
   TOWNS[id].second = more.sight;
 }
+
+Object.assign(TOWNS, CITIES);
 
 export const themeGround = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.ground]));
 export const themeRoad = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.road]));
