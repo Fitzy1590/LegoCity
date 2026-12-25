@@ -214,6 +214,10 @@ export function createScene(canvas) {
       target.depthTexture = rich ? new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) : null;   // three sizes it
       setBloom();
     }
+    if (!adaptive.msaa && target.samples) {
+      target.samples = 0;
+      target.dispose();
+    }
     if (renderer.getPixelRatio() !== output) {
       renderer.setPixelRatio(output);
       renderer.setSize(width, height, false);
