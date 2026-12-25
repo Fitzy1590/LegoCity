@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { flap } from './Dragons.js';
 import { buildModel } from './Models.js';
 import { roll } from '../gfx/Kit.js';
 import { RACE_SPECS } from './Racers.js';
@@ -182,6 +183,7 @@ export function createVehicle(scene, type = 'red') {
     state.sprung = -1;
     group.children.forEach((o) => { if (o.userData.gear) o.visible = !(state.airborne && state.y - (w.groundAt?.(state.x, state.z) ?? 0) > 7); });
     group.children.forEach((o) => { if (o.userData.spin) o.rotation[o.userData.spin] += dt * 22; });
+    flap(group, dt, state.airborne, input.boost);
     if (FLIERS[state.type] && !state.loop) return updateFlier(dt, input, w);
     if (BOATS[state.type]) return updateAfloat(dt, input);
     if (state.loop) {

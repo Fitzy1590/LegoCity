@@ -22,6 +22,7 @@ import { RACERS } from './Racers.js';
 import { propPlane, jet, airliner, seaplane, motorbike } from './Planes.js';
 import { custom } from './Custom.js';
 import { JAM } from './MonsterJam.js';
+import { DRAGON_MODELS } from './Dragons.js';
 import { batmobile, heli, xwing, tie, falcon } from './Ships.js';
 
 // Brick vehicle models. All face +z, ground at y 0, about 9 wide and 16 long.
@@ -135,7 +136,7 @@ function garbage(kit, color = 'green') {
   [-4.4, 4.4].forEach((x) => [-5.6, -1, 5.6].forEach((z) => kit.wheel(x, 2.4, z, 2.4, 2)));
 }
 
-export const MODELS = { ...RACERS, ...TESLAS, ...TANKS, ...MORE_TANK_MODELS, ...MILITARY, ...MACHINES, ...EVERYDAY, ...SKIES, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS };
+export const MODELS = { ...RACERS, ...TESLAS, ...TANKS, ...MORE_TANK_MODELS, ...MILITARY, ...MACHINES, ...EVERYDAY, ...SKIES, rescue, lunar, stealth, courier, ...FUN, b737, b747, a380, orion, bus, bendybus, bouncy, red: sports, monster, police, fire, digger, garbage, plane, prop: propPlane, jet, airliner, seaplane, motorbike, custom, batmobile, heli, xwing, tie, falcon, ...TRUCKS, ...JAM, ...BOAT_MODELS, ...DRAGON_MODELS };
 // Real set models (LDraw) that replace the simple ones once loaded: [set, yaw that turns the nose
 // to +z, colour groups that are bodywork, default paint].
 const LDRAW = {
