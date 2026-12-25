@@ -10,12 +10,15 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 // HIGH, MEDIUM or LOW from the graphics chip, memory and cores. A phone or tablet is never HIGH: the
 // heavy effects are the player's own choice there (menu > EFFECTS).
+// An iPad calls itself a Mac, but a Mac has no touch screen.
+export const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 export function detectTier(gl) {
   const ext = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   const memory = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-  // An iPad calls itself a Mac, but a Mac has no touch screen.
-  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const mobile = isMobile();
   if (/SwiftShader|llvmpipe|Basic Render/i.test(gpu) || memory < 3 || cores < 4) return 'LOW';
   return !mobile && /NVIDIA|GeForce|Radeon|Apple|Arc/i.test(gpu) ? 'HIGH' : 'MEDIUM';
 }
