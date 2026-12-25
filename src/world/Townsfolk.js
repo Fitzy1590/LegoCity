@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../gfx/LegoMaterials.js';
 import { districtAt } from './Layout.js';
+import { sfHeight } from './SanFranHills.js';
 import { person, horse } from './Themes.js';
 
 const sides = (f) => { f(-1); f(1); };
@@ -30,6 +31,8 @@ const trike = (k) => { sides((s) => sides((t) => k.box('orange', s * 2.4, 0, t *
 const n5 = (f) => { for (let i = 0; i < 5; i++) f(i); };
 
 const FOLK = {
+  sanfran: [...crowd(['orange', 'dark'], ['lime', 'white', 'cap', 'blue'], ['white', 'black']),
+    (k) => { k.box('red', 0, 1.6, 0, 5.4, 3, 13); k.box('tan', 0, 7.4, 0, 5.8, 1, 11); sides((s) => [-5, -2, 1, 4].forEach((z) => k.box('brown', s * 2.4, 4.6, z, 0.5, 2.8, 0.5))); sides((s) => sides((t) => k.cyl('black', s * 2.4, 1.2, t * 4.4, 1.2, 0.9, 'x'))); }],
   venice: [...crowd(['white', 'black', 'sombrero', 'tan'], ['red', 'dark'], ['pink', 'white']), beast('grey', 1.4, 1, 1.8, (k) => k.box('yellow', 0, 2, 2.4, 0.3, 0.3, 0.8))],
   glenelg: [...crowd(['yellow', 'blue', 'cap', 'white'], ['pink', 'white'], ['blue', 'orange']), beast('white', 1.6, 1.4, 2.4, (k) => k.box('orange', 0, 3.4, 3.6, 0.5, 0.4, 1))],
   dinoisle: [rex, longneck, trike],
@@ -189,7 +192,7 @@ export function createTownsfolk(scene, burst, effects) {
         continue;
       }
       const step = time * w.pace * 2 + w.beat;
-      dummy.position.set(w.x, float ? float + Math.sin(time * 2 + w.beat) * 1.2 : Math.abs(Math.sin(step)) * 0.5, w.z);
+      dummy.position.set(w.x, float ? float + Math.sin(time * 2 + w.beat) * 1.2 : sfHeight(w.x, w.z) + Math.abs(Math.sin(step)) * 0.5, w.z);
       dummy.rotation.set(0, w.heading, float ? 0 : Math.sin(step) * 0.08);
       dummy.scale.setScalar(1.25);
       dummy.updateMatrix();

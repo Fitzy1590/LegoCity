@@ -5,6 +5,7 @@ import { THEMES, hash } from './Layout.js';
 import { CITIES } from './Cities.js';
 import { MAWSON } from './Mawson.js';
 import { GETAWAYS } from './Getaways.js';
+import { SANFRAN } from './SanFran.js';
 
 const n = (count, f) => { for (let i = 0; i < count; i++) f(i); };
 const sides = (f) => { f(-1); f(1); };
@@ -250,7 +251,7 @@ for (const [id, more] of Object.entries(MORE)) {
   TOWNS[id].second = more.sight;
 }
 
-Object.assign(TOWNS, CITIES, GETAWAYS, { mawson: MAWSON });
+Object.assign(TOWNS, CITIES, GETAWAYS, { mawson: MAWSON, sanfran: SANFRAN });
 
 export const themeGround = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.ground]));
 export const themeRoad = Object.fromEntries(Object.entries(TOWNS).map(([id, t]) => [id, t.road]));

@@ -14,6 +14,7 @@ import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
 import { mawsonGround } from './Mawson.js';
+import { sfGround } from './SanFran.js';
 import { parafield } from './Parafield.js';
 import { buildWonders } from './Wonders.js';
 import { lighthouse, mansion, shipyard } from './Estates.js';
@@ -591,6 +592,7 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
   mawsonGround(scene);
+  sfGround(scene);
   parafield(scene, makeKit, solid);
   buildWonders(scene, makeKit, solid, LANDMARKS);
   // Edge of the world: the sea beyond, so the map is an island and never runs out into bare board.
