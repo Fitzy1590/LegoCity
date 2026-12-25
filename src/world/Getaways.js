@@ -1,6 +1,7 @@
 // Glenelg, Dino Island and the Toy Room, built like the themed towns (world/Themes.js reads this).
 // Each draws its own blocks; boxes and cylinders only, so they stay light to draw.
 import { THEMES, hash } from './Layout.js';
+import { isCanalLine } from './Canals.js';
 import { n, sides, pick, slab, gable, door, tree, car, lamp, palm } from './Cities.js';
 
 const at = (id) => THEMES.find((t) => t.id === id);
@@ -97,7 +98,30 @@ function toys(kit, x, z, put) {
   if (toy) put(px, pz, toy[2], toy[1] === pencil ? 5 : 16, toy[3], () => toy[1](kit, px, pz, hash(x + 3, z)));
 }
 
+// ---- Venice: pastel palaces along the canals, with St Mark's tower, the domed church and the
+// white bridge you glide under.
+const palazzo = (k, x, z, r) => { const h = 16 + Math.floor(r * 30) % 12; slab(k, pick(['pink', 'orange', 'tan', 'white', 'yellow', 'brick'], r * 13), x, 0, z, 24, h, 20, 'dark'); gable(k, 'brick', x, h, z, 26, 21); [-7, 0, 7].forEach((u) => { k.box('white', x + u, 0, z - 10.2, 4.4, 6, 0.5); k.box('dark', x + u, 0, z - 10.5, 3, 5, 0.4); }); };
+const campanile = (k, x, z) => { slab(k, 'brick', x, 0, z, 12, 52, 12, 'brick'); k.box('white', x, 52, z, 14, 9, 14); [-3.5, 3.5].forEach((u) => k.box('dark', x + u, 53, z - 7.2, 3, 6, 0.4)); k.box('brick', x, 61, z, 12, 7, 12); n(5, (i) => k.box('green', x, 68 + i * 3, z, 11 - i * 2.4, 3, 11 - i * 2.4)); k.box('yellow', x, 83, z, 1, 4, 1); };
+const basilica = (k, x, z) => { k.box('white', x, 0, z, 30, 16, 22); [-9, 0, 9].forEach((u) => { k.box('dark', x + u, 0, z - 11.2, 6, 9, 0.4); k.cyl('yellow', x + u, 9, z - 11.2, 3, 0.6, 'z'); n(4, (i) => k.cyl('grey', x + u, 17 + i * 2 + (u ? 0 : 4), z, (u ? 5.4 : 7.4) * Math.cos(i * 0.38), 2)); k.box('yellow', x + u, u ? 25 : 31, z, 0.6, 3, 0.6); }); };
+const rialto = (k, x, z) => { [-1, 1].forEach((s) => { k.box('white', x + s * 17, 0, z, 4, 13, 12); n(3, (i) => k.box('white', x + s * (13 - i * 4), 13 + i * 2.2, z, 4.4, 2.4, 12)); }); k.box('white', x, 18, z, 8, 2.4, 12); k.box('brick', x, 20.4, z, 16, 4, 7); k.box('brick', x, 24.4, z, 18, 1.4, 9); };
+const pole = (k, x, z) => { for (let i = 0; i < 6; i++) k.box(i % 2 ? 'white' : 'red', x, i * 1.6, z, 1, 1.6, 1); k.box('yellow', x, 9.6, z, 1.4, 1, 1.4); };
+function venice(kit, x, z, put) {
+  const t = at('venice'), dx = x - t.x, dz = z - t.z;
+  const west = isCanalLine(dx - 30), south = isCanalLine(dz - 30);
+  if (west) put(x - 30, z, 28, 60, 0, () => kit.box('blue', x - 30, 0.2, z, 28, 0.14, 60));
+  if (south) put(x, z - 30, 60, 28, 0, () => kit.box('blue', x, 0.22, z - 30, 60, 0.14, 28));
+  if (Math.max(Math.abs(dx), Math.abs(dz)) > 270) return;
+  if (dx === 30 && dz === 90) put(t.x, z, 4, 12, 0, () => rialto(kit, t.x, z));
+  // The buildings keep to the side of the block away from the water.
+  const px = x + (west ? 6 : -6), pz = z + (south ? 6 : -6);
+  if (dx === 30 && dz === 30) return put(px, pz, 14, 14, 80, () => campanile(kit, px, pz));
+  if (dx === -30 && dz === 30) return put(px, pz, 30, 22, 26, () => basilica(kit, px, pz));
+  if (west) put(x - 14, z - 4, 2, 2, 0, () => pole(kit, x - 14.5, z - 4));
+  put(px, pz, 24, 20, 20, () => palazzo(kit, px, pz, hash(x, z)));
+}
+
 export const GETAWAYS = {
+  venice: { ground: 0xd8cbb0, road: 0xa89a86, block: venice },
   glenelg: { ground: 0x9ccc80, road: 0x5c6168, block: glenelg },
   dinoisle: { ground: 0x3f7d33, road: 0x8a6f4d, block: dino },
   toys: { ground: 0xc89a64, road: 0x6b7fd7, block: toys },

@@ -59,6 +59,7 @@ import { createWeather } from './world/Weather.js';
 import { MONSTERS } from './vehicle/MonsterJam.js';
 import { createBoat } from './vehicle/Boat.js';
 import { BOATS } from './vehicle/Boats.js';
+import { VENICE_START, inCanal } from './world/Canals.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
 import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
@@ -472,7 +473,7 @@ garageUI.addEventListener('click', (e) => {
     document.body.classList.toggle('boating', !!BOATS[picked]);
     // Boats go to the open sea; anything else picked out there comes back to land.
     if (BOATS[picked]) {
-      if (!atSea) { ashore = { x: s.x, z: s.z }; jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: 0 }, 'THE OCEAN'); }
+      if (!atSea && !inCanal(s.x, s.z)) { ashore = { x: s.x, z: s.z }; jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: 0 }, 'THE OCEAN'); }
     } else if (atSea && picked === 'seaplane') jumpTo({ ...world.waterSpot(ashore.x, ashore.z), heading: 0 }, 'THE SEA');
     else if (atSea && !PLANES.includes(picked)) jumpTo(world.roadPoint(ashore.x, ashore.z), 'LAND');
     // The plane starts on the runway, ready to take off.
@@ -515,6 +516,12 @@ function arrive(x, z) {
 }
 // Quick travel from the menu: the same map, and a button for each favourite place.
 const travelSheet = document.getElementById('travel');
+// Venice's button lends a land driver a gondola, and gives their own vehicle back on leaving.
+function canalCraft(at) {
+  const lend = (type) => { car.setType(type, paint[type]); document.body.classList.toggle('boating', !!BOATS[type]); label(); };
+  if (at.punt && !BOATS[car.state.type]) { landCar = car.state.type; lend('gondola'); }
+  else if (landCar && !inCanal(at.x, at.z)) { if (car.state.type === 'gondola') lend(landCar); landCar = null; }
+}
 function quickGo(at) {
   travelSheet.hidden = true;
   missions.stop();
@@ -530,7 +537,7 @@ document.getElementById('places').addEventListener('click', (e) => {
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
   const town = THEMES.find((t) => t.id === place);
-  if (town) return quickGo({ x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
+  if (town) return quickGo(town.id === 'venice' ? VENICE_START : { x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
   // Just south of a famous place, on the road in front, looking at it.
   if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
   quickGo({
@@ -578,6 +585,7 @@ window.addEventListener('zoo-complete', () => showEnd({
   title: 'WELL DONE!', labels: { again: 'Revisit' }, onAgain: enterZoo,
   onRoam: () => { const gate = places.zoo.entrance; jumpTo(world.roadPoint(gate.x - 24, gate.z), ''); },
 }));
+var landCar;   // what a gondola was lent in place of (var: jumpTo may run early)
 function jumpTo(at, name) {
   lifts.leave();
   leaveRoom();
@@ -587,7 +595,8 @@ function jumpTo(at, name) {
   dogfight.stop();
   kart.stop();
   setWalking(false);
-  if (BOATS[car.state.type] && !world.isWater(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea
+  canalCraft(at);
+  if (BOATS[car.state.type] && !world.isWater(at.x, at.z) && !inCanal(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea and canals
   replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
