@@ -47,12 +47,17 @@ export const THEMES = [
   ['london', 'LONDON', 3600, 5040, '#dc2626'], ['singapore', 'SINGAPORE', -3600, 5040, '#0d9488'], ['manila', 'MANILA', -5040, 3600, '#2563eb'],
   ['dubai', 'DUBAI', -5040, -1800, '#a16207'], ['rio', 'RIO', -5040, -3600, '#16a34a'], ['sydney', 'SYDNEY', -1800, -5040, '#0369a1'],
   ['india', 'TAJ MAHAL', 3600, -5040, '#be185d'],
+  // world/Getaways.js. Glenelg has the sea on one side, south-west of Adelaide as it is.
+  ['glenelg', 'GLENELG', 5040, -2400, '#0284c7'], ['dinoisle', 'DINO ISLAND', -5040, -5040, '#65a30d'], ['toys', 'TOY ROOM', -3600, -5040, '#f43f5e'],
   ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
 // Parafield Airport, north-east of Mawson Lakes (world/Parafield.js).
 export const PARAFIELD = { x0: 3720, x1: 4440, z0: 2580, z1: 3300 };
-const offshore = (x, z) => THEMES.some((t) => t.id === 'beach' && x < t.x - THEME_HALF && Math.abs(z - t.z) < THEME_HALF * 2);
+const offshore = (x, z) => THEMES.some((t) => Math.abs(z - t.z) < THEME_HALF * 2
+  && ((t.id === 'beach' && x < t.x - THEME_HALF) || (t.id === 'glenelg' && x > t.x + THEME_HALF)));
+// Glenelg's jetty: the one road that runs out to sea there.
+const glenelg = (x) => x > 4000 && THEMES.find((t) => t.id === 'glenelg');
 
 const cells = [];
 for (let i = -3; i <= 3; i++)
@@ -170,6 +175,8 @@ export function roadsAt(x, z) {
   // A road all round each famous place, none across it.
   if (type === 'landmark') return [LANDMARKS.some((l) => z === l.z - 90 && Math.abs(x - l.x) < 120), LANDMARKS.some((l) => x === l.x - 90 && Math.abs(z - l.z) < 120)];
   if (type === 'airport' || type === 'parafield' || type === 'mountain') return [false, false];
+  const g = type === 'sea' && glenelg(x);
+  if (g && Math.abs(z - g.z) < THEME_HALF * 2) return [z - 30 === g.z && x < g.x + THEME_HALF + 240, false];
   if (type === 'sea') return [spans(x, z, 0), spans(x, z, 1)];
   // Every road that meets the river crosses it; the riverside road runs along the west bank.
   if (type === 'river') return [spans(x, z, 0), x - 30 === RIVER.x0];
