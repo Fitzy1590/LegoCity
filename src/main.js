@@ -524,16 +524,17 @@ document.getElementById('places').addEventListener('click', (e) => {
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
   const town = THEMES.find((t) => t.id === place);
-  if (town) return quickGo({ x: town.x, z: town.z - 330, heading: 0 });   // up its middle street
+  if (town) return quickGo({ x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
   // Just south of a famous place, on the road in front, looking at it.
   if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
   quickGo({
     home: () => ({ x: 0, z: 0, heading: 0 }),
     city: () => world.roadPoint(CITY.x, CITY.z),
-    river: () => (boat ? { x: (RIVER.x0 + RIVER.x1) / 2, z: 120, heading: 0 } : { x: RIVER.x0 - 45, z: 0, heading: Math.PI / 2 }),
-    freeway: () => ({ x: FREEWAY.x, z: 0, heading: Math.PI }),
+    river: () => (boat ? { x: (RIVER.x0 + RIVER.x1) / 2, z: -2400, heading: 0 } : { x: RIVER.x0 - 45, z: -2400, heading: Math.PI / 2 }),
+    freeway: () => ({ x: FREEWAY.x, z: -2900, heading: Math.PI }),
     mountains: () => arrive(MOUNTAINS.x, MOUNTAINS.z),
     airport: () => world.runway,
+    airport2: () => world.runway2,
     zoo: () => world.roadPoint(gate.x - 24, gate.z),
     // King William Street heading north, and the south gate of the Oval.
     adelaide: () => { const [x, z] = toWorld(0, -300); return { x, z, heading: 0 }; },
@@ -541,9 +542,9 @@ document.getElementById('places').addEventListener('click', (e) => {
     desert: () => world.roadPoint(DESERT.x, DESERT.z),
     // Heading north up the middle of the quarter.
     // At the foot of the highway, looking up it.
-    neon: () => ({ x: (NEON.x0 + NEON.x1) / 2, z: NEON.z0 - 150, heading: 0 }),
-    mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 210, heading: 0 }),
-    danger: () => ({ x: DANGER.x + 30, z: DANGER.z - 300, heading: 0 }),
+    neon: () => ({ x: (NEON.x0 + NEON.x1) / 2 - 60, z: -120, heading: 0 }),
+    mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 60, heading: 0 }),
+    danger: () => ({ x: DANGER.x + 30, z: DANGER.z - 90, heading: 0 }),
   }[place]());
 });
 // STUNT button: hop to the next big jump or voted place, turn about.
