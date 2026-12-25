@@ -131,7 +131,6 @@ export function createMap(canvas, car, travel) {
     // Names go under their picture, or above or beside it: TOKYO's and LEGO CITY's first and big,
     // then the themed towns, then the rest. A name is never put nearer another picture than its own.
     shown.forEach((s) => labels.push([s.u - R, s.v - R, R * 2, R * 2]));
-<<<<<<< HEAD
     const rank = (s) => (s.place === 'neon' ? 0 : s.place === 'city' ? 1 : THEMES.some((t) => t.id === s.place) ? 2 : 3);
     [...shown].sort((a, b) => rank(a) - rank(b)).forEach((s) => {
       const big = rank(s) < 2, tall = big ? 34 : 23;
@@ -146,11 +145,6 @@ export function createMap(canvas, car, travel) {
         return (strict || !shown.some((o) => o !== s && gap(o, u, v) < 1)) && label(s.name, u, v, big, s);
       })));
     });
-=======
-    const city = shown.find((s) => s.place === 'city');
-    [-48, 50, -84, 86, 122, -120, 158, -156].some((dy) => [0, -80, 80].some((dx) => label('LEGO CITY', city.u + dx, city.v + dy, true)));
-    shown.filter((s) => s !== city).forEach((s) => [[0, R + 13], [0, -R - 13], [R + 62, 0], [-R - 62, 0]].some(([dx, dy]) => label(s.name, s.u + dx, s.v + dy)));
-    towns.forEach((t) => label(t.name, px(t.x), pz(t.z)));
 
     const ringed = document.activeElement === canvas && shown.find((s) => same(cursor, s));
     if (ringed) {
@@ -159,11 +153,11 @@ export function createMap(canvas, car, travel) {
       g.lineWidth = 8;
       g.strokeStyle = '#ffe600';
       g.stroke();
-      labels.length = 0;
+      const kept = labels.splice(0);   // over the other names; they stay tappable
       label(ringed.name, ringed.u, ringed.v + (ringed.v < W - 80 ? R + 30 : -R - 30), true);
+      labels.push(...kept);
     }
 
->>>>>>> origin/main
     // You are here.
     const u = Math.max(14, Math.min(W - 14, px(car.state.x))), v = Math.max(14, Math.min(W - 14, pz(car.state.z)));
     circle(u, v, 15, '#fff');
@@ -202,16 +196,10 @@ export function createMap(canvas, car, travel) {
   canvas.addEventListener('click', (e) => {
     const box = canvas.getBoundingClientRect();
     const u = ((e.clientX - box.left) / box.width) * W, v = ((e.clientY - box.top) / box.height) * W;
-<<<<<<< HEAD
     const closest = (reach) => shown.filter((s) => Math.hypot(s.u - u, s.v - v) < reach).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];
     const named = labels.find((l) => l.of && u > l[0] && u < l[0] + l[2] && v > l[1] && v < l[1] + l[3]);
     const near = closest(25) || named?.of || closest(40);
-    const at = (p) => VIEW - (p / W) * 2 * VIEW;
-    travel(at(u), at(v), near?.place);
-=======
-    const near = shown.filter((s) => Math.hypot(s.u - u, s.v - v) < 40).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];
     go(u, v, near?.place);
->>>>>>> origin/main
   });
   return { draw };
 }
