@@ -1061,6 +1061,7 @@ function loop(now) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
     }
     if (waited === WARM_END) primeModels(garage.scene);
+    if (waited > WARM_END && waited % 6 === 0) traffic.prime();
     if (waited === WARM_END + 1) renderer.compileAsync(dive.scene, dive.camera);   // no freeze on the first dive
     const W = canvas.clientWidth, H = canvas.clientHeight, panel = garageUI.getBoundingClientRect();
     // The vehicle is framed in whatever the buttons leave free: above them, or beside them sideways.
