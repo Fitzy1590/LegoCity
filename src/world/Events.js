@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOMENTS } from '../fx/Voices.js';
 import { FX } from '../fx/Sound.js';
+import { surprises } from './Surprises.js';
 
 // Friendly surprises that turn up just ahead while driving round in free roam: a present on a
 // parachute, balloons to pop, a flying saucer dropping coins, a duck family crossing, a giant
@@ -36,6 +37,8 @@ export function createEvents(scene, world, { burst, party, gold }) {
   const group = new THREE.Group();
   scene.add(group);
   let now = null, wait = 12, last = '';
+  // In December Santa comes first.
+  let first = new Date().getMonth() === 11 ? 'santa' : null;
 
   const bits = (x, y, z, colours, n) => burst.shatter(Array.from({ length: n }, (_, i) => ({ x: x + Math.random() * 4 - 2, y: y + Math.random() * 3,
     z: z + Math.random() * 4 - 2, w: 1.4, h: 1, d: 1.4, color: colours[i % colours.length] })), 0, 0);
@@ -206,6 +209,7 @@ export function createEvents(scene, world, { burst, party, gold }) {
       };
     },
   };
+  Object.assign(KINDS, surprises({ group, blocks, bits, near, party, gold }));
 
   function clear() {
     for (const o of [...group.children]) {
@@ -247,7 +251,9 @@ export function createEvents(scene, world, { burst, party, gold }) {
     wait -= dt;
     if (wait > 0) return;
     const others = Object.keys(KINDS).filter((k) => k !== last);
-    wait = start(others[Math.floor(Math.random() * others.length)], s) ? 18 + Math.random() * 17 : 3;
+    const ok = start(first || others[Math.floor(Math.random() * others.length)], s);
+    if (ok) first = null;
+    wait = ok ? 18 + Math.random() * 17 : 3;
   }
 
   return { update, start, kinds: Object.keys(KINDS), get current() { return now?.kind; } };
