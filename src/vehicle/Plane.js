@@ -73,7 +73,7 @@ function boostHolds(s, boost, ground) {
 // One frame of flight. s: the vehicle state. Moves it; the vehicle handles collisions.
 export function fly(s, dt, input, world) {
   const spec = { ...BASE, ...SPECS[s.type] };
-  const flying = s.y > 0.05;
+  const flying = !!s.airborne;   // not the height: hills are ground too
   const boost = input.boost;
   const go = input.go || boost;
   const cap = boost ? spec.boost : flying ? spec.air : spec.taxi;
@@ -109,6 +109,7 @@ export function fly(s, dt, input, world) {
   const landed = flying && s.y + climb * dt <= ground && climb < 0;
   s.y = Math.max(ground, Math.min(ceiling(world, s), s.y + climb * dt));
   if (landed) s.speed = Math.min(s.speed, spec.taxi);
+  if (!flying && !climb && s.y - ground < 3) s.y = ground;   // roll down slopes
   s.airborne = s.y > ground + 0.05;
 
   // Smoothed lean and nose angle, for the look of it.
@@ -122,7 +123,7 @@ export function fly(s, dt, input, world) {
 export function flyHeli(s, dt, input, world) {
   const boost = input.boost;
   const pace = DRAGONS[s.type]?.pace || 1;
-  const want = boost ? 64 * pace : input.go ? 31 * pace : input.back && s.y < 0.5 ? -10 : 0;
+  const want = boost ? 64 * pace : input.go ? 31 * pace : input.back && !s.airborne ? -10 : 0;
   s.speed += (want - s.speed) * Math.min(1, dt * 1.6);
   const turn = input.turn || 0;
   s.heading += turn * (input.steer || 1) * 1.6 * dt;
