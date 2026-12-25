@@ -32,6 +32,7 @@ import { createSigns } from './world/Signs.js';
 import { createTownSigns } from './world/TownSigns.js';
 import { createTownsfolk } from './world/Townsfolk.js';
 import { createChristmas } from './world/Christmas.js';
+import { createBrickMode } from './world/modes/BrickMode.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note, FX } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
@@ -411,7 +412,9 @@ function choose() {
   localStorage.setItem('legocity.garage', JSON.stringify({ car: picked, paint, driver, sticker, pet, build }));
 }
 let pit = null;   // made once the mode menu exists
+let bricks = null;
 function setGarage(open) {
+  bricks?.stop();
   pit?.stop();
   setDive(false);
   replay.cancel();
@@ -698,6 +701,10 @@ function openPit() {
 pit = createPitStop({ garage, garageUI, speak, onDone: () => award('pit'), onQuit: () => { closeEnd(); setGarage(false); }, onChoose: () => { setGarage(false); missions.open(); } });
 missions.addMode('PIT STOP', 'assets/missions/pit.jpg', openPit);
 missions.addMode('ZOO', 'assets/missions/zoo.jpg', enterZoo);
+// Brick building (world/modes/BrickMode.js): its own little scene in place of the city.
+bricks = createBrickMode({ speak, award, onOpen: (s, c) => { showScene(s, c); setBlur(false); engine(null); }, onClose: () => { showScene(scene, camera); setBlur(!views.first); },
+  onRoam: () => {}, onChoose: () => missions.open() });
+missions.addMode('BRICKS', bricks.icon(), bricks.start);
 // Train mode: aboard the steam train at the station. HORN blows its whistle; the arrow button gets off.
 missions.addMode('TRAIN', 'assets/missions/train.jpg', () => {
   setGarage(false);
@@ -1080,6 +1087,12 @@ function loop(now) {
       camera.position.copy(desired);
       camera.lookAt(lookAt);
     }
+    update();
+    return;
+  }
+  if (bricks.on) {   // building: the city waits
+    engine(null);
+    bricks.update(raw, canvas.clientWidth / canvas.clientHeight);
     update();
     return;
   }
