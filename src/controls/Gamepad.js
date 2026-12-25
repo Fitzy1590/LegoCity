@@ -58,7 +58,7 @@ export function createPad(input) {
     return garage.hidden ? null : garage;
   }
 
-  const items = (root) => [...root.querySelectorAll('button, a[href], input, canvas'), ...(root === garage ? [$('#menu')] : [])]
+  const items = (root) => [...root.querySelectorAll('button, a[href], input, canvas[tabindex]'), ...(root === garage ? [$('#menu')] : [])]
     .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
   const centre = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function focus(el) {
@@ -76,8 +76,15 @@ export function createPad(input) {
       return close?.click();
     }
     if (!at) return focus(start);
+    // A map takes the arrows and the button for itself, to walk between its places.
+    if (at.padMove) {
+      if (move === 'ok') return at.padPick();
+      if (at.padMove(move)) return;
+    }
     if (move === 'ok') {
       at.click();
+      // Opening the garage's MAP tab goes straight onto the map.
+      if (at.dataset.tab === 'map') focus(root.querySelector('canvas[tabindex]'));
       return;
     }
     if (at.type === 'range' && (move === 'left' || move === 'right')) {
