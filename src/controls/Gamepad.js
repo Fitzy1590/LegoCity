@@ -151,7 +151,8 @@ export function createPad(input) {
       // Building bricks: the view button looks round, and Y only takes a brick off.
       const bricking = document.body.classList.contains('bricking');
       if (hit(8)) bricking ? send('keydown', 'KeyV') : view();
-      if (hit(3) && !bricking) walk();
+      // In a flying plane, or on the way down, triangle is EJECT / PARACHUTE only.
+      if (hit(3) && !bricking && $('#eject')?.hidden !== false && !document.body.classList.contains('ejecting')) walk();
     }
     hold(want);
     before = down;
