@@ -1,4 +1,5 @@
 import { createLifts, ROOF_VIEW } from './world/Lifts.js';
+import { isMobile } from './gfx/LegoGraphicsPipeline.js';
 import { createTapWalk } from './controls/TapWalk.js';
 import { createHorses, RIDE_VIEW } from './vehicle/Horses.js';
 import * as THREE from 'three';
@@ -1295,7 +1296,20 @@ requestAnimationFrame(tick);
 // The next frame is asked for first, so one failed frame cannot freeze the game.
 function tick(now) {
   requestAnimationFrame(tick);
-  loop(now);
+  if (!spare(now)) loop(now);
+}
+
+// On a 120 Hz phone or tablet every other screen refresh is left alone: an even 60 looks smoother than an
+// uneven 70 to 100, and the chip stays cool, so it does not slow itself down after a few minutes.
+const PHONE = isMobile();
+let refreshed = 0, quick = 0, due = 0;
+function spare(now) {
+  quick = quick * 0.95 + (now - refreshed < 10 ? 0.05 : 0);   // the share of refreshes under 10 ms apart
+  refreshed = now;
+  if (!PHONE || quick < 0.3) return false;
+  if (now < due - 3) return true;
+  due = Math.max(due + 1000 / 60, now + 8);
+  return false;
 }
 
 // One frame on foot: the city carries on around the walker, and the vehicle waits.

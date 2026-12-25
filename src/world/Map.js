@@ -10,6 +10,7 @@ const LAND = '#3f9b3f';
 
 export function createMap(canvas, car, travel) {
   canvas.width = canvas.height = 720;
+  canvas.tabIndex = 0;   // so a controller or the keyboard can land on it
   const g = canvas.getContext('2d'), W = canvas.width;
   // North (+z is the way the car first faces) is drawn at the top, so left stays left.
   const px = (x) => ((VIEW - x) / (2 * VIEW)) * W, pz = (z) => ((VIEW - z) / (2 * VIEW)) * W, size = (v) => (v / (2 * VIEW)) * W;
@@ -77,6 +78,9 @@ export function createMap(canvas, car, travel) {
     return true;
   }
 
+  // The place a controller or the arrow keys are on, ringed in yellow while the map has focus.
+  let cursor = null;
+  const same = (a, b) => a && a.name === b.name && a.x === b.x && a.z === b.z;
   function draw() {
     labels.length = 0;
     g.fillStyle = LAND;
@@ -127,6 +131,7 @@ export function createMap(canvas, car, travel) {
     // Names go under their picture, or above or beside it: TOKYO's and LEGO CITY's first and big,
     // then the themed towns, then the rest. A name is never put nearer another picture than its own.
     shown.forEach((s) => labels.push([s.u - R, s.v - R, R * 2, R * 2]));
+<<<<<<< HEAD
     const rank = (s) => (s.place === 'neon' ? 0 : s.place === 'city' ? 1 : THEMES.some((t) => t.id === s.place) ? 2 : 3);
     [...shown].sort((a, b) => rank(a) - rank(b)).forEach((s) => {
       const big = rank(s) < 2, tall = big ? 34 : 23;
@@ -141,20 +146,72 @@ export function createMap(canvas, car, travel) {
         return (strict || !shown.some((o) => o !== s && gap(o, u, v) < 1)) && label(s.name, u, v, big, s);
       })));
     });
+=======
+    const city = shown.find((s) => s.place === 'city');
+    [-48, 50, -84, 86, 122, -120, 158, -156].some((dy) => [0, -80, 80].some((dx) => label('LEGO CITY', city.u + dx, city.v + dy, true)));
+    shown.filter((s) => s !== city).forEach((s) => [[0, R + 13], [0, -R - 13], [R + 62, 0], [-R - 62, 0]].some(([dx, dy]) => label(s.name, s.u + dx, s.v + dy)));
+    towns.forEach((t) => label(t.name, px(t.x), pz(t.z)));
+
+    const ringed = document.activeElement === canvas && shown.find((s) => same(cursor, s));
+    if (ringed) {
+      g.beginPath();
+      g.arc(ringed.u, ringed.v, R + 10, 0, Math.PI * 2);
+      g.lineWidth = 8;
+      g.strokeStyle = '#ffe600';
+      g.stroke();
+      labels.length = 0;
+      label(ringed.name, ringed.u, ringed.v + (ringed.v < W - 80 ? R + 30 : -R - 30), true);
+    }
+
+>>>>>>> origin/main
     // You are here.
     const u = Math.max(14, Math.min(W - 14, px(car.state.x))), v = Math.max(14, Math.min(W - 14, pz(car.state.z)));
     circle(u, v, 15, '#fff');
     circle(u, v, 11, '#e0201a');
   }
 
+  const world = (p) => VIEW - (p / W) * 2 * VIEW;
+  const go = (u, v, place) => travel(world(u), world(v), place);
+  // Start on the place nearest to where you are.
+  canvas.addEventListener('focus', () => {
+    const u = px(car.state.x), v = pz(car.state.z), far = (s) => Math.hypot(s.u - u, s.v - v);
+    if (!shown.some((s) => same(cursor, s))) cursor = [...shown].sort((a, b) => far(a) - far(b))[0];
+    draw();
+  });
+  canvas.addEventListener('blur', () => draw());
+  // Step to the next place that way. False at the map's edge, so the focus can move off it.
+  canvas.padMove = (way) => {
+    const at = shown.find((s) => same(cursor, s));
+    if (!at) return false;
+    const flat = way === 'left' || way === 'right', sign = way === 'left' || way === 'up' ? -1 : 1;
+    let best = null, score = Infinity;
+    for (const s of shown) {
+      const along = (flat ? s.u - at.u : s.v - at.v) * sign, across = Math.abs(flat ? s.v - at.v : s.u - at.u);
+      if (along > 4 && along + across * 2 < score) { best = s; score = along + across * 2; }
+    }
+    if (!best) return false;
+    cursor = best;
+    draw();
+    return true;
+  };
+  canvas.padPick = () => {
+    const at = shown.find((s) => same(cursor, s));
+    if (at) go(at.x, at.z, at.place);
+  };
+
   canvas.addEventListener('click', (e) => {
     const box = canvas.getBoundingClientRect();
     const u = ((e.clientX - box.left) / box.width) * W, v = ((e.clientY - box.top) / box.height) * W;
+<<<<<<< HEAD
     const closest = (reach) => shown.filter((s) => Math.hypot(s.u - u, s.v - v) < reach).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];
     const named = labels.find((l) => l.of && u > l[0] && u < l[0] + l[2] && v > l[1] && v < l[1] + l[3]);
     const near = closest(25) || named?.of || closest(40);
     const at = (p) => VIEW - (p / W) * 2 * VIEW;
     travel(at(u), at(v), near?.place);
+=======
+    const near = shown.filter((s) => Math.hypot(s.u - u, s.v - v) < 40).sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];
+    go(u, v, near?.place);
+>>>>>>> origin/main
   });
   return { draw };
 }
