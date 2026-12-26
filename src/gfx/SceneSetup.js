@@ -182,6 +182,11 @@ export function createScene(canvas) {
   // Lamps, windows, sirens and flames glow at night, and by day with EFFECTS on.
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.4, 0.85);
   bloom.enabled = false;
+  // One broken or endlessly bright pixel, blurred by the glow, blacks out the whole picture on some
+  // graphics chips: the glow never reads one.
+  const high = bloom.materialHighPassFilter;
+  high.fragmentShader = high.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );',
+    'vec4 texel = texture2D( tDiffuse, vUv );\n\t\t\ttexel = any( isnan( texel ) ) || any( isinf( texel ) ) ? vec4( 0.0 ) : min( texel, vec4( 16.0 ) );');
   // EFFECTS: contact shadows, the round lens blur and daytime glow.
   const contact = createContactShadows();
   let rich = false;
@@ -197,10 +202,10 @@ export function createScene(canvas) {
   document.getElementById('effects').hidden = CEL;
   bindCelSwitch();
   let width = 1, height = 1;
-  let night = false, shown = scene, eye = camera;
+  let night = false, dusk = false, shown = scene, eye = camera;
   // By day only what is brighter than a sunlit white wall may glow.
   function setBloom() {
-    bloom.enabled = shown === scene && tier !== 'LOW' && (night || rich);
+    bloom.enabled = shown === scene && tier !== 'LOW' && !dusk && (night || rich);
     bloom.threshold = night ? 1.1 : 1.6;
   }
 
@@ -282,6 +287,14 @@ export function createScene(canvas) {
     const lamp = createBrickMaterial('lamp');
     lamp.emissive.set(night ? 0xc89030 : 0x8a6a20);
     lamp.emissiveIntensity = night ? 0.9 : 1;
+  }
+
+  // Neon Tokyo and Spooky Hollow go without the glow pass: their lights are already bright, and the
+  // screen went black there on a Windows handheld.
+  function setDusk(on) {
+    dusk = on;
+    setBloom();
+    applySize();
   }
 
   // Swap what is drawn: the city or the garage. Bloom stays a city-only effect.
@@ -368,5 +381,5 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   resize();
 
-  return { renderer, scene, camera, update, precompile, warm, resize, follow, setBlur, toggleNight, showScene, environment: env };
+  return { renderer, scene, camera, update, precompile, warm, resize, follow, setBlur, toggleNight, setDusk, showScene, environment: env };
 }
