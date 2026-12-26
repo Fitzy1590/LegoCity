@@ -1,4 +1,8 @@
 {
+  "model": "opusplan",
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "haiku"
+  },
   "outputStyle": "concise",
   "permissions": {
     "deny": [

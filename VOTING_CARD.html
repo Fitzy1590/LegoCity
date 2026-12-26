@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lego City vote, Phase 1</title>
+<meta name="claude:search" content="A voting page for the next changes to a children's brick driving game. Tap picture cards to pick ideas, then send the votes. Dark cards with simple concept sketches.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0f172a;color:#f1f5f9;font:16px/1.5 Inter,system-ui,sans-serif;padding:16px 16px 216px;max-width:560px;margin-inline:auto}
+h1{font:700 26px/1.2 Outfit,system-ui,sans-serif;margin:8px 0}h2{font:700 19px Outfit,system-ui,sans-serif;margin:32px 0 8px;color:#00f2fe}p{margin:0 0 8px;color:#cbd5e1}
+.card{display:block;width:100%;text-align:left;background:#1e293b;color:inherit;font:inherit;border:3px solid #334155;border-radius:16px;padding:0 0 8px;margin:0 0 16px;overflow:hidden;cursor:pointer}
+.card svg{display:block;width:100%;height:auto;background:#8ecbff}.card>span{display:block;padding:0 16px}
+.t{font-weight:700;font-size:18px;margin-top:8px}.m{color:#94a3b8;font:13px 'JetBrains Mono',monospace}
+.card>.r{margin:8px 16px 0;padding:4px 8px;border-left:4px solid #f59e0b;color:#fcd34d;font-size:14px}
+.card>.v{margin:8px 16px 0;padding:0;line-height:48px;border-radius:8px;text-align:center;background:#334155;font-weight:700}
+.card[aria-pressed=true]{border-color:#10b981}.card[aria-pressed=true]>.v{background:#10b981;color:#04210f}
+footer{position:fixed;inset:auto 0 0;background:#0b1222;border-top:2px solid #334155;padding:8px 16px 16px}
+footer div{max-width:528px;margin:auto;display:flex;flex-wrap:wrap;gap:8px}
+footer button{flex:1;min-height:48px;border:0;border-radius:8px;font:700 15px system-ui;background:#00f2fe;color:#04212a;cursor:pointer}
+footer .alt{background:#334155;color:#fff}footer .rec{flex-basis:100%;background:#f59e0b;color:#241500}
+#msg{width:100%;font-size:14px;color:#cbd5e1}textarea{width:100%;display:none;background:#1e293b;color:#fff;border:1px solid #334155;border-radius:8px}
+</style>
+</head>
+<body>
+<h1>What next for Lego City?</h1>
+<p>Tap every idea you want, then press <b>Send my votes</b>. Recommended ones are marked in amber.</p>
+<p class="m">Sketches, not screenshots. Nothing is built until you vote.</p>
+<div id="list"></div>
+<footer><div><span id="msg" role="status">0 picked</span><button class="rec" id="rec">Pick the recommended</button><button id="send">Send my votes</button><button id="copy" class="alt">Copy my picks</button><textarea id="out" rows="4" readonly></textarea></div></footer>
+<script>
+// Sketch pieces on a 320 x 130 picture.
+const box=(x,y,w,h,c,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const line=(d,c,w=6)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const say=(x,y,t,c='#0f172a',s=14)=>`<text x="${x}" y="${y}" font-family="system-ui" font-weight="800" font-size="${s}" text-anchor="middle" fill="${c}">${t}</text>`;
+const road=box(0,88,320,42,'#4a4f57',0)+line('M10 109h300','#fff',3).replace('/>',' stroke-dasharray="18 14"/>');
+const car=(x,y,c='#c91a09',k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${box(-28,-14,56,20,c)+box(-14,-27,28,15,'#9fd8ff')+dot(-17,8,8,'#111827')+dot(17,8,8,'#111827')}</g>`;
+const go=(x,y,r)=>dot(x,y,r,'#287f46')+line(`M${x-r/2} ${y+r/4}l${r/2}-${r/2} ${r/2} ${r/2}`,'#fff',r/5);
+const hand=(x,y)=>`<path d="M${x} ${y}q6-6 10 2l8 22h-18l-12-12q-2-7 6-5l4 3z" fill="#f2cd37" stroke="#0f172a" stroke-width="3"/>`;
+const tower=(x,h,c)=>box(x,88-h,30,h,c,2)+[0,1,2].map(i=>box(x+6,94-h+i*16,18,7,'#9fd8ff',1)).join('');
+const groups=[
+['Easier for a 4-year-old',[
+['autogo','AUTO GO switch','A grown-up turns it on. The car rolls by itself and your child only steers.','Small',1,road+car(150,96)+line('M190 90h50m-12-10 14 10-14 10','#10b981')+box(20,18,96,34,'#10b981',17)+say(68,40,'AUTO GO','#04210f')],
+['bigbtn','Bigger driving buttons','Larger GO, horn and boost, and a much bigger GO in the garage.','Small',1,road+car(80,96)+go(258,62,48)+dot(166,58,22,'#f59e0b')],
+['calm','Little-kid calm setting','One switch turns off monsters, enemies and disasters.','Small',1,road+car(160,96)+dot(60,44,24,'#8a3fc0')+dot(52,40,4,'#f2cd37')+dot(68,40,4,'#f2cd37')+line('M34 18l52 52','#c91a09',9)],
+['hint','Pointing hand when stuck','If nothing is touched for a while, a hand taps the button to press.','Small',1,road+car(80,96)+go(240,54,30)+hand(246,62)]]],
+['More to do',[
+['friend','A friend and a place to go','A passenger who reacts, and a picture destination with a party when you arrive.','Medium',0,road+car(90,96)+dot(96,58,9,'#f2cd37')+box(240,40,50,48,'#e4cd9e',2)+box(234,30,62,12,'#c91a09',2)+dot(250,16,6,'#10b981')+dot(286,22,6,'#f59e0b')],
+['boat','Drive into water and float','The car turns into a boat instead of bouncing back.','Medium',0,box(0,70,160,60,'#4a4f57',0)+box(160,88,160,42,'#2f9be8',0)+car(70,78)+line('M150 62q30-30 62 4','#10b981')+`<path d="M218 92h66l-10 18h-46z" fill="#c91a09"/>`+box(236,74,28,18,'#9fd8ff')],
+['bigcar','Bigger vehicle on screen','The camera sits closer so the car is easy to follow in a busy city.','Small',0,tower(10,50,'#0055bf')+tower(280,66,'#8a3fc0')+road+car(160,86,'#c91a09',1.9)],
+['bedtime','Bedtime ending','Optional. After a set time the car drives home and goes to sleep.','Small',0,box(0,0,320,130,'#1e1b4b',0)+dot(270,30,18,'#f2cd37')+dot(262,25,16,'#1e1b4b')+road+car(150,96)+say(204,62,'z z z','#fff',20)]]],
+['Smoother and safer',[
+['hitch','No pause on first visits','Prepare each new area ahead, so arriving somewhere new does not stutter.','Medium',1,road+tower(200,46,'#0055bf')+tower(240,70,'#c91a09')+car(70,96)+line('M112 70h60m-12-10 14 10-14 10','#10b981')],
+['recover','Black screen fixes itself','If the graphics chip drops out, the game reloads where you were.','Small',1,box(20,20,110,80,'#05070d',8)+line('M146 60h34m-12-10 14 10-14 10','#10b981')+box(196,20,110,80,'#8ecbff',8)+box(196,70,110,30,'#4a4f57',0)+car(250,74,'#c91a09',.8)],
+['startup','Faster start','Show the garage sooner and load the rest behind it.','Medium',0,box(70,54,180,22,'#334155',11)+box(70,54,130,22,'#10b981',11)+car(160,40)]]],
+['Behind the scenes',[
+['ci','Automatic checks on every change','GitHub runs the tests before anything goes live.','Small',1,[0,1,2].map(i=>dot(70+i*90,60,26,'#10b981')+line(`M${58+i*90} 60l9 9 16-18`,'#fff',6)).join('')],
+['tidy','Tidy old files','Remove the old preview page and update stale notes.','Small',0,box(60,30,80,80,'#e2e8f0')+box(74,20,80,80,'#fff')+line('M88 40h52M88 56h52M88 72h34','#64748b',5)+line('M190 66h30m-10-9 12 9-12 9','#0f172a')+box(238,40,46,56,'#475569')],
+['split','Split the two biggest files','Makes later changes safer. No change you would see.','Large',0,box(30,20,80,90,'#475569')+line('M128 65h40m-12-10 14 10-14 10','#0f172a')+[0,1,2].map(i=>box(190,20+i*32,100,26,'#475569')).join('')],
+['skills','Install the token-saving skills','Third-party instructions for Claude. Their savings figures are untested, so I advise against it.','Small',0,box(100,28,120,76,'#e2e8f0')+say(160,78,'?','#b45309',48)]]]];
+const all=groups.flatMap(g=>g[1]);
+const list=document.getElementById('list'),msg=document.getElementById('msg'),picked=new Set();let db=null,touched=false;
+for(const[head,items]of groups){
+  list.insertAdjacentHTML('beforeend',`<h2>${head}</h2>`);
+  for(const[id,name,what,size,rec,art]of items)list.insertAdjacentHTML('beforeend',`<button type="button" class="card" data-id="${id}" aria-pressed="false"><svg viewBox="0 0 320 130" aria-hidden="true">${art}</svg><span class="t">${name}</span><span>${what}</span><span class="m">Size: ${size}</span>${rec?'<span class="r"><b>RECOMMENDED</b></span>':''}<span class="v">Tap to vote</span></button>`);
+}
+const cards=[...document.querySelectorAll('.card')],known=new Set(all.map(i=>i[0]));
+const keep=ids=>{picked.clear();[ids].flat().filter(i=>known.has(i)).forEach(i=>picked.add(i))};
+try{keep(JSON.parse(localStorage.picksP1||'[]'))}catch(e){}
+function draw(note){
+  cards.forEach(c=>{const on=picked.has(c.dataset.id);c.setAttribute('aria-pressed',on);c.querySelector('.v').textContent=on?'Voted':'Tap to vote'});
+  msg.textContent=picked.size+' picked'+(note?'. '+note:'');
+}
+function changed(){touched=true;try{localStorage.picksP1=JSON.stringify([...picked])}catch(e){}draw('Not sent yet')}
+cards.forEach(c=>c.onclick=()=>{picked.has(c.dataset.id)?picked.delete(c.dataset.id):picked.add(c.dataset.id);changed()});
+document.getElementById('rec').onclick=()=>{all.filter(i=>i[4]).forEach(i=>picked.add(i[0]));changed()};
+const text=()=>'My votes: '+(all.filter(i=>picked.has(i[0])).map(i=>i[1]).join('; ')||'none');
+const show=()=>{const o=document.getElementById('out');o.style.display='block';o.value=text();o.select()};
+document.getElementById('send').onclick=async()=>{
+  if(!db){show();return draw('Could not send from here. Copy this into the thread.')}
+  draw('Sending');
+  try{await db.doc('votes/picks').set({ids:[...picked],text:text(),at:new Date().toISOString()});draw('Saved. Now type "voted" in the thread.')}
+  catch(e){show();draw('Send failed. Copy this into the thread.')}
+};
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());draw('Copied. Paste it in the thread.')}catch(e){show()}};
+draw();
+(async()=>{try{db=await window.claude?.use('db');if(!db)return;const s=await db.doc('votes/picks').get();if(s.exists&&!touched){keep(s.data().ids);draw('Your saved votes')}}catch(e){}})();
+</script>
+</body>
+</html>
