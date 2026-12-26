@@ -34,7 +34,7 @@ import { createTownsfolk } from './world/Townsfolk.js';
 import { createChristmas } from './world/Christmas.js';
 import { createBrickMode } from './world/modes/BrickMode.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
-import { horn, note, FX } from './fx/Sound.js';
+import { horn, note } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
 import { engine, pop } from './fx/Engine.js';
 import { JUMPS } from './world/Jumps.js';
@@ -963,11 +963,14 @@ function aim(s, raw) {
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
+    // Only what lies in the box between car and camera can be in the way: the rest is skipped.
+    const x0 = Math.min(s.x, desired.x) - 2, x1 = Math.max(s.x, desired.x) + 2;
+    const z0 = Math.min(s.z, desired.z) - 2, z1 = Math.max(s.z, desired.z) + 2;
     // A lowered camera moves in closer before it has to rise over a building.
     if (sliders.values.tilt < 0) {
       let near = 1;
       for (const c of world.colliders) {
-        if (c.top < 15) continue;
+        if (c.top < 15 || c.maxX < x0 || c.minX > x1 || c.maxZ < z0 || c.minZ > z1) continue;
         for (let t = 0.2; t < near; t += 0.05) {
           const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
           if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) near = t;
@@ -977,7 +980,7 @@ function aim(s, raw) {
     }
     // Rise until the line from the car to the camera clears every building.
     for (const c of world.colliders) {
-      if (c.top < 15) continue;   // trees, lamps and parked cars stay in view
+      if (c.top < 15 || c.maxX < x0 || c.minX > x1 || c.maxZ < z0 || c.minZ > z1) continue;   // trees, lamps and parked cars stay in view
       for (let t = 0.2; t <= 1; t += 0.05) {
         const x = s.x + (desired.x - s.x) * t, z = s.z + (desired.z - s.z) * t;
         if (x > c.minX - 2 && x < c.maxX + 2 && z > c.minZ - 2 && z < c.maxZ + 2) {

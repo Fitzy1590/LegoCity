@@ -10,7 +10,7 @@ export const ARMED = { xwing: 0xff2a2a, tie: 0x35ff5a, falcon: 0x4fc3ff };
 const GUN = { speed: 260 }, MISSILE = { speed: 150, every: 0.7, radius: 26 };
 const LIFE = 1.6, BOLTS = 40, ROCKETS = 6;
 const BLAST_GAP = 0.22;   // seconds between fireballs, so rapid fire never stutters
-const RANGE = 240, CONE = 0.3;   // only things nearly dead ahead pull the aim
+const RANGE = 240;   // only things nearly dead ahead pull the aim
 // Each ship shoots its own way: all four wingtips at once, a fast green stream, a wide fat spray.
 const STYLE = {
   xwing: { every: 0.32, fan: 0, size: [1, 1, 1] },

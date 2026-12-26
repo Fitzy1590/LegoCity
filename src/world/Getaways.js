@@ -2,7 +2,7 @@
 // Each draws its own blocks; boxes and cylinders only, so they stay light to draw.
 import { THEMES, hash } from './Layout.js';
 import { isCanalLine } from './Canals.js';
-import { n, sides, pick, slab, gable, door, tree, car, lamp, palm } from './Cities.js';
+import { n, sides, pick, slab, gable, door, palm } from './Cities.js';
 
 const at = (id) => THEMES.find((t) => t.id === id);
 // Four spots in a block, clear of the roads round it.

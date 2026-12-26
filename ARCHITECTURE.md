@@ -1,33 +1,34 @@
 # Architecture
 
+Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
+
 ## Layout
-```
-index.html              PWA entry, loads src/main (Phase 2)
-manifest.json           PWA manifest
-PREVIEW.html            Standalone visual preview (CDN Three.js)
-src/
-  gfx/
-    LegoMaterials.js    Material factory (single source of plastic look)
-    SceneSetup.js       Renderer, scene, lights, tilt-shift camera
-  controls/
-    InputHandler.js     Touch + keyboard -> input events
-icons/                  PWA icons (placeholder in Phase 1)
-.claude/
-  settings.json         permissions.deny shield
-  rules/lego-engine.md  path-scoped rules
-```
+| Path | Holds |
+|---|---|
+| `index.html` | All screens and styles, import map, start-up watchdog |
+| `src/main.js` | Wires everything together and runs the frame loop and chase camera |
+| `src/gfx/` | Renderer, materials, textures, brick kit, set models, adaptive quality, post-processing |
+| `src/controls/` | Touch, keyboard, gamepad, tilt, button layout and sliders |
+| `src/vehicle/` | Vehicle physics, models, walker, heroes, horses |
+| `src/world/` | City streaming, landmarks, traffic, rail, weather, events |
+| `src/world/modes/` | One file per mini game |
+| `src/fx/` | Actions, weapons, sound, engines, effects, end screen |
+| `src/net/` | Two-device play; `Validate.js` checks incoming data |
+| `src/ui/` | Child-friendly menus and button pictures |
+| `sw.js` | Offline cache: network first, saved copy when the network fails or stalls |
+| `tools/` | `check.mjs`, `playtest.mjs`, asset bakers |
+| `tests/` | Logic tests (`node --test`) |
 
-## Module contracts
-- `LegoMaterials.js` exports `createBrickMaterial(colorKey)` and `PALETTE`. Returns a cached `MeshPhysicalMaterial`.
-- `SceneSetup.js` exports `createScene(canvas)` returning `{ renderer, scene, camera, update(dt), resize() }`.
-- `InputHandler.js` exports `createInput(target)` returning `{ state, on(event, fn), dispose() }`. State: `{ left, right, go, horn }` booleans.
+## Contracts
+- **Loop:** input state, then vehicle or walker physics, then world updates, then camera, then render.
+- **World:** `groundAt`, `colliders` (boxes `{minX,maxX,minZ,maxZ,top}`), `isWater`, `roadPoint`, `smash`.
+- **Modes:** `missions.addMode(name, picture, start)`; clean up through `ctx.onStop(fn)`.
+- **New vehicle:** model, garage button, thumbnail (`tools/thumbs.js`), `Scale.js`, engine and horn rows, `sw.js`.
+- **Two devices:** JSON messages with a type `t`. Positions must be finite numbers; names and looks
+  must pass `scrub()`.
+- **Saved on the device:** `localStorage` keys starting `legocity` (garage, settings, layout, points).
+  Every read survives a damaged or blocked store.
 
-## Data flow
-Input events -> InputHandler state -> (Phase 2) vehicle controller -> scene update -> render loop.
-
-## Runtime
-- Plain ES modules, importmap for `three`. No build step in Phase 1.
-- Service worker is Phase 2. Phase 1 manifest only.
-
-## Performance budget
-- 60 fps on mid-range tablet. Shadow map 1024. Pixel ratio capped at 2.
+## Data loading
+- Set models (`assets/models`) load on demand; a failed load is retried the next time it is asked for.
+- Sound samples load on the first touch.

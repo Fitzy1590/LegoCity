@@ -1,6 +1,6 @@
 import { Group } from 'three';
 import { createKit } from '../gfx/Kit.js';
-import { prop } from './Planes.js';
+import { gear, prop } from './Planes.js';
 
 // Four more aircraft, told apart by shape, in our own paint: no airline or maker markings.
 // Same conventions as the other models: face +z, ground at y 0.
@@ -34,18 +34,6 @@ function flying(kit, color, stripe, { span, chord, y, z = 0, sweep = 0.34, engin
     kit.box(color, s * span * 0.09, y + 1, tailAt - 1.5, span * 0.19, 0.6, chord * 0.55, 0, s * sweep, 0);
   });
   for (let i = 0; i < 4; i++) kit.box(stripe, 0, y + 1 + i * fin, tailAt - i * 1.1, 0.9, fin, 6 - i * 0.8);
-}
-
-// Wheels in their own group, so they can fold away in flight.
-export function gear(group, points, r) {
-  const own = createKit(), g = new Group();
-  g.userData.gear = true;
-  points.forEach(([x, z, top]) => {
-    own.box('grey', x, r, z, 0.7, top - r, 0.7);
-    own.wheel(x, r, z, r, r);
-  });
-  own.build(g);
-  group.add(g);
 }
 
 export function b737(kit, color = 'white', group) {

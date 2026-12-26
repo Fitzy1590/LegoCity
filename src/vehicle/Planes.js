@@ -1,9 +1,20 @@
 import { Group } from 'three';
-import { gear } from './Jets.js';
 import { createKit } from '../gfx/Kit.js';
 
 // More things to fly, small and big, plus the motorbike. Same conventions as the other
 // models: face +z, ground at y 0.
+
+// Wheels in their own group, so they can fold away in flight.
+export function gear(group, points, r) {
+  const own = createKit(), g = new Group();
+  g.userData.gear = true;
+  points.forEach(([x, z, top]) => {
+    own.box('grey', x, r, z, 0.7, top - r, 0.7);
+    own.wheel(x, r, z, r, r);
+  });
+  own.build(g);
+  group.add(g);
+}
 
 // A propeller: a red hub with two crossed blades. The vehicle turns anything marked userData.spin.
 export function prop(group, x, y, z, r) {

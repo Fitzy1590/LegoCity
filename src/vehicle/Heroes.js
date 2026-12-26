@@ -2,7 +2,6 @@
 // All original: their own names, shapes and colours.
 import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
-import { createKit } from '../gfx/Kit.js';
 import { fig } from './Accessories.js';
 import { GIANTS, createGiants } from './Giants.js';
 

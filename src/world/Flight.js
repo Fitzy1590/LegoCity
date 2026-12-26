@@ -20,7 +20,7 @@ const CSS = `
 `;
 
 export function createFlight(scene, { world, missions, jumpTo, ride, speak }) {
-  const home = world.runway, away = world.runway2;
+  const home = world.runway;
   // The way there: a smooth curve from just past one runway to short of the other.
   const curve = new THREE.CubicBezierCurve3(
     new THREE.Vector3(AIRPORT.x + 100, HEIGHT, AIRPORT.z), new THREE.Vector3(AIRPORT.x + 800, HEIGHT, AIRPORT.z),

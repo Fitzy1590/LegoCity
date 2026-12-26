@@ -1,6 +1,7 @@
 .claude/*
 !.claude/skills/
 !.claude/rules/
+!.claude/settings.json
 .impeccable/
 node_modules/
 dist/

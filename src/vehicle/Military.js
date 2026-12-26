@@ -1,7 +1,7 @@
 // The military garage: our own toy designs in khaki and grey, no insignia. All face +z.
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
-import { gear } from './Jets.js';
+import { gear } from './Planes.js';
 
 const wheels = (kit, zs, x = 4.8, r = 2.6) => [-x, x].forEach((px) => zs.forEach((z) => kit.wheel(px, r, z, r, 2.2)));
 function spinner(group, x, y, z, span) {

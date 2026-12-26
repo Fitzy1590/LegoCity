@@ -118,9 +118,9 @@ export function createPickups(scene, fixedLoops, say) {
           if (c.gone <= 0) draw(group, i, time * 3);
           return;
         }
-        const d = Math.hypot(c.x - s.x, c.z - s.z);
-        if (d > 220) return;
-        if (d < reach && Math.abs(c.y - s.y - 2) < reach) {
+        const dx = c.x - s.x, dz = c.z - s.z, d2 = dx * dx + dz * dz;   // no Math.hypot: it allocates, and this is every coin every frame
+        if (d2 > 220 * 220) return;
+        if (d2 < reach * reach && Math.abs(c.y - s.y - 2) < reach) {
           c.gone = BACK_AFTER;
           counter.textContent = ++count;
           note(988, 0, 0.07, 'square', 0.05);

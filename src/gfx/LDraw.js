@@ -7,7 +7,7 @@ const cache = new Map();
 let index;
 
 async function load(name) {
-  index ??= fetch(new URL('index.json', BASE)).then((r) => r.json());
+  index ??= fetch(new URL('index.json', BASE)).then((r) => r.json()).catch((e) => { index = undefined; throw e; });
   const { ranges } = (await index)[name];
   const res = await fetch(new URL(`${name}.bin.gz`, BASE));
   if (!res.ok) throw new Error(`Model ${name}: ${res.status}`);
@@ -100,7 +100,8 @@ export function castCoarsely(mesh) {
 // paint repaints colour groups: { range index: rgb }.
 // Mesh of a model, scaled to fit inside width x depth, standing on y = 0, turned by yaw.
 export async function loadModel(name, width, depth, yaw = 0, paint) {
-  if (!cache.has(name)) cache.set(name, load(name));
+  // A failed load is forgotten, so the model is tried again when it is next asked for.
+  if (!cache.has(name)) cache.set(name, load(name).catch((e) => { cache.delete(name); throw e; }));
   const model = await cache.get(name);
   const geo = colored(model, paint);
   if (!model.glass) geo.clearGroups();

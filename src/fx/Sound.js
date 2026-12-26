@@ -72,7 +72,6 @@ function hiss(at, dur, frequency, volume = 0.15, kind = 'bandpass') {
 }
 
 const tune = (notes, step, type, volume) => notes.forEach((f, i) => f && note(f, i * step, step * 0.9, type, volume));
-const twice = (pitches, dur, type, volume, gap = 0.05) => [0, dur + gap].forEach((at) => note(pitches, at, dur, type, volume));
 
 // Recorded engine and horn loops (assets/sounds/CREDITS.md), loaded on the first touch.
 export const SAMPLES = ['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto',

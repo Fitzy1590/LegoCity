@@ -5,7 +5,6 @@ import { createWeapons } from '../fx/Weapons.js';
 import { createArsenal, GUNS } from '../fx/Arsenal.js';
 import { createBoosters } from '../fx/Boosters.js';
 import { createPowers, BEASTS } from '../vehicle/Beasts.js';
-import { GIANTS } from '../vehicle/Giants.js';
 import { MOMENTS } from '../fx/Voices.js';
 
 export const ACTION = 1, MISSILE = 2, BOOST = 4;   // the buttons sent in each state message
