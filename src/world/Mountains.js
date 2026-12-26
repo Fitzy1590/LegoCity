@@ -262,5 +262,5 @@ export function createMountains(scene) {
     track(s);
   }
 
-  return { update };
+  return { update, prebuild: () => { if (!built) build(); } };
 }

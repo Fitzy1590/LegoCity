@@ -56,7 +56,8 @@ function dodge(f) {
     return { inside, edge };
   });
   const limit = (a) => around.reduce((r, { inside, edge }) => edge.reduce((v, e) => {
-    const away = TURN * Math.max(0, Math.abs(Math.atan2(Math.sin(a - e.t), Math.cos(a - e.t))) - 0.05);
+    if (inside ? e.r >= v : e.r <= v) return v;   // too far out to matter: skips most of a million sums at start-up
+    const d = a - e.t, away = TURN * Math.max(0, Math.abs(d - Math.round(d / (Math.PI * 2)) * Math.PI * 2) - 0.05);
     return inside ? Math.min(v, e.r + away) : Math.max(v, e.r - away);
   }, r), f(a));
   // Rounded off, so there are no sharp corners.

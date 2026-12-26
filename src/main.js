@@ -1086,7 +1086,8 @@ function loop(now) {
     engine(car.state);
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
-    if (++waited === 40) precompile();
+    if (++waited === 30) mountains.prebuild();   // built and its shaders compiled here, not on the first visit
+    if (waited === 40) precompile();
     if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm(waited - WARM_FROM, WARM_STEPS);
@@ -1463,6 +1464,22 @@ function stroll(dt, raw, now) {
   mountains.update(dt, walker.state, camera);
   pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
+
+// The graphics chip dropped out (a black screen): start again where the player was, once a minute at most.
+const LOST = 'legocity.lost';
+canvas.addEventListener('webglcontextlost', () => {
+  if (Date.now() - sessionStorage.getItem(LOST + 'At') < 60000) return;   // again so soon: leave it to three.js
+  const { x, z, heading } = car.state;
+  sessionStorage.setItem(LOST, JSON.stringify({ x, z, heading, driving: garageUI.hidden }));
+  sessionStorage.setItem(LOST + 'At', Date.now());
+  setTimeout(() => location.reload(), 1000);
+});
+const lost = JSON.parse(sessionStorage.getItem(LOST));
+if (lost?.driving) {
+  garageUI.querySelector('[data-drive]').click();
+  if (Math.abs(lost.x) < world.edge && Math.abs(lost.z) < world.edge) quickGo(lost);   // off-map arenas start at home
+}
+sessionStorage.removeItem(LOST);
 
 window.booted = true;
 document.getElementById('stuck')?.remove();
