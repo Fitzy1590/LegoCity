@@ -12,7 +12,8 @@
 - system-ui, weight 800 for controls. 24px labels, 48px garage title.
 
 ## Touch targets
-- Arrows 96px, action buttons 104px, HORN/BOOST 88px min. Corner buttons 60px.
+- Phones: arrows and pedals up to 96px (80px on short sideways screens), action buttons 60-88px, corner buttons 60px.
+- Large screens: arrows and pedals 132px, action buttons 104px.
 
 ## States
 - Active: translateY(4px) with reduced shadow.

@@ -25,6 +25,9 @@ for (const f of [...code, 'index.html', 'sw.js']) {
     if (!fs.existsSync(path.join(path.dirname(f), to))) problems.push(`${f} imports a missing file: ${to}`);
   }
 }
+// A module missing from the preload list only loads later than the rest, so keep the list whole.
+const page = fs.readFileSync('index.html', 'utf8');
+for (const f of code) if (!f.includes('vendor') && !page.includes(`modulepreload" href="${f.split(path.sep).join('/')}"`)) problems.push(`not preloaded in index.html: ${f}`);
 // A file on disk but not in git (.gitignore once hid build/) is missing from the live site.
 const tracked = new Set(execSync('git ls-files', { encoding: 'utf8' }).split('\n'));
 for (const f of needed) if (!tracked.has(f.split(path.sep).join('/'))) problems.push(`not in git: ${f}`);
