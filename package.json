@@ -2,7 +2,7 @@
   "name": "legocity",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.mjs && node tools/check.mjs",
+    "test": "node --test --test-reporter=dot tests/*.test.mjs && node tools/check.mjs",
     "playtest": "node tools/playtest.mjs"
   }
 }

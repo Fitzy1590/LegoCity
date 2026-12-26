@@ -59,3 +59,9 @@
 - [x] Smoke check in built-in browser: loads, renders, GO drives, collides with buildings
 - [ ] Not verified: service worker offline mode, touch on a real device, PNG icons
 - [ ] Not verified: Node or Playwright test run (no local Playwright browser installed)
+
+## Audit and vote, 2026-12-26
+- [x] `CLAUDE.md`, path rules in `.claude/rules/`, model routing in `.claude/settings.json`
+- [x] `SPEC.md` and `ARCHITECTURE.md` (the earlier phase notes above are history)
+- [x] `VOTING_CARD.html`
+- [ ] Waiting for the vote before any game code
