@@ -103,7 +103,7 @@ const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
 
 const canvas = document.getElementById('scene');
-const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, showScene, setBlur, environment } = createScene(canvas);
+const { renderer, scene, camera, follow, update, precompile, warm, toggleNight, setDusk, showScene, setBlur, environment } = createScene(canvas);
 // The top-right button switches between day and night.
 const nightButton = document.querySelector('[aria-label="Night"]');
 let night = localStorage.getItem('legocity.night') === 'on';
@@ -113,6 +113,7 @@ function neonLight(s) {
   const there = inNeon(s.x, s.z) || districtAt(s.x, s.z) === 'spooky';
   if (there === neonDusk) return;
   neonDusk = there;
+  setDusk(there);
   if (!night && !!scene.userData.night !== there) toggleNight();
 }
 nightButton.addEventListener('click', () => {
