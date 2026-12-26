@@ -87,7 +87,7 @@ export function createRainbow(scene, { world, traffic, enemies, effects, burst, 
       const c = world.colliders[i];
       if (c.wall) continue;
       const x = Math.max(c.minX, Math.min(s.x, c.maxX)), z = Math.max(c.minZ, Math.min(s.z, c.maxZ));
-      if (Math.hypot(x - s.x, z - s.z) > REACH) continue;
+      if ((x - s.x) ** 2 + (z - s.z) ** 2 > REACH * REACH) continue;
       world.smash(c, s, true);   // true: it is rebuilt once the player has gone
       world.colliders.splice(i, 1);
       down++;

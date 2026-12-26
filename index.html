@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <!-- Only the game's own scripts run; no plug-ins or rewritten base address. -->
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'">
   <meta name="theme-color" content="#C91A09">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -217,7 +219,7 @@
       #garage .paints { grid-template-columns: repeat(10, minmax(0, 44px)); gap: 4px; justify-content: center; width: 100%; }
       button.swatch { height: 44px; }
       #garage .cars { height: 138px; grid-auto-rows: 60px; }
-      #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
+      #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); overflow-x: auto; gap: 3px; }
       #garage .tabs .tab { font-size: 9px; }
       #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 10px; }
       button.block { width: 80px; height: 60px; font-size: 14px; }

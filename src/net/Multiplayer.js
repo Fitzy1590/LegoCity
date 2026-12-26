@@ -16,6 +16,7 @@ import { horn } from '../fx/Sound.js';
 import { createGhosts } from './Ghosts.js';
 import { createClock } from './Glide.js';
 import { canopy } from '../world/Eject.js';
+import { scrub } from './Validate.js';
 
 const PREFIX = 'legocity-v1-';   // keeps our ids apart from other users of the shared server
 const LENGTH = 5;
@@ -241,7 +242,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       }
       if (!!m.night !== !!scene.userData.night) toggleNight();
     } else if (m.t === 's' && sound(m)) {
-      theirs().at = m;
+      theirs().at = scrub(m);
       held = m.f | 0;
       // Once: a reconnect leaves the guest where they are. Not before the game has warmed up in the
       // garage, or driving out freezes while everything is prepared at once.

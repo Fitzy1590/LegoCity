@@ -1,39 +1,35 @@
-# LEGO City: Blocky Crash & Stunt, Specification
+# LEGO City: Blocky Crash & Stunt, specification
+
+What the game must keep doing. A change that breaks a line here is a regression.
 
 ## Product
-- Free, ad-free, 3D LEGO-style driving game for a 4-year-old.
-- Offline-ready PWA. Installable on tablet and desktop.
-- Input: touch (GO, LEFT, RIGHT, HORN) and keyboard (WASD, arrows).
+- Free, ad-free 3D brick driving game (PWA) for a 4-year-old, with a grown-up nearby.
+- Runs from GitHub Pages, installs to a phone or tablet, and plays offline once loaded.
+- Phones (portrait and landscape), tablets and desktop browsers. Touch, keyboard and gamepad.
 
-## Phases
-- Phase 1 (this phase): blueprint, scaffold, PWA shell, ABS plastic materials, tilt-shift camera, input layer, PREVIEW.html.
-- Phase 2: build execution (world, vehicle physics, collisions). Starts only after the user types PROCEED.
+## Rules for every screen
+- No words or pop-ups over the play area. Guidance is arrows, pictures and spoken mission goals.
+- No fail states. Missions have no countdown; progress shows as dots and stars.
+- The three-lines menu button is never hidden.
+- There is no steering helper.
+- Menu, game modes and garage open on six favourites; MORE (one press) shows the rest.
+- Driving buttons show pictures (`src/ui/Icons.js`).
+- Own designs for characters and art. Nothing that looks like another game's characters.
 
-## Phase 1 deliverables
-| Path | Purpose |
-|---|---|
-| `index.html` | Responsive PWA entry, meta tags, touch-safe viewport |
-| `manifest.json` | PWA manifest, standalone display, icons |
-| `src/gfx/LegoMaterials.js` | MeshPhysicalMaterial factory, palette, stud/seam normal maps |
-| `src/gfx/SceneSetup.js` | Scene, renderer, shadows, hemisphere + key light, tilt-shift camera |
-| `src/controls/InputHandler.js` | Touch buttons (44px+) and keyboard listener |
-| `PREVIEW.html` | Standalone Three.js preview with rotating LEGO vehicle |
-| `.claude/rules/lego-engine.md` | Path-scoped rules for engine files |
-| `.claude/settings.json` | permissions.deny shield for secrets, node_modules, dist, build |
+## Play
+- Garage: pick, paint and dress a vehicle, then drive out.
+- Free roam in a seeded, streamed city (`?seed=N` replays a map), with water, air, rail and mountains.
+- Walking with heroes, horses and giants.
+- Game modes from the GAME MODES chooser; each ends on a shared end screen.
+- Two players on two devices (`src/net/`).
 
-## Visual spec
-- Palette: Red #C91A09, Yellow #F2CD37, Blue #0055BF, Green #287F46, Road #1B1D22.
-- Material: MeshPhysicalMaterial, roughness 0.15, metalness 0.0, clearcoat 0.30, clearcoatRoughness 0.10, reflectivity 0.5.
-- Studs: raised cylinders on top faces, 2x4 brick grid with pitch 8 units, height 9.6 units.
-- Seams: thin dark recess on brick side edges via normal map.
-- Camera: 45 degree isometric-style tilt-shift, shallow depth of field faked by framing only in Phase 1.
-- Lights: key directional 1.8 with soft shadow map; hemisphere 0xffffff / 0x444444 at 0.8.
+## Performance
+- Aim: 60 frames a second on a phone. Resolution, shadows and view distance adapt to frame time.
 
-## Non-goals in Phase 1
-- No physics, no collisions, no audio synthesis, no levels, no save data.
+## Safety
+- Messages from the other device are untrusted and checked before use.
+- No accounts, no ads, no analytics, no secrets in the repository.
 
-## Acceptance (Phase 1)
-- PREVIEW.html opens offline from disk and shows a rotating brick vehicle with shadows.
-- index.html loads the scene module with no console errors.
-- Touch buttons and keys emit the same input events.
-- Install prompt works from manifest.json on a supporting browser.
+## Before shipping
+- `npm test` (logic tests and offline-file check) and `npm run playtest` (needs Playwright) pass.
+- The cache name in `sw.js` goes up and new game files are listed there.

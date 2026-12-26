@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createKit } from '../gfx/Kit.js';
 
 // The zoo: twelve animals in pens beside a path. On foot, walk up to one and a hand and its food
 // appear: pat it (F) or feed it (E). Six of them make up the tour, each with a happiness heart; when

@@ -441,7 +441,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     clock = 0; cool = 0; shown = 4; nitro = 0; slam = false;
     actionButton.textContent = trick(type)[1];
     document.getElementById('controls').classList.remove('armed');
-    hud.innerHTML = '';
+    hud.innerHTML = hud.said = '';
     document.body.append(hud);
   }
 
@@ -847,7 +847,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     racers.sort((a, b) => (a.finished || 99) - (b.finished || 99) || b.travelled - a.travelled);
     const lap = THREE.MathUtils.clamp(Math.floor(me.travelled / track.len) + 1, 1, laps);
     const text = `<b>${PLACES[place() - 1]}</b><span>LAP ${lap}/${laps}</span>`;
-    if (hud.innerHTML !== text) hud.innerHTML = text;
+    if (hud.said !== text) hud.innerHTML = hud.said = text;   // compare strings: reading innerHTML back is work every frame
 
     views.lens();
     riders.driver.visible = !views.first;
