@@ -33,3 +33,8 @@ What the game must keep doing. A change that breaks a line here is a regression.
 ## Before shipping
 - `npm test` (logic tests and offline-file check) and `npm run playtest` (needs Playwright) pass.
 - The cache name in `sw.js` goes up and new game files are listed there.
+
+## Art
+- Models are built from bricks in code or baked from LDraw sets. No AI asset service (Luke chose this on 2026-12-26 after a
+  Higgsfield review: its models carry colour in a texture, so smashing and garage paint would need conversion, and a
+  published 9,170-triangle example was 3.6 MB against 90 KB for the game's fire engine).
