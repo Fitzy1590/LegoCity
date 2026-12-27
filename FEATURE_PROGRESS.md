@@ -12,5 +12,13 @@ What must keep working is in `SPEC.md`.
 - [x] Token-saving skills (two installed; see `.claude/skills/README.md`)
 - Not voted: AUTO GO, bigger buttons, calm setting, pointing hand, friend trip, boat transform, bigger car, bedtime ending, splitting big files.
 
+## Vote, 2026-12-27
+- [x] Name is Brick City (the web address still says LegoCity)
+- [x] Train: opening the garage steps off
+- [x] MULTIPLAYER label and paint dots fit
+- [x] Carry on where you were
+- [x] Rainbow paint trail, balloon pop, three saved builds
+- Not voted: grown-up corner, coin shop, pointing hand, farm job.
+
 ## Still unchecked on real devices
 - Phone frame rate, offline install, black-screen recovery on the handheld.

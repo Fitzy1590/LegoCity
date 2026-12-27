@@ -1,7 +1,7 @@
 {
-  "name": "LEGO City: Blocky Crash & Stunt",
-  "short_name": "LEGO City",
-  "description": "Free, ad-free, offline 3D LEGO driving game.",
+  "name": "Brick City: Blocky Crash & Stunt",
+  "short_name": "Brick City",
+  "description": "Free, ad-free, offline 3D brick driving game.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

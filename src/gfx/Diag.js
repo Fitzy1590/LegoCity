@@ -29,11 +29,11 @@ export function createDiag(renderer, target, adaptive, tier) {
   document.body.append(box);
 
   const report = () => [
-    'LEGO City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu} (${tier})`,
+    'Brick City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu} (${tier})`,
     `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x`, '', ...log, '', ...errors,
   ].join('\n');
   box.addEventListener('click', async () => {
-    const file = new File([report()], 'legocity-speed.txt', { type: 'text/plain' });
+    const file = new File([report()], 'brickcity-speed.txt', { type: 'text/plain' });
     if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
     a.click();

@@ -12,6 +12,9 @@ import { STATION, chooseRide } from './world/Coaster.js';
 import { CITY, DESERT, FREEWAY, LANDMARKS, MANSIONS, NEON, DANGER, inNeon, MOUNTAINS, RIVER, inMountains, THEMES, districtAt } from './world/Layout.js';
 import { createEffects } from './fx/Effects.js';
 import { createTyres } from './fx/Tyres.js';
+import { createTrail } from './fx/PaintTrail.js';
+import { createBalloons } from './world/Balloons.js';
+import { createSaved } from './ui/Saved.js';
 import { createCrash } from './fx/Crash.js';
 import { createSmash } from './world/Smash.js';
 import { createVehicle } from './vehicle/Vehicle.js';
@@ -132,6 +135,7 @@ const car = createVehicle(scene);
 const burst = createBrickBurst(scene);
 const effects = createEffects(scene);
 const tyres = createTyres(scene);
+const trail = createTrail(scene, document.getElementById('trail'));
 const crash = createCrash(scene, { effects, burst });
 world.smash = createSmash(scene, burst);
 world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
@@ -422,13 +426,23 @@ function setGarage(open) {
   pit?.stop();
   setDive(false);
   replay.cancel();
-  if (open) { missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
+  if (open) { railway.quit(); missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
   if (open) choose();
 }
 if (saved.car) car.setType(picked, paint[picked]);
+// Three saved builds, on the garage's SAVED tab.
+createSaved(garageUI, picture, {
+  get: () => ({ car: picked, paint: paint[picked], driver, sticker, pet, build: { ...build } }),
+  set: (s) => {
+    picked = s.car; paint[picked] = s.paint; ({ driver, sticker, pet } = s);
+    Object.assign(build, s.build);
+    choose();
+    beep();
+  },
+});
 label();
 // The three-lines menu holds every setting. The game waits while it is open.
 const settings = document.getElementById('settings');
@@ -657,6 +671,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects, { car, world });
+const balloons = createBalloons(scene, { world, burst, onPop: () => { pickups.addGold(1); pop(); } });
 const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
@@ -1220,6 +1235,8 @@ function loop(now) {
   gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
   tyres.update(dt, car, input.state, !railway.driving);
+  trail.update(car.state, !railway.driving);
+  balloons.update(dt, car.state, roaming && !kart.active && !moon?.phase);
   if (washing === 'in') MOMENTS.wash(0.3);
   if (washing === 'out') party.celebrate(s.x, s.y, s.z, s.heading);
   riders.follow(car.group, car.state.type);
@@ -1466,6 +1483,22 @@ function stroll(dt, raw, now) {
   mountains.update(dt, walker.state, camera);
   pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
+
+// Carry on where you were: the spot is noted while free driving and the car starts there next time.
+const WHERE = 'legocity.where';
+const onMap = (p) => Math.abs(p?.x) < world.edge && Math.abs(p?.z) < world.edge && !inOcean(p.x, p.z);
+try {
+  const at = JSON.parse(localStorage.getItem(WHERE));
+  if (onMap(at)) { const road = world.roadPoint(at.x, at.z); car.place(road.x, road.z, road.heading); }
+} catch { /* damaged save: start at home */ }
+function noteWhere() {
+  const s = car.state;
+  if (!garageUI.hidden || walking || railway.driving || moon?.phase || kart.active || dogfight.on || flight.on || !document.getElementById('mission').hidden) return;
+  if (FLIERS[s.type] || BOATS[s.type] || s.airborne || s.y > 3 || !onMap(s)) return;
+  keep(WHERE, JSON.stringify({ x: Math.round(s.x), z: Math.round(s.z) }));
+}
+setInterval(noteWhere, 2000);
+addEventListener('pagehide', noteWhere);
 
 // The graphics chip dropped out (a black screen): start again where the player was, once a minute at most.
 const LOST = 'legocity.lost';

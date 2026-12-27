@@ -414,5 +414,13 @@ export function createRailway(scene, effects, { car, world }) {
     rest = 0;
   }
 
-  return { update, horn, drive, get driving() { return driving >= 0; }, station: { x: STX - Math.sin(STH) * 30, z: STZ - Math.cos(STH) * 30, heading: STH } };
+  // The garage: step off beside the track, on the nearest road.
+  function quit() {
+    if (driving < 0) return;
+    const out = world.roadPoint(car.state.x, car.state.z);
+    car.place(out.x, out.z, out.heading);
+    leave();
+  }
+
+  return { update, horn, drive, quit, get driving() { return driving >= 0; }, station: { x: STX - Math.sin(STH) * 30, z: STZ - Math.cos(STH) * 30, heading: STH } };
 }

@@ -416,7 +416,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
   let shared = '';   // the join link behind the QR code
   async function share() {
     try {
-      if (navigator.share) await navigator.share({ title: 'Lego City', url: shared });
+      if (navigator.share) await navigator.share({ title: 'Brick City', url: shared });
       else { await navigator.clipboard.writeText(shared); say('Link copied.'); }
     } catch { /* closed without sharing */ }
   }

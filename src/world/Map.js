@@ -39,7 +39,7 @@ export function createMap(canvas, car, travel) {
   // [button, name, x, z, colour]
   const places = () => [
     ['neon', 'TOKYO', (NEON.x0 + NEON.x1) / 2, 0, '#d6249f'],
-    ['city', 'LEGO CITY', CITY.x, CITY.z, '#475569'],
+    ['city', 'BRICK CITY', CITY.x, CITY.z, '#475569'],
     ...THEMES.map((t) => [t.id, t.name, t.x, t.z, t.colour]),
     ['mansions', 'MANSIONS', MANSIONS.x, MANSIONS.z, '#4d7c0f'],
     ['danger', 'DANGER ZONE ARENA', DANGER.x, DANGER.z, '#b91c1c'],
@@ -129,7 +129,7 @@ export function createMap(canvas, car, travel) {
       const img = icon(s.place);
       if (img?.complete) g.drawImage(img, s.u - 16, s.v - 16, 32, 32);
     }
-    // Names go under their picture, or above or beside it: TOKYO's and LEGO CITY's first and big,
+    // Names go under their picture, or above or beside it: TOKYO's and BRICK CITY's first and big,
     // then the themed towns, then the rest. A name is never put nearer another picture than its own.
     shown.forEach((s) => labels.push([s.u - R, s.v - R, R * 2, R * 2]));
     const rank = (s) => (s.place === 'neon' ? 0 : s.place === 'city' ? 1 : THEMES.some((t) => t.id === s.place) ? 2 : 3);
