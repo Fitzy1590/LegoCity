@@ -1,6 +1,6 @@
-# Product: LEGO City: Blocky Crash & Stunt
+# Product: Brick City: Blocky Crash & Stunt
 
-Free, ad-free, offline 3D LEGO driving game (PWA) for a 4-year-old, played with touch or keyboard.
+Free, ad-free, offline 3D brick driving game (PWA) for a 4-year-old, played with touch or keyboard.
 
 ## Users
 - Primary: a 4-year-old using a phone (mainly), tablet or laptop, with a parent nearby.

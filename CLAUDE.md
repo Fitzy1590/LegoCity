@@ -1,4 +1,4 @@
-# Lego City
+# Brick City
 
 3D brick driving game for a 4-year-old. Plain ES modules and vendored three.js, no build step.
 Live from `main` on GitHub Pages: a merge to `main` is a release.

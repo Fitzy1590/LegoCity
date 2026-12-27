@@ -25,7 +25,7 @@ function road(x, z, along) {
   return null;
 }
 
-// Every named town but Lego City and Adelaide: its middle and how far out it reaches.
+// Every named town but Brick City and Adelaide: its middle and how far out it reaches.
 let named = null;
 export function namedTowns() {
   if (named) return named;
@@ -56,9 +56,9 @@ function places() {
     }
     return 0;
   });
-  ways('Lego City', CITY.x, CITY.z, 800);
-  ways('Lego City', CITY.x, CITY.z, 1400);
-  list.push({ x: 0, z: 20, along: 'z', town: 'Lego City' });   // in view at the start
+  ways('Brick City', CITY.x, CITY.z, 800);
+  ways('Brick City', CITY.x, CITY.z, 1400);
+  list.push({ x: 0, z: 20, along: 'z', town: 'Brick City' });   // in view at the start
   ways('Adelaide', ADELAIDE.x - (ADELAIDE.west + ADELAIDE.east) / 2, ADELAIDE.z + (ADELAIDE.south + ADELAIDE.north) / 2,
     (ADELAIDE.east - ADELAIDE.west) / 2 + 30, (ADELAIDE.north - ADELAIDE.south) / 2 + 30);
   // Neon Tokyo's arches stand on the streets beside the highways.
