@@ -1055,7 +1055,7 @@ document.getElementById('rain').addEventListener('click', () => friends.send({ t
 
 let waited = 0;   // frames spent in the garage
 // Getting the city ready behind the garage: ask for the shaders, then hand over the city a slice a frame.
-const WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
+const WARM_ASK = 40, WARM_FROM = 90, WARM_STEPS = 16, WARM_END = WARM_FROM + WARM_STEPS;
 let last = performance.now();
 // A yellow ring on the road under your own vehicle, to pick it out from the traffic.
 const halo = new THREE.Mesh(new THREE.RingGeometry(6.2, 7.4, 32).rotateX(-Math.PI / 2),
@@ -1088,7 +1088,8 @@ function loop(now) {
     world.city.update(car.state.x, car.state.z);
     if (++waited === 30) mountains.prebuild();   // built and its shaders compiled here, not on the first visit
     // Clearcoat on the driven vehicle is its own shader: ask for it now, not on the first Drive.
-    if (waited === 40) { gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]); precompile(); }
+    if (waited === WARM_ASK) gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
+    if (waited >= WARM_ASK && waited < WARM_ASK + WARM_STEPS) precompile(waited - WARM_ASK, WARM_STEPS);
     if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm(waited - WARM_FROM, WARM_STEPS);
