@@ -1,3 +1,5 @@
+import { ULTRA, ultraScale } from './Ultra.js';
+
 // Dynamic resolution scaling: picks the size the 3D picture is rendered at from real frame times.
 // Smoothness wins: it steps down quickly when frames are slow and creeps back up when they are not.
 const MIN = 0.75;          // render pixels per CSS pixel, the softest it may go
@@ -11,6 +13,11 @@ const KEY = 'legocity.scale';   // what this phone managed last time
 const WINDOW_MS = 500;
 
 export function createAdaptive(dpr, onChange, tier) {
+  if (ULTRA) {   // fixed: see Ultra.js
+    const scale = () => ultraScale(window.devicePixelRatio || dpr);
+    return { get scale() { return scale(); }, get output() { return scale(); }, get max() { return scale(); },
+      shadowEvery: 1, farView: true, fsr: false, msaa: true, rich: false, frame() {} };
+  }
   // The sharpest it renders. A phone stops at 1.7 and lets FSR make up the rest: at 2 it could not hold
   // 60 in a busy street, and the drop back showed.
   const area = tier === 'HIGH' || typeof screen === 'undefined' ? 0 : screen.width * screen.height;   // CSS pixels

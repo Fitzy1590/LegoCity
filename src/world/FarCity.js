@@ -4,6 +4,7 @@ import { adelaideBlock } from './AdelaideMap.js';
 import { CORE, EDGE, FREEWAY, districtAt, hash, roadsAt } from './Layout.js';
 import { themeBlock, themeGround } from './Themes.js';
 import { railBlocked } from './Rail.js';
+import { ULTRA } from '../gfx/Ultra.js';
 import { siteAt } from './Sites.js';
 import { LOTS, cityAt, lotAt, outline, special } from './Buildings.js';
 import { mansion } from './Estates.js';
@@ -17,7 +18,7 @@ const CHUNK = 120;
 export const REACH = 1100;   // two and a half times the distance the detailed city is built to
 const HEAVY = 20000;         // triangles; set models this big are not drawn beyond NEAR
 const NEAR = 320;
-const STUDS = 200;           // studs further than this are about a pixel: their bricks stay, they go
+const STUDS = ULTRA ? 600 : 200;           // studs further than this are about a pixel: their bricks stay, they go
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
