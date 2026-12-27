@@ -8,6 +8,7 @@ import { createAdaptive } from './Adaptive.js';
 import { createDiag } from './Diag.js';
 import { createUpscaler } from './Upscale.js';
 import { CEL, INK, bindCelSwitch } from './CelShaderEngine.js';
+import { ULTRA, bindUltraSwitch } from './Ultra.js';
 import { detectTier, createEffectsSwitch, createContactShadows } from './LegoGraphicsPipeline.js';
 
 // The one full-screen pass: draws the 3D picture up to the screen's own resolution. It sharpens
@@ -151,7 +152,8 @@ export function createScene(canvas) {
   const sun = new THREE.Vector3(-45, 70, 25);
   key.position.copy(sun);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  const sharp = ULTRA ? Math.min(4096, renderer.capabilities.maxTextureSize) : 2048;
+  key.shadow.mapSize.set(sharp, sharp);
   key.shadow.camera.left = -80;
   key.shadow.camera.right = 80;
   key.shadow.camera.top = 80;
@@ -201,6 +203,7 @@ export function createScene(canvas) {
   adaptive.rich = createEffectsSwitch(tier, (on) => { adaptive.rich = on && !CEL; applySize(); }) && !CEL;
   document.getElementById('effects').hidden = CEL;
   bindCelSwitch();
+  bindUltraSwitch();
   let width = 1, height = 1;
   let night = false, dusk = false, shown = scene, eye = camera;
   // By day only what is brighter than a sunlit white wall may glow.

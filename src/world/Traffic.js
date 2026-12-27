@@ -1,3 +1,4 @@
+import { ULTRA } from '../gfx/Ultra.js';
 import { sfHeight } from './SanFranHills.js';
 import { inOcean } from './Ocean.js';
 import { createClock } from '../net/Glide.js';
@@ -37,7 +38,7 @@ const KEEP_LEFT = 4, SCALE = 0.75;
 const HIT = 9;          // centre distance that counts as a collision
 const RESPAWN = 5;      // seconds before a wrecked car is replaced
 const FAR = 180;        // beyond this from the player a car is moved closer
-const DETAIL = 75;      // beyond this a car is drawn without studs or a shadow
+const DETAIL = ULTRA ? 200 : 75;      // beyond this a car is drawn without studs or a shadow
 const WAYS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 // A kit vehicle baked into one mesh (one draw call), plus the list of bricks it breaks into.

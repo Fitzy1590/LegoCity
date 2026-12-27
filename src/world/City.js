@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ULTRA } from '../gfx/Ultra.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createKit, S } from '../gfx/Kit.js';
 import { createStudTexture, groundDetail } from '../gfx/Textures.js';
@@ -26,8 +27,8 @@ import { themeBlock, themeGround, themeRoad } from './Themes.js';
 // The big outer world. It is built in 120-unit chunks around the car and taken down again behind it, so
 // its size costs nothing per frame. Layout.js decides what goes where, differently every load.
 const CHUNK = 120;
-const SHOW = 440;          // chunks are built inside this distance from the car
-const DROP = 620;          // and taken down beyond this
+const SHOW = ULTRA ? 660 : 440;   // chunks are built inside this distance from the car
+const DROP = ULTRA ? 840 : 620;          // and taken down beyond this
 const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
