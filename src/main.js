@@ -1087,7 +1087,8 @@ function loop(now) {
     // Build the city round the car now, one piece a frame, then hand it to the graphics chip.
     world.city.update(car.state.x, car.state.z);
     if (++waited === 30) mountains.prebuild();   // built and its shaders compiled here, not on the first visit
-    if (waited === 40) precompile();
+    // Clearcoat on the driven vehicle is its own shader: ask for it now, not on the first Drive.
+    if (waited === 40) { gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]); precompile(); }
     if (waited >= WARM_FROM && waited < WARM_END) {
       ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
       warm(waited - WARM_FROM, WARM_STEPS);
@@ -1352,7 +1353,7 @@ function spare(now) {
   refreshed = now;
   if (!PHONE || quick < 0.3) return false;
   if (now < due - 3) return true;
-  due = Math.max(due + 1000 / 60, now + 8);
+  due = Math.max(due + 1000 / 60, now + 13);   // after a late frame, no quick one to catch up: that shows
   return false;
 }
 

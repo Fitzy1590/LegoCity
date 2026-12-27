@@ -46,7 +46,7 @@ export function createAdaptive(dpr, onChange, tier) {
     if (now - first < SETTLE_MS || ms > 250 || hitch) return;
     total += ms;
     count++;
-    if (ms > 20) slow++;           // missed 60 frames a second
+    if (ms > 24) slow++;           // a missed refresh (25 ms or more); 20-23 ms is only timing jitter
     if (total < WINDOW_MS) return;
     const average = total / count, share = slow / count;
     total = count = slow = 0;

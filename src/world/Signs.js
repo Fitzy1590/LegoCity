@@ -111,6 +111,7 @@ export function createSigns(scene, world, burst) {
   }
 
   const dummy = new THREE.Object3D(), tint = new THREE.Color();
+  meshes.lamp.setColorAt(0, tint);   // a coloured lamp is its own shader: have it from the start, not on first Drive
   const down = new Map();   // post key -> seconds until it stands again
   let posts = [], lamps = [], cell = '', stale = true;
 
