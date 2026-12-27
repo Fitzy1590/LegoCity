@@ -325,9 +325,13 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
   // Asks for every shader of the city without waiting for them, where the browser can build them aside.
-  function precompile() {
+  // A share a call, like warm(): asking for them all at once froze a phone for over 400 ms.
+  function precompile(step, steps) {
+    const once = new Map();   // one mesh of each material and kind is enough to ask for its shader
+    scene.traverse((o) => { if (o.material) once.set([].concat(o.material).map((m) => m.id) + (o.isInstancedMesh ? (o.instanceColor ? 'c' : 'i') : o.isSkinnedMesh ? 's' : ''), o); });
+    const some = [...once.values()].filter((o, i) => i % steps === step);   // no lights: the scene's are counted already
     renderer.setRenderTarget(target);
-    renderer.compileAsync(scene, camera);
+    renderer.compileAsync({ traverse: (f) => some.forEach(f), traverseVisible: () => {} }, camera, scene);
     renderer.setRenderTarget(null);
   }
   // Draws the city once, out of sight behind the garage, so the graphics chip has every shape and
