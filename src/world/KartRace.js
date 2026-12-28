@@ -31,7 +31,7 @@ const POINTS = [6, 5, 4, 3, 2, 1];
 const PAINTS = ['blue', 'yellow', 'green', 'orange', 'white', 'lime'];
 const PACE = [30, 29, 28, 27, 26];
 // Weight in a shove: monsters and trucks push cars about; the motorbike gets pushed.
-const HEAVY = ['fire', 'garbage', 'digger', 'dozer', 'tipper', 'mixer', 'tanker', 'logger', 'flatbed', 'snowplough', 'tractor', 'bus', 'bendybus', 'firemonster'];
+const HEAVY = ['fire', 'garbage', 'digger', 'dozer', 'tipper', 'mixer', 'tanker', 'logger', 'flatbed', 'snowplough', 'tractor', 'bus', 'bendybus', 'firemonster', 'semi', 'fridge', 'bdouble', 'cattletrain', 'fueltrain', 'oretrain', 'graintrain', 'logtruck', 'cartransporter', 'lowloader'];
 const weight = (type) => (MONSTERS.includes(type) ? 3 : HEAVY.includes(type) ? 2 : type === 'motorbike' ? 0.6 : 1);
 const PLACES = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 

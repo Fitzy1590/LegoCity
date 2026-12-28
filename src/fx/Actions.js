@@ -1,6 +1,7 @@
 import { RACE_SPECS } from '../vehicle/Racers.js';
 import { DRAGON_TYPES } from '../vehicle/Dragons.js';
 import { MORE_TANKS } from '../vehicle/MoreTanks.js';
+import { HAULERS } from '../vehicle/HaulerList.js';
 import * as THREE from 'three';
 import { FX, TRICKS } from './Sound.js';
 import { RIGS } from './Rigs.js';
@@ -35,6 +36,15 @@ export const ACTIONS = {
   snowplough: { label: 'SNOW', sound: 'snow', time: 4, spray: { from: [0, 0.2, 1], v: [24, 18, 10], colors: [0xffffff, 0xdcefff], shape: 'ball', rate: 90, size: 1.6 } },
 };
 ACTIONS.purple = ACTIONS.red;
+// The long haul trucks' buttons, by the action named in vehicle/Haulers.js.
+const HAUL = {
+  lights: { label: 'BEACONS', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040] },
+  crates: ACTIONS.flatbed, logs: ACTIONS.logger, spray: ACTIONS.tanker,
+  ore: { ...ACTIONS.tipper, spray: { ...ACTIONS.tipper.spray, colors: [0x7d3b23, 0x6b3f26] } },
+  grain: { ...ACTIONS.tipper, label: 'POUR', spray: { ...ACTIONS.tipper.spray, colors: [0xf2cd37, 0xe4cd9e], shape: 'ball' } },
+  moo: { label: 'MOO', sound: 'beeper', time: 3 },
+};
+for (const [type, spec] of Object.entries(HAULERS)) ACTIONS[type] = HAUL[spec.action];
 // Pull up, kneel to the kerb, open the doors and let brick people hop on and off.
 ACTIONS.bus = ACTIONS.bendybus = { label: 'DOORS', sound: 'ding', time: 5, kneel: 0.07 };
 // Squash down on the springs, then fly right over the rooftops.

@@ -6,6 +6,8 @@ import { RACE_SPECS } from './Racers.js';
 import { FLIERS } from './Plane.js';
 import { BOATS, sailBoat } from './Boats.js';
 import { sizeOf } from './Scale.js';
+import { trail } from './Haulers.js';
+import { HAULERS } from './HaulerList.js';
 import { MONSTERS } from './MonsterJam.js';
 import { SPRINGS } from '../world/Party.js';
 
@@ -330,6 +332,7 @@ export function createVehicle(scene, type = 'red') {
       state.tailing = state.heading - bend;
       for (const o of group.children) if (o.userData.trailer) o.rotation.y = -bend;
     }
+    if (state.type in HAULERS) trail(group, state.heading, state.speed, state.size || 1, dt);
     if (state.type === 'motorbike') {   // lean into the bends
       const want = -turn * 0.45 * Math.min(1, Math.abs(state.speed) / 20);
       state.lean = (state.lean || 0) + (want - (state.lean || 0)) * Math.min(1, dt * 6);

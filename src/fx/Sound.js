@@ -2,6 +2,7 @@
 
 let ctx = null, noiseBuffer = null, master = null;
 import { MORE_TANKS } from '../vehicle/MoreTanks.js';
+import { HAULERS } from '../vehicle/HaulerList.js';
 const buses = {}, levels = { sound: 1, music: 1 };
 
 // Everything goes through one limiter, so engines, music and blasts never clip together.
@@ -233,6 +234,8 @@ export const HORNS = {
 };
 
 // The famous tanks: each its own blast of the horn.
+// Air horns, each truck a touch different.
+Object.keys(HAULERS).forEach((type, i) => { HORNS[type] = honk('ship', [0.8 + i * 0.05, 1 + i * 0.06], ONE(1), 0.35); });
 Object.keys(MORE_TANKS).forEach((type, i) => {
   HORNS[type] = honk(['blare', 'signal', 'ship', 'beep', 'siren', 'bell'][i % 6], 0.38 + i * 0.047, [ONE(0.8), TWO(0.2, 0.07), THREE(0.13)][i % 3], 0.55);
 });

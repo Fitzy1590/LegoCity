@@ -45,6 +45,7 @@ import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { PARAFIELD_START } from './world/Parafield.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
+import { HAULERS } from './vehicle/HaulerList.js';
 import { createTrailers } from './world/Trailers.js';
 import { createDive } from './world/Dive.js';
 import { gloss } from './gfx/LegoPerformanceEngine.js';
@@ -975,9 +976,12 @@ function aim(s, raw) {
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back for anything big, so it never fills the screen.
     const view = s.seat ? 1 : chaseView();   // on a horse: the camera an ordinary car gets
-    const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(view);
-    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
-    const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
+    const rigged = !s.seat && s.type in HAULERS;
+    const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(rigged ? Math.min(view, 1.7) : view);
+    // Long trucks: frame the middle of the whole rig, not the cab, or the camera sits in a trailer.
+    const mid = rigged ? (measure(), (bounds.min.z + bounds.max.z) / 2) : 0;
+    desired.set(s.x - fx * (back - 1.8 * mid), s.y + up, s.z - fz * (back - 1.8 * mid));
+    const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view + mid;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
     // Only what lies in the box between car and camera can be in the way: the rest is skipped.
     const x0 = Math.min(s.x, desired.x) - 2, x1 = Math.max(s.x, desired.x) + 2;
