@@ -20,6 +20,7 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - Garage: pick, paint and dress a vehicle, then drive out.
 - Free roam in a seeded, streamed city (`?seed=N` replays a map), with water, air, rail and mountains.
 - Walking with heroes, horses and giants.
+- Dragons (garage DRAGONS tab): ten rideable, wings flap, FIRE breathes flames, BOOM throws a flame ball that explodes.
 - Free roam: rainbow paint behind land vehicles (menu PAINT turns it off) and balloons to drive into.
 - The garage SAVED tab keeps three builds. The car starts next time where it was last driven.
 - Game modes from the GAME MODES chooser; each ends on a shared end screen.

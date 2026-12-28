@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { note, SHOTS } from './Sound.js';
 import { damage } from '../world/Smash.js';
 import { MORE_TANKS, measures } from '../vehicle/MoreTanks.js';
-import { DRAGONS } from '../vehicle/Dragons.js';
+import { DRAGONS, mouths } from '../vehicle/Dragons.js';
 
 const ball = new THREE.SphereGeometry(1, 10, 8);
 const rocket = new THREE.ConeGeometry(0.7, 3.6, 8).rotateX(Math.PI / 2);
@@ -72,8 +72,11 @@ Object.assign(GUNS, {
 
 // The dragons and wyverns breathe fire: a quick stream of puffs that swell and soon die out.
 Object.entries(DRAGONS).forEach(([type, d]) => {
-  GUNS[type] = gun({ label: 'FIRE', speed: 75, every: 0.05, life: 0.8, grow: 4.5, jitter: 18, size: d.small ? 1.3 : 1.7, colors: d.flame, reach: d.small ? 5 : 7,
-    dip: -0.2, muzzles: [[0, 10.5, 15]], sound: () => note(110 + Math.random() * 90, 0, 0.12, 'sawtooth', 0.05, 50) });
+  GUNS[type] = gun({ label: 'FIRE', speed: 75, every: 0.04, life: 0.85, grow: 5, jitter: 24, size: d.small ? 1.6 : 2.2, colors: d.flame, reach: d.small ? 5 : 7,
+    dip: -0.2, muzzles: mouths(d), sound: () => note(110 + Math.random() * 90, 0, 0.12, 'sawtooth', 0.05, 50) });
+  // The second button: a big flame ball that flies at the ground ahead and blows up.
+  GUNS[type].ball = gun({ speed: 90, every: 0.9, size: d.small ? 5 : 6.5, colors: [d.flame[0]], trail: d.flame[1], big: true, damage: 3,
+    reach: d.small ? 13 : 16, muzzles: [[0, 10, 12]], sound: () => { note([140, 100], 0, 0.5, 'sawtooth', 0.16, 45); note(500, 0, 0.35, 'square', 0.04, 90); } });
 });
 
 const MAX = 70, LIFE = 2.6, RANGE = 230;
@@ -100,7 +103,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
     scene.add(mesh);
     return { mesh, v: new THREE.Vector3(), age: 0, life: 0.5, size: 1 };
   });
-  let next = 0, wait = 0, quiet = 0, n = 0;
+  let next = 0, wait = 0, reload = 0, quiet = 0, n = 0;
   const from = new THREE.Vector3(), to = new THREE.Vector3();
 
   function puff(at, color, size, spread, life = 0.5) {
@@ -135,6 +138,7 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       const drop = spec.drop && s.airborne && !foe?.air;   // bombs fall from the air, unless there is a plane to shoot
       if (drop) to.set(from.x + fx * 25, 0, from.z + fz * 25);
       else if (foe) to.set(foe.x, foe.y + 5, foe.z);
+      else if (spec.big) to.set(from.x + fx * 110, s.airborne ? world.groundAt(from.x + fx * 110, from.z + fz * 110) : from.y, from.z + fz * 110);
       else to.set(from.x + fx * 100, from.y - (s.airborne ? Math.sin(s.pitch || 0) * 100 + (spec.dip || 0) * 100 : 0), from.z + fz * 100);
       if (spec.jitter) { to.x += (Math.random() - 0.5) * spec.jitter; to.z += (Math.random() - 0.5) * spec.jitter; }   // a flickering flame
       if (spec.fan) {   // spread sideways
@@ -165,6 +169,11 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   }
 
   function burstAt(p, spec, color) {
+    if (spec.big) {   // a fireball: a ring of fire and one big bang
+      for (let i = 0; i < 22; i++) puff(p, i % 2 ? color : spec.trail, spec.size * (0.5 + Math.random() * 0.8), 70, 0.8);
+      effects.explode(p.x, p.y, p.z, 130);
+      return;
+    }
     for (let i = 0; i < (spec.splat ? 7 : 5); i++) puff(p, color, spec.size * 0.6, 26);
     if (spec.damage >= 1 && !spec.clear && !spec.splat && quiet <= 0) {
       quiet = 0.2;
@@ -205,7 +214,10 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
       if (spec.damage >= 2) devastate(shot);
       return true;
     }
-    return p.y < 0.4;
+    if (!spec.big || flat) return p.y < 0.4;
+    if (p.y > world.groundAt(p.x, p.z) + 0.6) return false;
+    devastate(shot);
+    return true;
   }
 
   // The stealth jets' other button: see-through, and baddies can't find you.
@@ -219,13 +231,15 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
   }
 
   // Every frame. firing: the ACTION button is held.
-  function update(dt, car, firing) {
+  function update(dt, car, firing, bombing) {
     const spec = GUNS[car.state.type];
     if (hidden > 0 && ((hidden -= dt) <= 0 || !spec?.cloak)) { hidden = 0; abilities.uncloak(); }
     wait -= dt;
+    reload -= dt;
     quiet -= dt;
     breaks = 0;
     if (spec && firing && wait <= 0) { wait = spec.every; volley(car, spec); }
+    if (spec?.ball && bombing && reload <= 0) { reload = spec.ball.every; volley(car, spec.ball); }
     for (const shot of shots) {
       if (!shot.mesh.visible) continue;
       const p = shot.mesh.position, sp = shot.spec;
@@ -240,12 +254,16 @@ export function createArsenal(scene, { world, effects, traffic, onWreck, foes, h
         p.addScaledVector(shot.v, dt / steps);
         if (strikes(shot)) { burstAt(p, sp, shot.mesh.material.color.getHex()); shot.mesh.visible = false; break; }
       }
+      if (sp.big) shot.mesh.scale.setScalar(sp.size * (1 + 0.18 * Math.sin(shot.age * 30)));
       if (sp.wobble) p.y += Math.sin(shot.age * 9) * sp.wobble * dt;
       if (sp.shape === rocket || sp.shape === beam) shot.mesh.lookAt(to.copy(p).add(shot.v));
       if (sp.shape === stud) shot.mesh.rotation.z += dt * 20;
       if (sp.trail && (shot.trail -= dt) <= 0) { shot.trail = 0.05; puff(p, sp.trail, sp.size * 0.8, 4, 0.4); }
       if (sp.grow) shot.mesh.scale.setScalar(sp.size * (0.3 + shot.age * sp.grow));
-      if (shot.age > (sp.life || LIFE)) shot.mesh.visible = false;
+      if (shot.mesh.visible && shot.age > (sp.life || LIFE)) {
+        if (sp.big) burstAt(p, sp, shot.mesh.material.color.getHex());
+        shot.mesh.visible = false;
+      }
     }
     for (const b of bits) {
       if (!b.mesh.visible) continue;

@@ -4,6 +4,7 @@
 const P = (d) => `<path d="${d}"/>`;
 const ART = {
   flame: P('M25 3c2 10 14 13 14 27a15 15 0 01-30 0c0-7 4-11 7-14 0 5 2 7 4 8 0-8 1-15 5-21z'),
+  fireball: P('M30 18a14 14 0 11-14 14c0-4 2-7 4-9zM4 4c10 2 18 6 24 12l-8 4C14 16 8 12 4 4zM2 20c6 0 10 2 15 5l-5 5C9 27 6 24 2 20zM20 2c6 3 11 7 15 13l-7 1c-3-5-5-9-8-14z'),
   chevrons: P('M8 6l16 14L40 6v10L24 30 8 16zM8 24l16 14 16-14v10L24 48 8 34z'),
   horn: P('M5 18h9l20-12v36L14 30H5zM38 16q8 8 0 16l-3-3q5-5 0-10zM12 32h7l3 11h-7z'),
   jump: P('M24 2l14 16h-9v14H19V18h-9zM8 38h32v7H8z'),
@@ -34,7 +35,7 @@ const WORDS = {
   hook: 'HOOK WINCH LOWER TIP DIG PUSH', down: 'DIVE SQUASH SLAM DOWN', up: 'UP LIFT EJECT RAISE', fish: 'FISH REEL', sword: 'SWING',
   paw: 'ROAR STOMP SNORT WOOF QUACK CHOMP TAIL', horse: 'RIDE GET_OFF', bell: 'DING DOORS ROLL', stop: 'STOP',
   target: 'MISSILE MISSILES BLAST BOMB BOMBS LASER LASERS BEAM CANNON POP_GUN BIG_GUNS BIG_BOOM ROCKETS FLAK STAR_SPRAY ZAP PAINT DARTS STUDS',
-  web: 'WEB GLIDE', snow: 'SNOW BIG_WIND WHOOSH BLIZZARD GROOM',
+  fireball: 'BOOM', web: 'WEB GLIDE', snow: 'SNOW BIG_WIND WHOOSH BLIZZARD GROOM',
 };
 const url = (body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#1b1d22">${body}</svg>`)}")`;
 
