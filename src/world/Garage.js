@@ -125,6 +125,7 @@ export function createGarage(environment) {
   studs.build(table);
   scene.add(table);
   function room(name) {
+    if (name === 'dragons') name = 'fly';
     if (!rooms[name]) {
       const built = buildRoom(name);
       if (!built) return room('car');

@@ -31,7 +31,8 @@ export function createGhosts(scene, { world, effects, traffic, enemies, friend }
     const car = friend.car, side = GUNS[car.state.type]?.side;
     weapons.update(dt, car, { action: !!(bits & ACTION), missile: !!(bits & MISSILE) });
     // In the sky battle either button is a gun.
-    arsenal.update(dt, car, !!(bits & (at?.air ? ACTION | MISSILE : side ? MISSILE : ACTION)));
+    if (GUNS[car.state.type]?.ball) arsenal.update(dt, car, !!(bits & ACTION), !!(bits & MISSILE));
+    else arsenal.update(dt, car, !!(bits & (at?.air ? ACTION | MISSILE : side ? MISSILE : ACTION)));
     boosters.update(car, !!(bits & BOOST));
     powers.update(dt, world, effects);
     const web = near && walking && Array.isArray(at.web) && at.web.length === 3 && at.web.every(Number.isFinite);

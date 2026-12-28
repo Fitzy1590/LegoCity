@@ -203,8 +203,8 @@ function label() {
   hornButton.style.fontSize = hornButton.textContent.length > 4 ? '11px' : '';
   document.body.classList.toggle('riding', walking && horses.riding);
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
-  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!GUNS[car.state.type]?.side || !!mine.missile));
-  const second = !walking && (ACTIONS[car.state.type]?.second || (GUNS[car.state.type]?.side && 'FIRE'));
+  document.getElementById('controls').classList.toggle('armed', !walking && (car.state.type in ARMED || !!ACTIONS[car.state.type]?.second || !!GUNS[car.state.type]?.side || !!GUNS[car.state.type]?.ball || !!mine.missile));
+  const second = !walking && (ACTIONS[car.state.type]?.second || (GUNS[car.state.type]?.side && 'FIRE') || (GUNS[car.state.type]?.ball && 'BOOM'));
   document.querySelector('[data-action="missile"]').textContent = mine.missile?.text || (second ? (actions.abilities.winching ? 'LOWER' : second) : 'MISSILE');
 }
 input.on('horn', (down) => {
@@ -458,7 +458,7 @@ document.addEventListener('fullscreenchange', () => full.setAttribute('aria-pres
 document.getElementById('to-garage').addEventListener('click', () => setGarage(true));
 // The Tesla section swaps the paint dots for Tesla's own colours.
 function paints(tab) {
-  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'boat', 'military'].includes(tab)) return;
+  if (!['car', 'race', 'tesla', 'fun', 'truck', 'jam', 'fly', 'dragons', 'boat', 'military'].includes(tab)) return;
   garageUI.querySelectorAll('[data-paint]').forEach((b) => { b.hidden = b.dataset.paint.startsWith('tesla') !== (tab === 'tesla'); });
 }
 garageUI.addEventListener('click', (e) => {
@@ -1207,7 +1207,8 @@ function loop(now) {
   const floating = !railway.driving && boat.update(dt, car, world);   // the train crosses the river on its deck
   if (floating !== afloat) { afloat = floating; label(); }
   // The everyday planes fire with the second button; everything else with the first.
-  arsenal.update(dt, car, !walking && (GUNS[s.type]?.side ? input.state.missile && !claimed.missile : input.state.action));
+  arsenal.update(dt, car, !walking && (GUNS[s.type]?.side ? input.state.missile && !claimed.missile : input.state.action),
+    !walking && input.state.missile && !claimed.missile);
   const hull = BOATS[s.type], shot = hull && actions.reach(s);
   for (const c of seaLife.update(dt, s)) {
     burst.shatter(Array.from({ length: 12 }, () => ({ x: c.x + Math.random() * 6 - 3, y: 4 + Math.random() * 4, z: c.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
