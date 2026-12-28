@@ -3,6 +3,7 @@
 // would be 260 units long and wider than the city blocks; the size order stays right.
 // Each row: [real length in metres, length of the model in units, widest it may be on the road].
 import { RACE_SPECS } from './Racers.js';
+import { HAULERS } from './HaulerList.js';
 
 import { MORE_TANKS, measures } from './MoreTanks.js';
 
@@ -46,6 +47,7 @@ for (const [type, spec] of Object.entries(MORE_TANKS)) {
 
 // How much to enlarge (or shrink) a model so it is the right size next to the others.
 export function sizeOf(type) {
+  if (type in HAULERS) return 1.15;   // one cab size for all; the trailers give the length
   const row = SIZES[type];
   if (!row) return 1;   // boats keep the sizes they were drawn at
   const [metres, length, widest] = row;

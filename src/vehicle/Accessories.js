@@ -1,6 +1,7 @@
 // The driver who rides along and the stickers on the vehicle. Both follow whatever is being
 // driven, sized to it, so every vehicle gets them.
 import { MORE_TANKS, measures } from './MoreTanks.js';
+import { HAULERS } from './HaulerList.js';
 import { BOAT_SEATS } from './Boats.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
@@ -116,7 +117,7 @@ const ROOF = {
   hovercraft: [2, 0.65], taxi: [-1, 0.7], blackcab: [-1, 0.65], maxitaxi: [3, 0.65], tuktuk: [1.6, 0.55], mailvan: [5, 0.65], schoolbus: [6, 0.7], tram: [10, 0.7], bus: [6, 0.75], bendybus: [9, 0.75], custom: [-1, 0.75], bananacar: [-1, 0.6], hotdogcar: [5, 0.6], rocketcar: [-1, 0.65], sharkcar: [-1, 0.65], duckcar: [-1.5, 0.7], cupcakecar: [-1, 0.6], snailcar: [2.6, 0.6], stealth: [-1, 0.7], tie: [0, 0.65],
 };
 
-const CLOSED = ['racefalcon', 'racebolt', 'raceblaze', 'racethunder', 'racebruiser', 'racerally', 'racestocker', 'racezoom', 'raceslider', 'racestreak', 'models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi', 'airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus', 'schoolbus', 'tram', 'airship', 'saucer', 'robot'];
+const CLOSED = ['racefalcon', 'racebolt', 'raceblaze', 'racethunder', 'racebruiser', 'racerally', 'racestocker', 'racezoom', 'raceslider', 'racestreak', 'models', 'model3', 'modelx', 'modely', 'cybertruck', 'roadster', 'teslasemi', ...Object.keys(HAULERS), 'airliner', 'b737', 'b747', 'a380', 'orion', 'bus', 'bendybus', 'schoolbus', 'tram', 'airship', 'saucer', 'robot'];
 
 export function createAccessories(scene) {
   const root = new THREE.Group();
