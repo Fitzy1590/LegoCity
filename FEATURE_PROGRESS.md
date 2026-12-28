@@ -22,3 +22,6 @@ What must keep working is in `SPEC.md`.
 
 ## Still unchecked on real devices
 - Phone frame rate, offline install, black-screen recovery on the handheld.
+
+## Luke ask, 2026-12-28
+- [x] FARM mode: pick a crop, plough, sow, water, harvest with the combine, truck it to the barn
