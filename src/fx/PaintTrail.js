@@ -29,7 +29,7 @@ export function createTrail(scene, button) {
 
   // drive = false while something else moves the car (the train).
   function update(s, drive) {
-    if (!on || !drive || FLIERS[s.type] || BOATS[s.type] || s.airborne || s.loop) { last = null; return; }
+    if (!on || !drive || FLIERS[s.type] || BOATS[s.type] || s.airborne || s.loop || s.noTrail) { last = null; return; }
     const dx = last ? s.x - last.x : 0, dz = last ? s.z - last.z : 0, len = Math.hypot(dx, dz);
     if (!last || len > 20) { last = { x: s.x, z: s.z }; return; }   // a jump across the map leaves no stripe
     if (len < STEP) return;
