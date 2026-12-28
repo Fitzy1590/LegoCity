@@ -386,6 +386,9 @@ export function createScene(canvas) {
   }
 
   window.addEventListener('resize', resize);
+  // An iPad turned round can fire 'resize' before the canvas has its new size, which left the old picture
+  // stretched over the new screen. This one reports after layout, so the two always match.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (canvas.clientWidth !== width || canvas.clientHeight !== height) resize(); }).observe(canvas);
   resize();
 
   return { renderer, scene, camera, update, precompile, warm, resize, follow, setBlur, toggleNight, setDusk, showScene, environment: env };
