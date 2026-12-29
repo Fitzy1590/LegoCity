@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v247'
+const CACHE = 'legocity-v248'
 const SHELL = [
   './src/net/Validate.js',
   './src/fx/PaintTrail.js',
@@ -19,6 +19,11 @@ const SHELL = [
   './src/vehicle/HaulerList.js',
   './src/world/modes/FarmMode.js', './assets/missions/farm.jpg',
   './assets/thumbs/semi.webp',
+  './assets/thumbs/megabox.webp',
+  './assets/thumbs/megaore.webp',
+  './assets/thumbs/megastock.webp',
+  './assets/thumbs/megafuel.webp',
+  './assets/thumbs/rainbowtrain.webp',
   './assets/thumbs/boxtrain.webp',
   './assets/thumbs/minetrain.webp',
   './assets/thumbs/stocktrain.webp',
