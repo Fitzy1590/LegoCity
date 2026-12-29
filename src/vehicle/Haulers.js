@@ -3,7 +3,7 @@
 // Vehicle.js swings them round corners (userData.len: hinge to back axles). No logos or words.
 // +z forward, road at y 0.
 import * as THREE from 'three';
-import { createKit } from '../gfx/Kit.js';
+import { createKit, withRolling } from '../gfx/Kit.js';
 import { HAULERS } from './HaulerList.js';
 
 const wheels = (kit, zs) => zs.forEach((z) => [-4.4, 4.4].forEach((x) => kit.wheel(x, 2.4, z, 2.4, 2)));
@@ -260,11 +260,17 @@ function model({ cab, color: stock, trailers }) {
     CABS[cab](kit, color);
     let parent = group, z = -5;
     trailers.forEach(([load, len, paint = color], i) => {
-      const own = createKit({ layered: true }), back = new THREE.Group();
+      const back = new THREE.Group();
       back.position.z = z;
       back.userData.len = len;
-      LOADS[load](own, paint, { ...deck(own, len, i > 0, i === trailers.length - 1), i });
-      own.build(back);
+      // Only the first trailers' wheels turn: on a long train the rest would cost too many draws.
+      const build = () => {
+        const own = createKit({ layered: true });
+        LOADS[load](own, paint, { ...deck(own, len, i > 0, i === trailers.length - 1), i });
+        own.build(back);
+      };
+      if (i < 3) build();
+      else withRolling(false, build);
       parent.add(back);
       parent = back;
       z = -len - 1.6;

@@ -19,6 +19,7 @@ window.draw = async (type) => {
   await new Promise((r) => setTimeout(r, 1500));
   group.updateMatrixWorld(true);
   const ball = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
+  if (ball.radius > 80) { ball.center.z += ball.radius - 70; ball.radius = 70; }
   camera.position.set(0.8, 0.55, 1).normalize().multiplyScalar(ball.radius * (group.children.some((o) => o.userData.len) ? 2.6 : 3.3)).add(ball.center);
   camera.lookAt(ball.center);
   renderer.render(scene, camera);
