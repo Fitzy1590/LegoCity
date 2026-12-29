@@ -207,7 +207,6 @@ Object.assign(LOADS, {
       const z = b.z0 - d / 2 - i * (d + 1), hue = paints[(b.i * 2 + i) % paints.length];
       kit.box(hue, 0, 5, z, 9.2, 8.4, d);
       for (let at = z - d / 2 + 1; at < z + d / 2; at += 2) [-4.7, 4.7].forEach((x) => kit.box(hue, x, 5.4, at, 0.3, 7.6, 0.7));
-      kit.box('dark', 0, 13.4, z, 9.4, 0.3, d);
     });
   },
   tarp(kit, color, b) {   // a load under a tied-down tarp
