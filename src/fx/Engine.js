@@ -41,7 +41,7 @@ export const ENGINES = {
   xwing: ['hover', 1.5, 2.7], tie: ['turbo', 2.2, 3.6, 0.9], falcon: ['deep', 1.8, 2.9],
 };
 // The famous tanks: bigger shells, lower engines, no two alike.
-Object.keys(HAULERS).forEach((type, i) => { ENGINES[type] = ['diesel', 0.55 + i * 0.02, 1.05 + i * 0.03, 1.3]; });
+Object.keys(HAULERS).forEach((type, i) => { ENGINES[type] = ['diesel', 0.55 + (i % 9) * 0.02, 1.05 + (i % 7) * 0.05, 1.3]; });
 Object.entries(MORE_TANKS).forEach(([type, spec], i) => {
   const idle = 0.6 - spec.shot[1] * 0.07 + i * 0.006;
   ENGINES[type] = [['race1', 'deep', 'mech', 'growl', 'chug'][i % 5], idle, idle * 1.9, 1.3];
