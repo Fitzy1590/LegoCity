@@ -946,6 +946,20 @@ function chaseRig(view) {
   const lift = BOATS[car.state.type] ? Math.min(view, Math.max(1.55, view * 0.8)) : view;   // boats: see the horizon
   return rig(CHASE_BACK * view, CHASE_UP * lift);
 }
+// Long trucks trail far behind the cab: look at the middle of the whole rig, from far enough back
+// that the tail is on screen. Never past the haze, or the truck would fade out.
+const RIG_ANGLE = 0.85;
+function frameRig(s, fx, fz, chase) {
+  measure();
+  const half = (bounds.max.z - bounds.min.z) / 2, mid = (bounds.max.z + bounds.min.z) / 2;
+  const tall = camera.aspect < 1;
+  const edge = Math.tan((tall ? 26 : 18) * Math.PI / 180) * (tall ? 0.6 : 0.75);   // clear of the buttons
+  const need = half * (Math.cos(RIG_ANGLE) + Math.sin(RIG_ANGLE) / edge);
+  const [back, up] = rig(Math.cos(RIG_ANGLE), Math.sin(RIG_ANGLE));   // the tilt slider still works
+  const reach = Math.min(Math.max(need, chase), scene.fog.far * 0.8) / Math.hypot(back, up);
+  lookAt.set(s.x + fx * mid, s.y + 4, s.z + fz * mid);
+  desired.set(lookAt.x - fx * back * reach, s.y + up * reach, lookAt.z - fz * back * reach);
+}
 function aim(s, raw) {
   target.set(s.x, s.y, s.z);
   if (s.loop) {
@@ -976,13 +990,11 @@ function aim(s, raw) {
     const fx = Math.sin(camHeading), fz = Math.cos(camHeading);
     // Further back for anything big, so it never fills the screen.
     const view = s.seat ? 1 : chaseView();   // on a horse: the camera an ordinary car gets
-    const rigged = !s.seat && s.type in HAULERS;
-    const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(rigged ? Math.min(view, 1.7) : view);
-    // Long trucks: frame the middle of the whole rig, not the cab, or the camera sits in a trailer.
-    const mid = rigged ? (measure(), Math.max(-50, (bounds.min.z + bounds.max.z) / 2)) : 0;
-    desired.set(s.x - fx * (back - 1.8 * mid), s.y + up, s.z - fz * (back - 1.8 * mid));
-    const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view + mid;
+    const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(view);
+    desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
+    const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
+    if (!s.seat && s.type in HAULERS) frameRig(s, fx, fz, Math.hypot(back, up));
     // Only what lies in the box between car and camera can be in the way: the rest is skipped.
     const x0 = Math.min(s.x, desired.x) - 2, x1 = Math.max(s.x, desired.x) + 2;
     const z0 = Math.min(s.z, desired.z) - 2, z1 = Math.max(s.z, desired.z) + 2;
