@@ -946,19 +946,46 @@ function chaseRig(view) {
   const lift = BOATS[car.state.type] ? Math.min(view, Math.max(1.55, view * 0.8)) : view;   // boats: see the horizon
   return rig(CHASE_BACK * view, CHASE_UP * lift);
 }
-// Long trucks trail far behind the cab: look at the middle of the whole rig, from far enough back
-// that the tail is on screen. Never past the haze, or the truck would fade out.
+// Long trucks: fit the rig where its trailers really are, not where they would be if it were
+// straight, and look along the whole train, not the way the cab points, so a turn swings the view
+// only as fast as the trailers follow. Never past the haze, or the truck would fade out.
 const RIG_ANGLE = 0.85;
-function frameRig(s, fx, fz, chase) {
-  measure();
-  const half = (bounds.max.z - bounds.min.z) / 2, mid = (bounds.max.z + bounds.min.z) / 2;
-  const tall = camera.aspect < 1;
-  const edge = Math.tan((tall ? 26 : 18) * Math.PI / 180) * (tall ? 0.6 : 0.75);   // clear of the buttons
-  const need = half * (Math.cos(RIG_ANGLE) + Math.sin(RIG_ANGLE) / edge);
+const rigPoints = Array.from({ length: 32 }, () => new THREE.Vector3());
+const rigMid = new THREE.Vector3(), rigWay = new THREE.Vector3(), rigSide = new THREE.Vector3(), rigUp = new THREE.Vector3(), rigAt = new THREE.Vector3();
+let rigHeading = null;
+function frameRig(s, raw, min) {
+  const g = car.group;
+  g.updateMatrixWorld(true);
+  let n = 0;
+  rigPoints[n++].set(s.x, s.y, s.z);
+  rigPoints[n++].set(0, 0, 14).applyMatrix4(g.matrixWorld);   // the bull bar
+  for (let part = g; (part = part.children.find((o) => o.userData.len)) && n < rigPoints.length - 1;) {
+    rigPoints[n++].setFromMatrixPosition(part.matrixWorld);
+    if (!part.children.some((o) => o.userData.len)) rigPoints[n++].set(0, 0, -part.userData.len - 3).applyMatrix4(part.matrixWorld);
+  }
+  rigMid.set(0, 0, 0);
+  for (let i = 0; i < n; i++) rigMid.addScaledVector(rigPoints[i], 1 / n);
+  const dx = s.x - rigMid.x, dz = s.z - rigMid.z;
+  const want = Math.hypot(dx, dz) > 12 ? Math.atan2(dx, dz) : s.heading;
+  if (rigHeading === null || raw >= 1) rigHeading = want;
+  rigHeading += Math.atan2(Math.sin(want - rigHeading), Math.cos(want - rigHeading)) * Math.min(1, raw * 2);
   const [back, up] = rig(Math.cos(RIG_ANGLE), Math.sin(RIG_ANGLE));   // the tilt slider still works
-  const reach = Math.min(Math.max(need, chase), scene.fog.far * 0.8) / Math.hypot(back, up);
-  lookAt.set(s.x + fx * mid, s.y + 4, s.z + fz * mid);
-  desired.set(lookAt.x - fx * back * reach, s.y + up * reach, lookAt.z - fz * back * reach);
+  const fx = Math.sin(rigHeading), fz = Math.cos(rigHeading);
+  rigWay.set(fx * back, -up, fz * back).normalize();
+  rigSide.set(-fz, 0, fx);
+  rigUp.crossVectors(rigSide, rigWay);
+  const tall = camera.aspect < 1, lens = Math.tan((tall ? 26 : 18) * Math.PI / 180);
+  const high = lens * (tall ? 0.6 : 0.75), wide = lens * camera.aspect * 0.7;   // clear of the buttons
+  let need = min;
+  for (let i = 0; i < n; i++) {
+    rigAt.subVectors(rigPoints[i], rigMid);
+    const near = rigAt.dot(rigWay);
+    need = Math.max(need, Math.abs(rigAt.dot(rigSide)) / wide - near, Math.abs(rigAt.dot(rigUp)) / high - near);
+  }
+  // Too long for the haze limit: slide the view towards the cab, so the front always shows.
+  const reach = Math.min(need, scene.fog.far * 0.8);
+  lookAt.copy(rigMid).lerp(rigPoints[0], 1 - reach / need);
+  desired.copy(lookAt).addScaledVector(rigWay, -reach);
 }
 function aim(s, raw) {
   target.set(s.x, s.y, s.z);
@@ -994,7 +1021,6 @@ function aim(s, raw) {
     desired.set(s.x - fx * back, s.y + up, s.z - fz * back);
     const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
-    if (!s.seat && s.type in HAULERS) frameRig(s, fx, fz, Math.hypot(back, up));
     // Only what lies in the box between car and camera can be in the way: the rest is skipped.
     const x0 = Math.min(s.x, desired.x) - 2, x1 = Math.max(s.x, desired.x) + 2;
     const z0 = Math.min(s.z, desired.z) - 2, z1 = Math.max(s.z, desired.z) + 2;
@@ -1021,6 +1047,8 @@ function aim(s, raw) {
       }
     }
     desired.y = Math.min(desired.y, s.y + Math.max(110, up + 60));
+    // Last, so the rise over buildings and its height limit cannot push a long truck off screen.
+    if (!s.seat && s.type in HAULERS) frameRig(s, raw, Math.hypot(CHASE_BACK, CHASE_UP) * 1.6);
   }
 }
 
@@ -1357,7 +1385,7 @@ function loop(now) {
   riders.driver.visible = !views.first;   // the driver does not sit in front of their own eyes
   if (views.first) views.ride(car.group, s.type);
   else {
-    camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) ? 8 : 4))));   // the plane is fast: stay with it
+    camera.position.lerp(desired, views.ease(Math.min(1, raw * (PLANES.includes(s.type) || s.type in HAULERS ? 8 : 4))));   // the plane is fast, and a truck swings wide: stay with them
     camera.lookAt(lookAt);
   }
   crash.update(dt, camera);
