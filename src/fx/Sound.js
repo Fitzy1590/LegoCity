@@ -235,7 +235,7 @@ export const HORNS = {
 
 // The famous tanks: each its own blast of the horn.
 // Air horns, each truck a touch different.
-Object.keys(HAULERS).forEach((type, i) => { HORNS[type] = honk('ship', [0.8 + i * 0.05, 1 + i * 0.06], ONE(1), 0.35); });
+Object.keys(HAULERS).forEach((type, i) => { HORNS[type] = honk('ship', [0.8 + (i % 11) * 0.05, 1 + (i % 7) * 0.09], ONE(1), 0.35); });
 Object.keys(MORE_TANKS).forEach((type, i) => {
   HORNS[type] = honk(['blare', 'signal', 'ship', 'beep', 'siren', 'bell'][i % 6], 0.38 + i * 0.047, [ONE(0.8), TWO(0.2, 0.07), THREE(0.13)][i % 3], 0.55);
 });

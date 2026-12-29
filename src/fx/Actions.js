@@ -39,7 +39,7 @@ ACTIONS.purple = ACTIONS.red;
 // The long haul trucks' buttons, by the action named in vehicle/Haulers.js.
 const HAUL = {
   lights: { label: 'BEACONS', sound: 'beeper', time: 4, lights: [0xfe8a18, 0xffd040] },
-  crates: ACTIONS.flatbed, logs: ACTIONS.logger, spray: ACTIONS.tanker,
+  crates: ACTIONS.flatbed, hay: ACTIONS.tractor, logs: ACTIONS.logger, spray: ACTIONS.tanker,
   ore: { ...ACTIONS.tipper, spray: { ...ACTIONS.tipper.spray, colors: [0x7d3b23, 0x6b3f26] } },
   grain: { ...ACTIONS.tipper, label: 'POUR', spray: { ...ACTIONS.tipper.spray, colors: [0xf2cd37, 0xe4cd9e], shape: 'ball' } },
   moo: { label: 'MOO', sound: 'beeper', time: 3 },

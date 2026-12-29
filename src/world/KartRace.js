@@ -1,6 +1,7 @@
 // KART RACE: a single race, or a Grand Prix cup of three short races with points and a trophy, on
 // our own circuits against five random rivals. Land vehicles only. The tracks sit far off the city
 // map, so only the race is drawn while it runs.
+import { HAULERS } from '../vehicle/HaulerList.js';
 import { MOMENTS } from '../fx/Voices.js';
 import * as THREE from 'three';
 import { createKit } from '../gfx/Kit.js';
@@ -31,7 +32,7 @@ const POINTS = [6, 5, 4, 3, 2, 1];
 const PAINTS = ['blue', 'yellow', 'green', 'orange', 'white', 'lime'];
 const PACE = [30, 29, 28, 27, 26];
 // Weight in a shove: monsters and trucks push cars about; the motorbike gets pushed.
-const HEAVY = ['fire', 'garbage', 'digger', 'dozer', 'tipper', 'mixer', 'tanker', 'logger', 'flatbed', 'snowplough', 'tractor', 'bus', 'bendybus', 'firemonster', 'semi', 'fridge', 'bdouble', 'cattletrain', 'fueltrain', 'oretrain', 'graintrain', 'logtruck', 'cartransporter', 'lowloader'];
+const HEAVY = ['fire', 'garbage', 'digger', 'dozer', 'tipper', 'mixer', 'tanker', 'logger', 'flatbed', 'snowplough', 'tractor', 'bus', 'bendybus', 'firemonster', ...Object.keys(HAULERS)];
 const weight = (type) => (MONSTERS.includes(type) ? 3 : HEAVY.includes(type) ? 2 : type === 'motorbike' ? 0.6 : 1);
 const PLACES = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 

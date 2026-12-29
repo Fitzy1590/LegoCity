@@ -185,7 +185,7 @@ const RECIPES = {
     ...[0.7, 2].map((at) => [at, { len: 0.5, f: line(110, 40, 0.3), noise: 3, low: 0.12, rise: 0.004, fall: 0.4, drive: 3.5 }])],
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
-const HAUL = { lights: beeps(900, 0.5), crates: RECIPES.flatbed, logs: RECIPES.logger, spray: RECIPES.tanker, ore: RECIPES.tipper, grain: pour(0.3, 16),
+const HAUL = { lights: beeps(900, 0.5), crates: RECIPES.flatbed, hay: RECIPES.tractor, logs: RECIPES.logger, spray: RECIPES.tanker, ore: RECIPES.tipper, grain: pour(0.3, 16),
   moo: (t) => every(t, 1.3, (at) => part(at, { len: 0.9, f: arc(120, 165, 0.9), saw: 0.9, noise: 0.3, low: 0.2, rise: 0.15, fall: 0.35, drive: 2 })) };
 for (const [type, spec] of Object.entries(HAULERS)) RECIPES[type] = HAUL[spec.action];
 RECIPES.blackcab = RECIPES.maxitaxi = RECIPES.tuktuk = RECIPES.taxi;

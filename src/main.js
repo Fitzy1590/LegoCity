@@ -979,7 +979,7 @@ function aim(s, raw) {
     const rigged = !s.seat && s.type in HAULERS;
     const [back, up] = s.seat ? rig(CHASE_BACK, CHASE_UP) : chaseRig(rigged ? Math.min(view, 1.7) : view);
     // Long trucks: frame the middle of the whole rig, not the cab, or the camera sits in a trailer.
-    const mid = rigged ? (measure(), (bounds.min.z + bounds.max.z) / 2) : 0;
+    const mid = rigged ? (measure(), Math.max(-50, (bounds.min.z + bounds.max.z) / 2)) : 0;
     desired.set(s.x - fx * (back - 1.8 * mid), s.y + up, s.z - fz * (back - 1.8 * mid));
     const ahead = (camera.aspect < 1 ? 4 : LOOK_AHEAD) * view + mid;
     lookAt.set(s.x + fx * ahead, s.y + 4 * view, s.z + fz * ahead);
