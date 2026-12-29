@@ -86,7 +86,19 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     say('');
   }
 
-  async function host() {
+  // The server could not be reached. Try twice more, then say what to check, with the reason so
+  // that a screenshot of it says what went wrong.
+  function trouble(type, again, retry) {
+    const p = peer;
+    if (again < 2 && ['network', 'server-error', 'socket-error', 'socket-closed', 'load'].includes(type)) {
+      setTimeout(() => { if (peer === p) retry(again + 1); }, 2000);
+      return;
+    }
+    say(!navigator.onLine ? 'This device is offline. Connect to the internet and try again.'
+      : `Cannot reach the other device. Turn off any VPN or ad blocker, then try again. (${type})`);
+  }
+
+  async function host(again = 0) {
     stop();
     hosting = true;
     code = [...crypto.getRandomValues(new Uint8Array(LENGTH))].map((n) => n % PICTURES.length).join('');
@@ -111,11 +123,11 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
         if (conn?.open) { c.on('open', () => c.close()); return; }   // two players only
         wire(c);
       });
-      p.on('error', (e) => { if (e.type === 'unavailable-id') host(); else say('No connection. Check the internet and try again.'); });
-    } catch { say('No connection. Check the internet and try again.'); }
+      p.on('error', (e) => { if (e.type === 'unavailable-id') host(); else trouble(e.type, again, host); });
+    } catch { trouble('load', again, host); }
   }
 
-  async function join(wanted) {
+  async function join(wanted, again = 0) {
     stop();
     hosting = false;
     code = wanted;
@@ -126,9 +138,9 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
       p.on('open', dial);
       p.on('error', (e) => {
         if (e.type === 'peer-unavailable') { show('friend-choose'); say('No game has those pictures.'); }
-        else say('No connection. Check the internet and try again.');
+        else trouble(e.type, again, (n) => join(wanted, n));
       });
-    } catch { say('No connection. Check the internet and try again.'); }
+    } catch { trouble('load', again, (n) => join(wanted, n)); }
   }
   function dial() {
     if (conn?.open) return;   // the server came back while the two were still linked
@@ -137,7 +149,7 @@ export function createMultiplayer({ scene, camera, world, traffic, local, goTo, 
     if (peer.disconnected) { peer.reconnect(); return; }
     const c = peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
     wire(c);
-    setTimeout(() => { if (conn === c && !c.open) say('Could not connect. Try the same Wi-Fi on both.'); }, 15000);
+    setTimeout(() => { if (conn === c && !c.open) say('Could not connect. Turn off any VPN and use the same Wi-Fi on both.'); }, 15000);
   }
 
   function wire(c) {
