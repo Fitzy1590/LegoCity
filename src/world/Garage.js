@@ -165,7 +165,7 @@ export function createGarage(environment) {
 
   const extras = createAccessories(scene);
 
-  let spin = 0.6, boost = 0, shown = 'red', framed = '';
+  let spin = 0.6, shown = 'red', framed = '';
   // Spun by hand: it follows the finger, carries a flick on, then drifts round again.
   let pitting = false;
   let held = false, flick = 0, rest = 0, moved = 0, radius = 150;   // radius: the turntable on screen, px
@@ -186,11 +186,10 @@ export function createGarage(environment) {
       if (BOATS[type]) car.scale.setScalar(Math.min(1.3, 7.5 / BOATS[type].radius));   // ships shrink to fit the turntable
       extras.set(who, sticker, pet);
     },
-    spinFast() { boost = 8; },
     // Pit stop: hold the vehicle side on to the camera, nose to the right.
     pit(on) {
       held = pitting = on;
-      flick = boost = 0;
+      flick = 0;
       if (on) car.rotation.y = spin = Math.atan2(view.eye[0], view.eye[2]) + Math.PI / 2;
     },
     // Where its near-side wheels and its body are on screen, in px.
@@ -218,7 +217,7 @@ export function createGarage(environment) {
       }
       return { wheels, body };
     },
-    grab() { held = true; flick = boost = 0; moved = performance.now(); },
+    grab() { held = true; flick = 0; moved = performance.now(); },
     // dx: how far the finger moved, in px. A point on the rim of the turntable stays under it.
     drag(dx) {
       const now = performance.now(), dt = Math.max(0.008, (now - moved) / 1000), by = dx / radius;
@@ -233,12 +232,11 @@ export function createGarage(environment) {
       flick = Math.max(-14, Math.min(14, flick));
       rest = 3;
     },
-    stick(x) { flick = x * 3.5; rest = 3; boost = 0; },
+    stick(x) { flick = x * 3.5; rest = 3; },
     // cx, cy: where on screen (0..1) the middle of the free space above the buttons is.
     update(dt, aspect, cx = 0.5, cy = 0.5) {
-      boost *= Math.exp(-1.5 * dt);
       if (!held) {
-        spin += dt * (flick + boost);
+        spin += dt * flick;
         flick *= Math.exp(-1.8 * dt);
         if (Math.abs(flick) < 0.1) rest -= dt;
         spin += dt * 0.5 * Math.max(0, Math.min(1, -rest));   // idle turning eases back in
