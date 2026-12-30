@@ -62,9 +62,6 @@
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
     #garage div.tabs { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 520px; gap: 6px; }
     #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
-    #garage .map { height: 214px; }
-    #garage .map canvas { width: 214px; height: 214px; border-radius: 12px; display: block; }
-    #garage .map[hidden] { display: none; }
     #garage .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
     #garage .blocks { display: flex; gap: 14px; }
     #garage .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 420px; }
@@ -498,7 +495,6 @@
       <button class="btn slot" data-slot="1" aria-label="Saved car 2"></button>
       <button class="btn slot" data-slot="2" aria-label="Saved car 3"></button>
     </div>
-    <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
     <div class="cars" data-list="race" hidden>
       <button class="btn car" data-car="raceflame">FLAME</button>
       <button class="btn car" data-car="racejet">TWIN JET</button>
