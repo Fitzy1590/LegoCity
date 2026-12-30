@@ -20,6 +20,8 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - Garage: pick, paint and dress a vehicle, then drive out.
 - Free roam in a seeded, streamed city (`?seed=N` replays a map), with water, air, rail and mountains.
 - Walking with heroes, horses and giants.
+- Pirate islands: three big ones at sea (PIRATES in the places list). The anchor button moors at a jetty and steps
+  ashore, to follow coins, open chests and swing at pirates, who never hurt. PIRATE RAID is the mini game on the first.
 - Dragons (garage DRAGONS tab): ten rideable, wings flap, FIRE breathes flames, BOOM throws a flame ball that explodes.
 - Free roam: rainbow paint behind land vehicles (menu PAINT turns it off) and balloons to drive into.
 - The garage SAVED tab keeps three builds. GO, and a new game, start in a random area.

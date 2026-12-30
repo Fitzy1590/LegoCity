@@ -68,6 +68,8 @@ import { BOATS } from './vehicle/Boats.js';
 import { VENICE_START, inCanal } from './world/Canals.js';
 import { SF_START } from './world/SanFran.js';
 import { createOcean, inOcean, OCEAN } from './world/Ocean.js';
+import { createPirates } from './world/Pirates.js';
+import { createKit } from './gfx/Kit.js';
 import { createArsenal, GUNS } from './fx/Arsenal.js';
 import { createEnemies } from './world/Enemies.js';
 import { createDangerZone } from './world/DangerZone.js';
@@ -201,12 +203,12 @@ let afloat = false, diving = false;   // floating: the trick button is DIVE; und
 const canDive = () => afloat && (car.state.type === 'submarine' || !BOATS[car.state.type]) && !(car.state.type in ARMED) && !(car.state.type in GUNS);
 function label() {
   const mine = walking ? {} : claimed;
-  let text = mine.action?.text || (walking ? (lifts.busy ? 'DOWN' : heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : horses.riding ? 'JUMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
+  let text = mine.action?.text || (walking ? (isle ? 'SWING' : lifts.busy ? 'DOWN' : heroes.giant ? 'STOMP' : horses.near ? 'RIDE' : horses.riding ? 'JUMP' : heroes.power === 'web' ? 'WEB' : heroes.power ? 'GLIDE' : 'JUMP') : actions.towing ? 'DROP' : (ACTIONS[car.state.type] || ACTIONS.red).label);
   if (!mine.action && !walking && canDive()) text = 'DIVE';
   if (diving) text = 'UP';
   actionButton.textContent = text;
   const hornButton = document.querySelector('[data-action="horn"]');   // on foot it whistles for your horse
-  hornButton.textContent = !walking || heroes.giant ? 'HORN' : horses.riding ? 'GET OFF' : 'WHISTLE';
+  hornButton.textContent = walking && isle ? 'JUMP' : !walking || heroes.giant ? 'HORN' : horses.riding ? 'GET OFF' : 'WHISTLE';
   hornButton.style.fontSize = hornButton.textContent.length > 4 ? '11px' : '';
   document.body.classList.toggle('riding', walking && horses.riding);
   actionButton.style.fontSize = text.length > 7 ? '10px' : text.length > 5 ? '13px' : '';   // long words stay inside the circle
@@ -216,7 +218,7 @@ function label() {
 }
 input.on('horn', (down) => {
   if (dogfight.on) { if (down && !keySpace) dogfight.roll(); return; }
-  if (down) { if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room || lifts.busy) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
+  if (down) { if (walking && isle) return walker.jump(); if (walking && heroes.giant) heroes.roar(); else if (walking) { if (inside.room || lifts.busy) beep(); else if (horses.riding) horses.dismount(world); else horses.whistle(world); label(); } else if (!railway.driving) beep(); places.horn(walking ? walker.state : car.state, beep); railway.horn(); }
 });
 input.on('missile', (down) => {
   if (claimed.missile && !walking) { if (down) claimed.missile.press(); return; }
@@ -228,7 +230,7 @@ input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
   else if (raceCity.active) raceCity.ability();
-  else if (walking) { if (lifts.busy) lifts.down(walker); else if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
+  else if (walking) { if (isle) { pirates.swing(walker.state); swung = 0.35; } else if (lifts.busy) lifts.down(walker); else if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
   else if (canDive()) setDive(true);
@@ -257,7 +259,7 @@ const inside = createInteriors(scene, { addGold: (n) => pickups.addGold(n) });
 walker.doors = inside.doors;
 const lifts = createLifts(scene, inside.doors);   // glass lifts up the tall buildings
 const tapWalk = createTapWalk({ canvas, camera, walker,
-  ground: (x, z) => (inside.room?.world || lifts.roof || world).groundAt(x, z),
+  ground: (x, z) => (isle?.world || inside.room?.world || lifts.roof || world).groundAt(x, z),
   allowed: () => walking && garageUI.hidden && !document.body.classList.contains('nohud'),
 });
 // Out of the room, the city comes back: by the door (walker given), or because you are off elsewhere.
@@ -268,6 +270,30 @@ function leaveRoom(walk) {
   views.snap();
 }
 let walking = false;
+// The pirate island being walked on (world/Pirates.js), and the sword carried there.
+let isle = null, pirates = null, swung = 0;
+const dockButton = document.getElementById('dock');
+const sword = new THREE.Group();
+{
+  const kit = createKit();
+  kit.box('grey', 0, -2.1, 2, 0.35, 0.5, 3.6);
+  kit.box('brown', 0, -2.3, 0.4, 1.3, 0.9, 0.35);
+  kit.build(sword);
+}
+// Moor the boat beside the jetty and step onto it.
+function goAshore(port) {
+  const s = car.state, keep = s.y, b = pirates.berth(port, BOATS[s.type].radius), at = pirates.step(port);
+  car.place(b.x, b.z, b.heading);
+  s.y = car.group.position.y = keep;
+  car.group.visible = true;
+  isle = pirates.ashore = port;
+  walker.ashore = null;
+  horses.hide();
+  heroes.use('driver');
+  heroes.dress(driver);
+  walker.start(at.x, at.y, at.z, at.heading);
+  walker.hand?.add(sword);
+}
 const viewButton = document.getElementById('view'), walkButton = document.getElementById('walk');
 // The same switch sits in the three-lines menu and, on foot, on the play screen.
 const menuView = document.getElementById('to-view');
@@ -301,7 +327,9 @@ function setWalking(on) {
   const s = car.state, w = walker.state;
   walking = on;
   views.snap();   // the camera cuts straight to the new view, no glide
-  if (on) {
+  const port = on && BOATS[s.type] && inOcean(s.x, s.z) && pirates.portNear(s.x, s.z);
+  if (port) goAshore(port);
+  else if (on) {
     // In the air, on water, at sea or driving the train: get off at the nearest road. A boat stays afloat.
     const sea = inOcean(s.x, s.z);
     if (sea || s.loop || !car.group.visible || world.isWater?.(s.x, s.z) || s.y - world.groundAt(s.x, s.z) > 3) {
@@ -329,8 +357,10 @@ function setWalking(on) {
     aerial.stop();
     heroModes?.stop();
     horses.hide();
-    // Too far to walk back: the vehicle comes to you.
-    if (Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
+    // Too far to walk back: the vehicle comes to you. From an island the boat stays moored.
+    const moored = !!isle;
+    if (isle) { isle = pirates.ashore = null; sword.removeFromParent(); }
+    if (!moored && Math.hypot(s.x - w.x, s.z - w.z) > 25 && (!BOATS[s.type] || inOcean(w.x, w.z))) car.place(w.x, w.z, w.heading);
     camHeading = s.heading;
   }
   walkButton.classList.toggle('lit', on);
@@ -351,6 +381,7 @@ document.getElementById('to-heroes').addEventListener('click', () => { heroSheet
 document.getElementById('hero-go').addEventListener('click', () => {
   heroSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
+  if (isle) setWalking(false);
   heroModes.stop(true);
   if (walking) { heroes.dress(driver); label(); }
   else setWalking(true);
@@ -364,6 +395,7 @@ document.getElementById('to-horses').addEventListener('click', () => { horseShee
 document.getElementById('horse-go').addEventListener('click', () => {
   horseSheet.hidden = true;
   if (!garageUI.hidden) setGarage(false);
+  if (isle) setWalking(false);
   heroes.person();
   if (walking) heroes.dress(driver);
   else setWalking(true);
@@ -381,6 +413,7 @@ function walkAsDriver() {
   heroModes.stop(true);
   heroes.use('driver');
   if (!walking) return setWalking(true);
+  if (isle) return;
   horses.dismount(world);
   aerial.stop();
   lifts.leave();
@@ -544,8 +577,8 @@ const travelSheet = document.getElementById('travel');
 // Venice's button lends a land driver a gondola, and gives their own vehicle back on leaving.
 function canalCraft(at) {
   const lend = (type) => { car.setType(type, paint[type]); document.body.classList.toggle('boating', !!BOATS[type]); label(); };
-  if (at.punt && !BOATS[car.state.type]) { landCar = car.state.type; lend('gondola'); }
-  else if (landCar && !inCanal(at.x, at.z)) { if (car.state.type === 'gondola') lend(landCar); landCar = null; }
+  if ((at.punt || at.sail) && !BOATS[car.state.type]) { landCar = car.state.type; lend(at.punt ? 'gondola' : 'pirate'); }
+  else if (landCar && !inCanal(at.x, at.z) && !inOcean(at.x, at.z)) { if (['gondola', 'pirate'].includes(car.state.type)) lend(landCar); landCar = null; }
 }
 function quickGo(at) {
   travelSheet.hidden = true;
@@ -566,6 +599,7 @@ function placeAt(place) {
   if (famous) return { x: famous.x, z: famous.z - 180, heading: 0 };
   return {
     home: () => ({ x: 0, z: 0, heading: 0 }),
+    pirates: () => { const i = pirates.isles[0], p = i.at(0, i.r + 170); return { x: p.x, z: p.z, heading: Math.atan2(-i.ux, -i.uz), sail: true }; },
     city: () => world.roadPoint(CITY.x, CITY.z),
     river: () => (boat ? { x: (RIVER.x0 + RIVER.x1) / 2, z: -2400, heading: 0 } : { x: RIVER.x0 - 45, z: -2400, heading: Math.PI / 2 }),
     freeway: () => ({ x: FREEWAY.x, z: -2900, heading: Math.PI }),
@@ -593,7 +627,7 @@ document.getElementById('places').addEventListener('click', (e) => {
 // GO drops the driver somewhere new each time: any place on the menu, except the canals (which swap the
 // vehicle for a gondola) and the runways (kept for planes).
 const STARTS = [...document.querySelectorAll('#places [data-place]')].map((b) => b.dataset.place)
-  .filter((p) => !['venice', 'airport', 'airport2', 'raceway'].includes(p));
+  .filter((p) => !['venice', 'airport', 'airport2', 'raceway', 'pirates'].includes(p));
 let lastStart = null, fresh = true;   // fresh: a new game, not yet driven off
 function randomStart() {
   const rest = STARTS.filter((p) => p !== lastStart);
@@ -601,7 +635,7 @@ function randomStart() {
   return placeAt(lastStart);
 }
 function seaStart() {
-  const a = Math.random() * Math.PI * 2, r = Math.random() * OCEAN.radius * 0.6;
+  const a = Math.random() * Math.PI * 2, r = Math.random() * 600;   // short of the big islands
   return { x: OCEAN.x + Math.cos(a) * r, z: OCEAN.z + Math.sin(a) * r, heading: Math.random() * Math.PI * 2 };
 }
 function driveFromGarage() {
@@ -651,7 +685,8 @@ function jumpTo(at, name) {
   raceCity?.stop();
   setWalking(false);
   canalCraft(at);
-  if (BOATS[car.state.type] && !world.isWater(at.x, at.z) && !inCanal(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea and canals
+  dockButton.hidden = true;
+  if (BOATS[car.state.type] && !world.isWater(at.x, at.z) && !inCanal(at.x, at.z) && !inOcean(at.x, at.z)) at = { x: OCEAN.x, z: OCEAN.z, heading: 0 };   // boats only go to sea and canals
   replay.cancel();
   car.place(at.x, at.z, at.heading);
   camHeading = at.heading;
@@ -666,6 +701,11 @@ function say(text) {
   if (/GOLD/.test(text)) award('gold');
 }
 const pickups = createPickups(scene, world.city.fixedLoops, say);
+pirates = createPirates(scene, { burst, gold: (n) => pickups.addGold(n) });
+dockButton.addEventListener('click', () => {
+  dockButton.hidden = true;
+  if (!walking) { doorSounds(false); setWalking(true); }
+});
 const events = createEvents(scene, world, { burst, party, gold: (n) => pickups.addGold(n) });
 // Falling rainbow power packs (fx/Rainbow.js). Traffic it hits flies apart without slowing anyone.
 const rainbow = createRainbow(scene, { world, traffic, enemies: () => enemies, effects, burst, group: car.group,
@@ -744,6 +784,7 @@ function ride(type) {
   const atSea = (t) => BOATS[t] || FLIERS[t];
   const use = type || (atSea(car.state.type) ? 'red' : car.state.type);
   const from = { x: car.state.x, z: car.state.z, heading: car.state.heading };
+  landCar = null;   // the mode's vehicle is not a lent one: quick travel must not take it back
   car.setType(use, paint[use]);
   document.body.classList.toggle('boating', !!BOATS[use]);
   label();
@@ -752,10 +793,10 @@ function ride(type) {
     document.body.classList.toggle('boating', !!BOATS[picked]);
     label();
     if (BOATS[picked]) jumpTo(car.state, 'THE SEA');   // back to the water
-    else if (inOcean(car.state.x, car.state.z) && !inOcean(from.x, from.z)) jumpTo(from, '');   // back ashore
+    else if (inOcean(car.state.x, car.state.z)) jumpTo(inOcean(from.x, from.z) ? world.roadPoint(ashore.x, ashore.z) : from, '');   // back ashore
   };
 }
-const missions = createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
+const missions = createMissions(scene, { pirates, world, camera, burst, speak, award, jumpTo, roadPads: pads, input: input.state, ride, leave: () => setGarage(false),
   claim: (name, text, press) => { claimed[name] = { text, press }; label(); },
   release: () => { delete claimed.action; delete claimed.missile; label(); },
 });
@@ -1209,9 +1250,9 @@ function loop(now) {
     if (waited === WARM_ASK) gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
     if (waited >= WARM_ASK && waited < WARM_ASK + WARM_STEPS) precompile(waited - WARM_ASK, WARM_STEPS);
     if (waited >= WARM_FROM && waited < WARM_END) {
-      ocean.group.visible = seaLife.group.visible = kart.group.visible = true;   // so going to sea or racing doesn't stall either
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = pirates.group.visible = true;   // so going to sea or racing doesn't stall either
       warm(waited - WARM_FROM, WARM_STEPS);
-      ocean.group.visible = seaLife.group.visible = kart.group.visible = false;
+      ocean.group.visible = seaLife.group.visible = kart.group.visible = pirates.group.visible = false;
     }
     if (waited === WARM_END) primeModels(garage.scene);
     if (waited > WARM_END && waited % 6 === 0) traffic.prime();
@@ -1345,6 +1386,9 @@ function loop(now) {
     pickups.addGold(1);
     pop();
   }
+  pirates.update(dt, s, null);
+  if (hull) pirates.shell(arsenal.hits());
+  dockButton.hidden = !(hull && !walking && !dive.on && inOcean(s.x, s.z) && pirates.portNear(s.x, s.z));
   const washing = wash.update(dt, s);
   gloss(car.group, [createBrickMaterial('glass'), createBrickMaterial('lamp')]);
   trailers.update(car);
@@ -1524,8 +1568,38 @@ function indoors(dt, raw) {
   heroes.update(raw, camera, views.first);
   if (inside.update(dt, s)) leaveRoom(true);
 }
+// On a pirate island: the sea, the island and the walker.
+const ISLE_VIEW = { eye: 6, back: 44, up: 26 };   // well back, to see where the treasure and pirates are
+function island(dt, raw) {
+  const s = walker.update(dt, input.state, isle.world);
+  pirates.clamp(isle, s);
+  walker.group.position.x = s.x;
+  walker.group.position.z = s.z;
+  if (swung > 0) {
+    swung -= dt;
+    if (walker.hand) walker.hand.rotation.x = -2.6 * Math.max(0, swung / 0.35);
+  }
+  footfalls(s, () => false);
+  tapWalk.update(dt);
+  engine(null);
+  riders.driver.visible = false;
+  ocean.update(dt, s.x, s.z);
+  seaLife.update(dt, s);
+  pirates.update(dt, s, isle);
+  missions.update(dt, s);
+  burst.update(dt, s);
+  weather.update(dt, s);
+  party.update(dt);
+  views.lens();
+  views.walk(raw, s, isle.world.colliders, ISLE_VIEW);
+  walker.group.visible = !views.first;
+  camera.position.y = Math.max(camera.position.y, isle.world.groundAt(camera.position.x, camera.position.z) + 4);
+  effects.update(dt, camera);
+  follow(walker.group.position);
+}
 function stroll(dt, raw, now) {
   if (inside.room) return indoors(dt, raw);
+  if (isle) return island(dt, raw);
   const door = !lifts.busy && !horses.riding && !eject.on && walker.state.type === 'walker' && !walker.state.airborne && inside.at(walker.state);
   if (door) {
     aerial.stop();
