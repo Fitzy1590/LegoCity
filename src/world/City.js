@@ -14,7 +14,6 @@ import { buildPlace, placeAt } from './Town.js';
 import { inOcean } from './Ocean.js';
 import { adelaideBlock, adelaideWater } from './AdelaideMap.js';
 import { adelaideLandmarks } from './Adelaide.js';
-import { mawsonGround } from './Mawson.js';
 import { sfGround } from './SanFran.js';
 import { parafield } from './Parafield.js';
 import { buildWonders } from './Wonders.js';
@@ -33,7 +32,7 @@ const ROAD = 0x666c74;
 
 const pick = (list, r) => list[Math.floor(r * list.length) % list.length];
 
-const GROUND = { neon: 0x14122b, mansions: 0x58ab41, danger: 0x9a7b55, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
+const GROUND = { neon: 0x14122b, mansions: 0x58ab41, danger: 0x9a7b55, park: 0x4a9e45, paving: 0xc9c2b0, river: 0x0f7fd6, freeway: 0x3f9b3f, mountain: 0x4b9444, sea: 0x0f7fd6, lake: 0x0f7fd6, dino: 0x2f7d32, desert: 0xd9b56c, kingdom: 0x4a9e45, suburb: 0x3f9b3f, country: 0x6aa33a,
   parafield: 0x7cae55, snow: 0xd6e5f6, forest: 0x256b2e, fair: 0x8a5fc0, canyon: 0xc0683a, ...themeGround };
 
 // Window bands and ledges: far cheaper than the detailed buildings near the start.
@@ -212,6 +211,7 @@ function freeway(kit, x, z) {
 // One 60-unit block of the given district, centred at (x, z).
 function block(kit, type, x, z, put) {
   const r = hash(x, z);
+  if (type === 'lake') return;   // open water
   const place = placeAt(x, z);
   if (place) return buildPlace(place, kit, x, z, put);
   if (type === 'parafield') return;   // open grass: world/Parafield.js
@@ -432,7 +432,7 @@ function landmarks(makeKit, solid, ground) {
   // The ship under the harbour jump, in its own dock.
   [x, z] = under(6);
   const sx = x, sz = z;
-  ground(0x0f7fd6, sx, sz, 40, 70, 0.34);
+  ground(0x8d9298, sx, sz, 30, 60, 0.34);   // a dry dock: the ship up on its blocks
   land(sx, sz, 16, 46, 22, (k) => {
     k.box('red', sx, 0, sz, 14, 4, 44);
     k.box('white', sx, 4, sz, 15, 3, 46);
@@ -592,7 +592,6 @@ export function createCity(scene, colliders) {
   airport(makeKit, solid, ground, AIRPORT, true);
   airport(makeKit, solid, ground, AIRPORT2);
   adelaideLandmarks(scene, makeKit, solid);
-  mawsonGround(scene);
   sfGround(scene);
   parafield(scene, makeKit, solid);
   buildWonders(scene, makeKit, solid, LANDMARKS);
@@ -690,7 +689,12 @@ export function createCity(scene, colliders) {
       const x = cx + dx, z = cz + dz;
       if ((Math.abs(x) < CORE && Math.abs(z) < CORE) || Math.abs(x) > EDGE || Math.abs(z) > EDGE) return;
       const type = districtAt(x, z);
-      if (type === 'airport') return;
+      if (type === 'airport') {   // only the street round the outside
+        const [low, left] = roadsAt(x, z);
+        if (low) ground(ROAD, x, z - 30, 60, 16, 0.24);
+        if (left) ground(ROAD, x - 30, z, 16, 60, 0.23);
+        return;
+      }
       if (siteAt(x, z)) {   // a voted place stands here: only the roads round its edge
         const [low, left] = roadsAt(x, z);
         if (low && dz < 0) ground(ROAD, x, z - 30, 60, 16, 0.24);
@@ -710,7 +714,7 @@ export function createCity(scene, colliders) {
         return;
       }
       if (GROUND[type]) {
-        const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield'].includes(type) ? 60 : 44;
+        const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield', 'lake'].includes(type) ? 60 : 44;
         ground(GROUND[type], x, z, size, size, 0.12);
       }
       // Each block draws its lower and left road.
@@ -796,11 +800,11 @@ export function createCity(scene, colliders) {
   function isWater(x, z) {
     if (inOcean(x, z)) return true;
     if (Math.abs(x) < CORE && Math.abs(z) < CORE) {
-      return (x > 124 && x < 176 && z > -90 && z < -30) || (x > -188 && x < -172 && Math.abs(z) < 8);
+      return (x > 128 && x < 172 && z > -112 && z < -8) || (x > -188 && x < -172 && Math.abs(z) < 8);
     }
     const type = districtAt(x, z);
     if (type === 'adelaide') return adelaideWater(x, z);
-    const wet = type === 'river' ? x > RIVER.x0 + 9 && x < RIVER.x1 - 9 : districtAt(centre(x), centre(z)) === 'sea';
+    const wet = type === 'river' ? x > RIVER.x0 + 9 && x < RIVER.x1 - 9 : ['sea', 'lake'].includes(districtAt(centre(x), centre(z)));
     return wet && !onDeck(x, z);
   }
   // A road over water is a bridge, dry a little wider than the road so big cars do not catch its edges.
@@ -864,7 +868,7 @@ export function createCity(scene, colliders) {
         for (let k = -r; k <= r; k++) {
           if (Math.max(Math.abs(i), Math.abs(k)) !== r) continue;
           const bx = centre(x) + i * 60, bz = centre(z) + k * 60, d = Math.hypot(bx - x, bz - z);
-          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || railBlocked(bx, bz, 34, 30) || siteAt(bx, bz) || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
+          if (d >= near || (Math.abs(bx) < CORE && Math.abs(bz) < CORE) || inJumpLane(bx, bz, 34, 30) || railBlocked(bx, bz, 34, 30) || siteAt(bx, bz) || districtAt(bx, bz) === 'lake' || Math.max(Math.abs(bx), Math.abs(bz)) === RAIL || placeAt(bx, bz) !== kind) continue;
           near = d;
           best = { x: bx, z: bz };
         }
