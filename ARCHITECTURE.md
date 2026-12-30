@@ -38,3 +38,5 @@ Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
 - Big jump numbers live in `src/world/JumpMath.js` (no imports, so tests can fly them).
 - `fig()` leaves arms out when `kit.noArms` is set; `walker.hand` is the right arm, where the hero sword sits.
 - Outside frameworks stay outside the game: no new dependency, build step or runtime download.
+- Recorded one-off sounds play through `clip(name)` in `src/fx/Clips.js`; add the name to `SAMPLES` and `sw.js`.
+- Copied 00GameDevs effects live in `src/vendor/vfx` and are loaded on first use by `src/fx/Borrowed.js` (gate and steam places are listed there).

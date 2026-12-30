@@ -286,6 +286,7 @@ export function createEnemies(scene, { world, burst, effects, onBeaten }) {
       let done = b.age > 4 || p.y < 0;
       if (Math.hypot(p.x - s.x, p.z - s.z) < 9 && Math.abs(p.y - s.y - 5) < 9) {
         s.speed *= 0.5;   // only a bump
+        onBump?.();
         effects.explode(p.x, p.y, p.z, 12);
         done = true;
       }

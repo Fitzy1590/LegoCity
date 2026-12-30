@@ -14,7 +14,7 @@ const CHOICES = [
   ['roam', 'Free roam', '#B45309', svg('<path d="M6 42V16h13v26M19 42V6h13v36M32 42V22h10v20M3 42h42"/>')],
 ];
 const CSS = `
-#end { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 16px; background: rgba(15,23,42,.82); color: #fff; font-family: system-ui, sans-serif; text-align: center; touch-action: manipulation; }
+#end { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 16px; background: rgba(15,23,42,.45); text-shadow: 0 3px 12px rgba(0,0,0,.85); color: #fff; font-family: system-ui, sans-serif; text-align: center; touch-action: manipulation; }
 #end h1 { margin: 0; font-size: clamp(30px, 8vw, 54px); font-weight: 900; }
 #end b { font: 900 clamp(48px, 14vw, 88px)/1 system-ui, sans-serif; color: #F2CD37; }
 #end div { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
@@ -57,4 +57,5 @@ export function showEnd({ title = 'WELL DONE!', count, labels = {}, onAgain, onC
   }
   box.append(row);
   document.body.append(box);
+  dispatchEvent(new Event('celebrate'));   // fireworks behind it (main.js)
 }

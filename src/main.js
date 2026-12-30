@@ -39,7 +39,9 @@ import { createBrickMode } from './world/modes/BrickMode.js';
 import { createActions, ACTIONS } from './fx/Actions.js';
 import { horn, note } from './fx/Sound.js';
 import { createSliders } from './controls/Sliders.js';
-import { engine, pop } from './fx/Engine.js';
+import { engine, pop, ENGINES } from './fx/Engine.js';
+import { clip, footfalls } from './fx/Clips.js';
+import { createBorrowed } from './fx/Borrowed.js';
 import { JUMPS } from './world/Jumps.js';
 import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
 import { PARAFIELD_START } from './world/Parafield.js';
@@ -142,6 +144,8 @@ world.smash = createSmash(scene, burst);
 world.blow = (x, y, z, power) => effects.explode(x, y, z, power);
 const stunts = createStuntSet(scene);
 const party = createParty(scene, world.finish);
+const borrowed = createBorrowed(scene, renderer, camera, world.roadPoint);
+addEventListener('celebrate', () => effects.display());
 // Traffic wanders the world's road grid.
 const signs = createSigns(scene, world, burst);
 const townSigns = createTownSigns(scene);
@@ -184,7 +188,8 @@ const actionButton = document.querySelector('[data-action="action"]');
 // The pet in the car joins in with the horn.
 function bark() {
   const kind = document.querySelector('[data-pet].picked')?.dataset.pet;
-  const calls = { puppy: [380, 320], kitten: [900, 700], bunny: [1300, 1500], dino: [220, 160] }[kind];
+  if (kind === 'puppy' || kind === 'kitten') return clip(kind === 'puppy' ? 'dog-bark' : 'cat-meow', 0.7);
+  const calls = { bunny: [1300, 1500], dino: [220, 160] }[kind];
   calls?.forEach((f, i) => note(f, 0.25 + i * 0.16, 0.12, 'sawtooth', 0.09, f * 0.7));
 }
 // A game mode can borrow a round button (ACTION or MISSILE) with its own word on it.
@@ -328,7 +333,14 @@ function setWalking(on) {
   document.body.classList.toggle('walking', on);
   label();
 }
-walkButton.addEventListener('click', () => setWalking(false));
+walkButton.addEventListener('click', () => { setWalking(false); doorSounds(true); });
+// The car door, and for vehicles with a motor, the engine catching.
+function doorSounds(starting) {
+  clip('door-close', 0.6);
+  const voice = ENGINES[car.state.type]?.[0];
+  if (starting && voice !== 'float' && voice !== 'hover') setTimeout(() => clip('engine-start', 0.5), 260);
+}
+const roadUnderfoot = () => { const s = walker.state, p = world.roadPoint(s.x, s.z); return Math.hypot(p.x - s.x, p.z - s.z) < 9; };
 // Heroes: chosen from the menu; the swing button is only there on foot.
 const heroSheet = document.getElementById('heroes');
 document.getElementById('to-heroes').addEventListener('click', () => { heroSheet.hidden = false; });
@@ -357,6 +369,7 @@ document.getElementById('horse-go').addEventListener('click', () => {
 addEventListener('keydown', (e) => { if (walking && !horses.riding && e.code === 'KeyF') heroes.swing(world); });
 document.getElementById('to-walk').addEventListener('click', () => {
   if (!garageUI.hidden) setGarage(false);
+  if (!walking) doorSounds(false);
   walkAsDriver();
 });
 // WALK is always on foot as yourself: the driver picked in the garage, whatever you were before.
@@ -635,7 +648,8 @@ const rainbow = createRainbow(scene, { world, traffic, enemies: () => enemies, e
 // Learning challenges every ten minutes of free roam (world/FreeRoamLearningTriggers.js), with a menu switch.
 const learning = createLearning(scene, { world, speak, award, burst, button: document.getElementById('learning'),
   repaint: (colour) => { paint[car.state.type] = colour; car.setType(car.state.type, colour); label(); } });
-enemies = createEnemies(scene, { world, burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
+let shieldUntil = 0;
+enemies = createEnemies(scene, { world, burst, effects, onBump: () => { shieldUntil = performance.now() + 4000; }, onBeaten: () => { pickups.addGold(5); pop(); } });
 const danger = createDangerZone(scene, { burst, effects, onBeaten: () => { pickups.addGold(5); pop(); } });
 const seaLife = createSeaLife(scene);
 // Rare giant monsters and natural disasters in free roam (world/Disasters.js).
@@ -1172,6 +1186,7 @@ function loop(now) {
       camera.position.copy(desired);
       camera.lookAt(lookAt);
     }
+    if (endOpen()) effects.update(raw, camera);   // fireworks go on behind the end screen
     update();
     return;
   }
@@ -1271,6 +1286,9 @@ function loop(now) {
   if (!walking) christmas.update(dt, s);
   learning.update(dt, s, cruising && !rainbow.on && !disasters.active);
   rainbow.update(dt, s, cruising && !learning.active);
+  borrowed.update(dt, s, car.group, rainbow.on || now < shieldUntil);
+  const through = cruising && !s.airborne && s.y < 3 && !BOATS[s.type] && borrowed.portal(s);
+  if (through) { const speed = s.speed; jumpTo(through, ''); s.speed = speed; }
   for (const d of ocean.update(dt, s.x, s.z, hull ? [{ x: s.x, z: s.z, r: hull.radius + 4 }, ...(shot ? [shot] : []), ...arsenal.hits()] : [])) {
     burst.shatter(Array.from({ length: 10 }, () => ({ x: d.x + Math.random() * 6 - 3, y: 2 + Math.random() * 4, z: d.z + Math.random() * 6 - 3, w: 2, h: 1.4, d: 2, color: 0xf2cd37 })), 0, 0);
     pickups.addGold(1);
@@ -1370,10 +1388,10 @@ function loop(now) {
   }
   // Crossing the finish line: confetti cannons.
   const F = world.finish;
-  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); }
+  if (Math.abs(s.z - F.z) < 8 && (lastX - F.x) * (s.x - F.x) < 0) { party.confetti(); pop(); borrowed.bloom(F.x, 0, F.z); }
   lastX = s.x;
   // No slow motion on jumps or landings. A crash just after touching down doesn't start it either.
-  if (s.landedAir) landed = now;
+  if (s.landedAir) { landed = now; if (s.landedAir > 0.5 && !FLIERS[s.type]) borrowed.puff(s.x, s.y, s.z); }
   if (s.landedAir > MEGA_AIR && !FLIERS[s.type]) replay.offer();
   if (s.loopEntered) slowMo.start(BULLET_MS);
   replay.record(dt, blast);
@@ -1446,6 +1464,7 @@ const CHUTE_VIEW = { eye: 7, back: 52, up: 24 };   // further back, to fit the p
 // Indoors: only the room and the walker run, and only the room is drawn.
 function indoors(dt, raw) {
   const s = walker.update(dt, input.state, inside.room.world);
+  footfalls(s, () => true);
   tapWalk.update(dt);
   engine(null);
   views.lens();
@@ -1476,6 +1495,8 @@ function stroll(dt, raw, now) {
   if (wasUp !== lifts.busy) { label(); views.snap(); }
   const s = lifted || (flying ? aerial.update(dt, input.state, world, heroModes.aim)
     : walker.update(dt, eject.on ? { turn: input.state.turn, go: true } : input.state, world));
+  footfalls(s, roadUnderfoot);
+  borrowed.update(dt, s, null);
   heroModes.update(s);
   tapWalk.update(dt);
   engine(null);

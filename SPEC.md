@@ -25,6 +25,9 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - The garage SAVED tab keeps three builds. The car starts next time where it was last driven.
 - Game modes from the GAME MODES chooser; each ends on a shared end screen.
 - Two players on two devices (`src/net/`).
+- On foot: footsteps (stone on roads, grass elsewhere), jump and landing sounds. Car door and engine start on getting in or out. Puppy and kitten bark and meow with the horn.
+- Finishes: fireworks behind the end screen, and a second kind over the town finish line.
+- A shield bubble while rainbow power lasts and after an enemy bump. Two portals that swap places, road steam, a smoke puff on big landings.
 
 ## Performance
 - Aim: 60 frames a second on a phone. Resolution, shadows and view distance adapt to frame time.
