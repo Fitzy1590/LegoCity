@@ -76,7 +76,8 @@ const tune = (notes, step, type, volume) => notes.forEach((f, i) => f && note(f,
 
 // Recorded engine and horn loops (assets/sounds/CREDITS.md), loaded on the first touch.
 export const SAMPLES = ['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto',
-  'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren'];
+  'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren',
+  'step-stone-1', 'step-stone-2', 'step-grass-1', 'step-grass-2', 'jump-cartoon', 'land', 'door-close', 'engine-start', 'dog-bark', 'cat-meow', 'firework', 'portal', 'shield-on'];
 export const buffers = {};
 let loading = null;
 export function loadSamples() {

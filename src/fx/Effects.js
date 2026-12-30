@@ -2,6 +2,7 @@ import { districtAt } from '../world/Layout.js';
 import { hill } from '../world/Mountains.js';
 import { BOATS } from '../vehicle/Boats.js';
 import { boom } from './Engine.js';
+import { clip } from './Clips.js';
 import * as THREE from 'three';
 import { CEL } from '../gfx/CelShaderEngine.js';
 
@@ -112,6 +113,35 @@ export function createEffects(scene) {
   const puff = (...args) => puffs(smoke, ...args);
   const grit = (...args) => grits(sand, ...args);
 
+  // Fireworks for finishes: coloured bricks bursting in a ball, one draw call however many there are.
+  const bright = [0xff3b5c, 0xffa01e, 0xffe63c, 0x3cdc6e, 0x28aaff, 0xaa5aff].map((c) => new THREE.Color(c));
+  const stars = chunks(cube, 288, 1);
+  function firework(x, y, z, colour) {
+    for (let i = 0; i < 48; i++) {
+      const a = Math.random() * Math.PI * 2, up = Math.random() * 2 - 1, flat = Math.sqrt(1 - up * up), v = 17 + Math.random() * 6;
+      stars(bright[colour % 6], x, y, z, Math.cos(a) * flat * v, up * v + 4, Math.sin(a) * flat * v, 0.9 + Math.random() * 0.6, 1.3, 0.5, 14);
+    }
+  }
+  // A short show in front of the camera, wherever it is looking.
+  const queue = [], ahead = new THREE.Vector3(), right = new THREE.Vector3(), upward = new THREE.Vector3();
+  let clock = 0;
+  function display(count = 9) {
+    queue.length = 0;
+    for (let i = 0; i < count; i++) queue.push({ at: clock + i * 0.28, i });
+  }
+  function launch(camera) {
+    const wide = Math.min(1.4, camera.aspect);
+    while (queue.length && queue[0].at <= clock) {
+      const { i } = queue.shift();
+      camera.getWorldDirection(ahead);
+      right.setFromMatrixColumn(camera.matrixWorld, 0);
+      upward.setFromMatrixColumn(camera.matrixWorld, 1);
+      const p = ahead.multiplyScalar(60).add(camera.position).addScaledVector(right, rnd(40 * wide)).addScaledVector(upward, 8 + Math.random() * 18);
+      firework(p.x, p.y, p.z, i);
+      if (i % 2 === 0) clip('firework', 0.45, 0.9 + Math.random() * 0.25);
+    }
+  }
+
   // A shock ring that races outwards along the road.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, depthWrite: false }));
@@ -215,6 +245,8 @@ export function createEffects(scene) {
       p.s.scale.setScalar(p.from + (p.to - p.from) * t);
       p.s.material.opacity = 1 - t * t;
     }
+    clock += dt;
+    launch(camera);
     fly(dt);
     ringAge += dt;
     ring.visible = ringAge < 0.35;
@@ -228,5 +260,5 @@ export function createEffects(scene) {
     }
   }
 
-  return { explode, drive, update };
+  return { explode, drive, update, display };
 }

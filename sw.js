@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v251'
+const CACHE = 'legocity-v252'
 const SHELL = [
   './src/net/Validate.js',
   './src/fx/PaintTrail.js',
@@ -246,7 +246,8 @@ const SHELL = [
   './src/vehicle/Heroes.js', './src/vehicle/Horses.js',
   './src/vehicle/Walker.js', './src/controls/TapWalk.js', './src/controls/Views.js',
   './sounds.html',
-  ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren']
+  ...['race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'v8', 'diesel', 'mech', 'chug', 'sedan', 'van', 'moto', 'growl', 'deep', 'prop', 'float', 'turbo', 'buzz', 'rotor', 'rocket', 'hover', 'beep', 'signal', 'ship', 'blare', 'bell', 'siren',
+    'step-stone-1', 'step-stone-2', 'step-grass-1', 'step-grass-2', 'jump-cartoon', 'land', 'door-close', 'engine-start', 'dog-bark', 'cat-meow', 'firework', 'portal', 'shield-on']
     .map((n) => `./assets/sounds/${n}.ogg`),
   './src/gfx/Adaptive.js', './src/gfx/Diag.js', './src/gfx/Upscale.js', './src/gfx/LegoPerformanceEngine.js', './src/gfx/LegoGraphicsPipeline.js', './src/gfx/CelShaderEngine.js', './src/gfx/Ultra.js', './src/world/FarCity.js',
   './src/gfx/LDraw.js',
@@ -276,14 +277,17 @@ const SHELL = [
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',
   './src/world/Weather.js', './src/world/Mountains.js',
-  './src/fx/Effects.js', './src/fx/Tyres.js',
+  './src/fx/Effects.js', './src/fx/Tyres.js', './src/fx/Clips.js', './src/fx/Borrowed.js',
+  './src/vendor/vfx/effects/explosions/fireworks-bloom.js', './src/vendor/vfx/effects/shields/energy-shield.js', './src/vendor/vfx/effects/portals/astral-gate.js',
+  './src/vendor/vfx/effects/smoke/smoke-puff.js', './src/vendor/vfx/effects/smoke/steam-jet.js',
+  './src/vendor/vfx/runtime/fireworksBloom.js', './src/vendor/vfx/runtime/energyShield.js', './src/vendor/vfx/runtime/legacy.js',
   './assets/models/index.json',
   ...['detective', 'bank', 'station', 'sports', 'police', 'fire', 'garbage', 'digger',
     'dozer', 'flatbed', 'snowplough', 'logger'].map((n) => `./assets/models/${n}.bin.gz`),
   './src/vehicle/Giants.js', './src/vehicle/Beasts.js',
   './icons/icon-192.png', './icons/icon-512.png',
   // Sounds, so they play with no network too.
-  ...['beep', 'bell', 'blare', 'buzz', 'chug', 'deep', 'diesel', 'float', 'growl', 'hover', 'mech', 'moto', 'prop', 'race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'rocket', 'rotor', 'sedan', 'ship', 'signal', 'siren', 'turbo', 'v8', 'van'].map((n) => `./assets/sounds/${n}.ogg`),
+  ...['beep', 'bell', 'blare', 'buzz', 'chug', 'deep', 'diesel', 'float', 'growl', 'hover', 'mech', 'moto', 'prop', 'race0', 'race1', 'race2', 'race3', 'race4', 'race5', 'rocket', 'rotor', 'sedan', 'ship', 'signal', 'siren', 'turbo', 'v8', 'van', 'step-stone-1', 'step-stone-2', 'step-grass-1', 'step-grass-2', 'jump-cartoon', 'land', 'door-close', 'engine-start', 'dog-bark', 'cat-meow', 'firework', 'portal', 'shield-on'].map((n) => `./assets/sounds/${n}.ogg`),
   './',
   './index.html',
   './manifest.json',
