@@ -51,35 +51,66 @@ export function createEffects(scene) {
   }
 
   // Blasts, smoke and dust are solid little 3D pieces, so nothing is cut off where it meets the road.
-  function chunks(geometry, color, count, opacity) {
-    const shared = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-    const items = [];
+  // Each kind is one instanced mesh, so a whole blast costs a draw call per kind, not one per piece.
+  const batches = [], dummy = new THREE.Object3D();
+  function chunks(geometry, count, opacity) {
+    const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false }), count);
+    const items = [], white = new THREE.Color(1, 1, 1);
     for (let i = 0; i < count; i++) {
-      const s = new THREE.Mesh(geometry, shared);   // pieces fade by shrinking, so they can share it
-      s.visible = false;
-      s.userData.spin = true;
-      scene.add(s);
-      const p = { s, v: new THREE.Vector3(), age: 0, life: 0, from: 1, to: 1, gravity: 0 };
-      items.push(p);
-      particles.push(p);
+      mesh.setColorAt(i, white);   // here from the start, so the shader is warmed with colours
+      items.push({ p: new THREE.Vector3(), r: new THREE.Vector3(), v: new THREE.Vector3(), color: null, age: 0, life: 0, from: 1, to: 1, gravity: 0 });
     }
+    mesh.count = 0;
+    mesh.visible = false;   // nothing drawn until something goes off
+    mesh.frustumCulled = false;
+    mesh.userData.debris = true;   // never filed as smashable scenery
+    scene.add(mesh);
+    batches.push({ mesh, items });
     let next = 0;
-    return (x, y, z, vx, vy, vz, life, from, to, gravity = 0) => {
+    return (color, x, y, z, vx, vy, vz, life, from, to, gravity = 0) => {
       const p = items[next];
       next = (next + 1) % count;
-      p.s.position.set(x, y, z);
-      p.s.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+      p.p.set(x, y, z);
+      p.r.set(Math.random() * 6, Math.random() * 6, 0);
       p.v.set(vx, vy, vz);
-      Object.assign(p, { age: 0, life, from, to, gravity });
-      p.s.visible = true;
+      p.color = color;
+      p.age = 0; p.life = life; p.from = from; p.to = to; p.gravity = gravity;
     };
+  }
+  // Live pieces are packed to the front of their mesh; they fade by shrinking.
+  function fly(dt) {
+    for (const { mesh, items } of batches) {
+      let n = 0;
+      for (const p of items) {
+        if (!p.life) continue;
+        p.age += dt;
+        const t = p.age / p.life;
+        if (t >= 1) { p.life = 0; continue; }
+        p.v.y -= p.gravity * dt;
+        p.p.addScaledVector(p.v, dt);
+        p.r.x += dt * 6;
+        dummy.position.copy(p.p);
+        dummy.rotation.set(p.r.x, p.r.y, p.r.z);
+        dummy.scale.setScalar((p.from + (p.to - p.from) * t) * Math.min(1, (1 - t) * 3));
+        dummy.updateMatrix();
+        mesh.setMatrixAt(n, dummy.matrix);
+        mesh.setColorAt(n++, p.color);
+      }
+      if (!n && !mesh.visible) continue;
+      mesh.count = n;
+      mesh.visible = n > 0;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    }
   }
   const cube = new THREE.BoxGeometry(1, 1, 1);
   const ball = new THREE.IcosahedronGeometry(0.5, 1);
-  const fire = [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a].map((c) => chunks(cube, c, 24, 1));
-  const puff = chunks(ball, 0x8b8782, 40, 0.55);
-  const grit = chunks(ball, 0xd9cdb8, 40, 0.5);
-  const flame = (...args) => fire[Math.floor(Math.random() * fire.length)](...args);
+  const hot = [0xfff3b0, 0xffc21c, 0xff7a12, 0xe0300a].map((c) => new THREE.Color(c));
+  const smoke = new THREE.Color(0x8b8782), sand = new THREE.Color(0xd9cdb8);
+  const fire = chunks(cube, 96, 1), puffs = chunks(ball, 40, 0.55), grits = chunks(ball, 40, 0.5);
+  const flame = (...args) => fire(hot[Math.floor(Math.random() * hot.length)], ...args);
+  const puff = (...args) => puffs(smoke, ...args);
+  const grit = (...args) => grits(sand, ...args);
 
   // A shock ring that races outwards along the road.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2),
@@ -181,15 +212,10 @@ export function createEffects(scene) {
       }
       p.v.y -= p.gravity * dt;
       p.s.position.addScaledVector(p.v, dt);
-      const size = p.from + (p.to - p.from) * t;
-      if (p.s.userData.spin) {
-        p.s.rotation.x += dt * 6;
-        p.s.scale.setScalar(size * Math.min(1, (1 - t) * 3));
-      } else {
-        p.s.scale.setScalar(size);
-        p.s.material.opacity = 1 - t * t;
-      }
+      p.s.scale.setScalar(p.from + (p.to - p.from) * t);
+      p.s.material.opacity = 1 - t * t;
     }
+    fly(dt);
     ringAge += dt;
     ring.visible = ringAge < 0.35;
     ring.scale.setScalar(2 + ringAge * 55);

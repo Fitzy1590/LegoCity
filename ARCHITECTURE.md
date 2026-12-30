@@ -32,3 +32,9 @@ Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
 ## Data loading
 - Set models (`assets/models`) load on demand; a failed load is retried the next time it is asked for.
 - Sound samples load on the first touch.
+
+## Small contracts added 2026-12-30
+- Blast, smoke and dust pieces are instanced pools in `src/fx/Effects.js`, marked `userData.debris`.
+- Big jump numbers live in `src/world/JumpMath.js` (no imports, so tests can fly them).
+- `fig()` leaves arms out when `kit.noArms` is set; `walker.hand` is the right arm, where the hero sword sits.
+- Outside frameworks stay outside the game: no new dependency, build step or runtime download.

@@ -20,7 +20,7 @@ export function createWalker(scene) {
     seat: 0, halt: false,   // on a horse (vehicle/Horses.js): saddle height, and pulled up
     goto: null,   // a tapped spot to walk to (controls/TapWalk.js)
   };
-  let legs = [], stride = 0, wearing = '', size = null;
+  let legs = [], arms = [], stride = 0, wearing = '', size = null;
 
   // `draw` builds a hero (vehicle/Heroes.js); without it, `who` names a garage driver.
   // `giant` is a row of vehicle/Giants.js: it builds itself, scaled up, on its own legs.
@@ -30,9 +30,10 @@ export function createWalker(scene) {
     if (who === wearing) return;
     wearing = who;
     group.clear();
+    arms = [];
     if (giant) return giantBody(giant);
     const kit = createKit();
-    kit.noLegs = true;
+    kit.noLegs = kit.noArms = true;
     (draw || DRIVERS[who] || PLAIN)(kit);
     kit.build(group);
     // Legs are separate so they can swing from the hip. R2-D2 has none and just waddles.
@@ -43,6 +44,16 @@ export function createWalker(scene) {
       leg.position.set(x, 1.8, 0);
       group.add(leg);
       return leg;
+    });
+    // Arms swing from the shoulder. The first is the sword hand.
+    arms = !kit.armColors ? [] : [-1.5, 1.5].map((x) => {
+      const arm = new THREE.Group(), part = createKit();
+      part.box(kit.armColors.torso, 0, -1.7, 0, 0.6, 1.7, 0.8);
+      part.box(kit.armColors.hands, 0, -2.2, 0.2, 0.6, 0.6, 0.6);
+      part.build(arm);
+      arm.position.set(x, 3.8, 0);
+      group.add(arm);
+      return arm;
     });
     xray();
   }
@@ -203,6 +214,8 @@ export function createWalker(scene) {
       if (state.seat) leg.rotation.set(-0.7, 0, i ? 0.75 : -0.75);   // astride
       else leg.rotation.set(i === 0 || i === 3 ? swing : -swing, 0, 0);
     });
+    // Each arm goes the opposite way to the leg on its side; on a horse they hang still.
+    arms.forEach((arm, i) => { arm.rotation.x = state.seat ? 0 : (i ? swing : -swing) * 0.8; });
     group.position.set(state.x, state.y + state.seat + Math.abs(swing) * (size ? 1.2 : state.seat ? 0.6 : 0.25), state.z);
     group.rotation.set(0, state.heading, legs.length ? 0 : swing * 0.15);
   }
@@ -214,5 +227,5 @@ export function createWalker(scene) {
   }
 
   let doors = [];
-  return { set doors(list) { doors = list; }, pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
+  return { set doors(list) { doors = list; }, get hand() { return arms[0]; }, pose, get wearing() { return wearing; }, group, state, dress, start, jump, update, clearSpot, get size() { return size; } };
 }
