@@ -317,6 +317,7 @@
       <button class="btn place" data-place="parafield"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 3v26M16 12L3 19M16 12l13 7M11 28l5-3 5 3"/></svg><span>PARAFIELD</span></button>
       <button class="btn place" data-place="adelaide"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 29s-9-9-9-15a9 9 0 0118 0c0 6-9 15-9 15z"/><circle cx="16" cy="14" r="3"/></svg><span>ADELAIDE</span></button>
       <button class="btn place" data-place="oval"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="16" cy="20" rx="13" ry="8"/><path d="M6 14V4M26 14V4M3 4h6M23 4h6"/></svg><span>OVAL</span></button>
+      <button class="btn place" data-place="raceway"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 27h12a9 9 0 1 0-9-9 9 9 0 0 0 9 9h14"/></svg><span>RACE CITY</span></button>
       <button class="btn place" data-place="home"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15L16 5l12 10M7 14v13h18V14"/></svg><span>HOME</span></button>
       <button class="btn place" data-place="city"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 27V11h8v16M13 27V5h8v22M21 27V15h6v12M3 27h26"/></svg><span>CITY</span></button>
       <button class="btn place" data-place="river"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h26M7 12v8M25 12v8M7 12q9-10 18 0M3 24q4-3 8 0t8 0t8 0"/></svg><span>RIVER</span></button>
@@ -493,6 +494,12 @@
     </div>
     <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
     <div class="cars" data-list="race" hidden>
+      <button class="btn car" data-car="raceflame">FLAME</button>
+      <button class="btn car" data-car="racejet">TWIN JET</button>
+      <button class="btn car" data-car="racescorpion">SCORPION</button>
+      <button class="btn car" data-car="racefang">FANG</button>
+      <button class="btn car" data-car="racebubble">BUBBLE</button>
+      <button class="btn car" data-car="racezap">ZAP</button>
       <button class="btn car" data-car="racearrow">ARROW</button>
       <button class="btn car" data-car="racecomet">COMET</button>
       <button class="btn car" data-car="racefalcon">FALCON</button>
@@ -865,6 +872,8 @@
   <link rel="modulepreload" href="src/world/Eject.js">
   <link rel="modulepreload" href="src/world/Flight.js">
   <link rel="modulepreload" href="src/world/KartRace.js">
+  <link rel="modulepreload" href="src/world/RaceCity.js">
+  <link rel="modulepreload" href="src/world/RaceTracks.js">
   <link rel="modulepreload" href="src/world/modes/MoonMode.js">
   <link rel="modulepreload" href="src/net/Multiplayer.js">
   <link rel="modulepreload" href="src/net/Ghosts.js">
