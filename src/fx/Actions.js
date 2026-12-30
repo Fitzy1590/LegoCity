@@ -226,7 +226,7 @@ export function createActions(scene, traffic, lit = true) {
   // Start this vehicle's trick. car: the vehicle from createVehicle.
   function trigger(car) {
     const type = car.state.type, def = ACTIONS[type] || ACTIONS.red;
-    if (towed) { release(); stop(); FX[def.sound](0.6); return; }   // second press lets go
+    if (towed) { release(); stop(); FX.ding(); return; }   // second press lets go
     if (run && run.type === type) return;   // already going
     if (def.launch && car.state.airborne) return;
     stop();   // drop the last vehicle's lights
