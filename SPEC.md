@@ -29,6 +29,11 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - Finishes: fireworks behind the end screen, and a second kind over the town finish line.
 - A shield bubble while rainbow power lasts and after an enemy bump. Two portals that swap places, road steam, a smoke puff on big landings.
 
+## Race Car City
+- A toy-racer town off the map (GAME MODES, or RACE CITY in the menu map): ramps, speed strips, stars and four track gates.
+- Four tracks (loops, spiral, twisting road, big jumps) with high walls: no way to fall off. Two laps, three rival toy cars, stars to collect, and a bronze, silver or gold cup kept over each gate. No countdown.
+- Our own names and designs. Nothing uses a toy brand's name, logo or models.
+
 ## Performance
 - Aim: 60 frames a second on a phone. Resolution, shadows and view distance adapt to frame time.
 

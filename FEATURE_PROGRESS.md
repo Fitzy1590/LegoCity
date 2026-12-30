@@ -25,3 +25,6 @@ What must keep working is in `SPEC.md`.
 
 ## Luke ask, 2026-12-28
 - [x] FARM mode: pick a crop, plough, sow, water, harvest with the combine, truck it to the barn
+
+## Luke ask, 2026-12-30
+- [x] Race Car City: stunt-track town, four walled tracks, six toy racers, stars and cups
