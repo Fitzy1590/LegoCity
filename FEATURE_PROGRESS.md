@@ -28,3 +28,13 @@ What must keep working is in `SPEC.md`.
 
 ## Luke ask, 2026-12-30
 - [x] Race Car City: stunt-track town, four walled tracks, six toy racers, stars and cups
+
+## Audit and clean-up, 2026-12-30
+Checked with `npm test`, `npm run playtest` (six sizes) and a headless run of every game mode three times over.
+- [x] Fixed: keys stuck down after switching window
+- [x] Fixed: several firework shows could start at once over the finish line
+- [x] Fixed: blank start when the browser blocks storage
+- [x] Speed report hides join codes, caps its error list and records failed loads
+- [x] One icon set, one font, obsidian panels, 3px focus ring
+- [x] Screen stays on; controller and phone buzz; installed game keeps its saves
+- Not checked on a real device: screen staying on, controller rumble, the new look.

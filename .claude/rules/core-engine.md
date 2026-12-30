@@ -10,3 +10,5 @@ paths:
 - Sample `vUv * crop` in any new full-screen pass. Use `highp sampler2D` for depth reads.
 - `src/world/FarCity.js` copies the colour and height rules of `City.js`: change both together.
 - Skills: optimize-three, three-web-performance, threejs-debug-profiler.
+- Held keys and buttons are released when the window loses focus.
+- A guard that waits on a load must also count the loads still in flight.

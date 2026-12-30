@@ -23,7 +23,7 @@ const brick = (colour) => svg('<path d="M6 18h36v22H6z M10 10h10v8H10z M28 10h10
 const CSS = `
 #learn { position: fixed; top: 124px; left: 12px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 #learn[hidden], #learn [hidden], body.in-garage #learn, body.walking #learn, body.nohud #learn { display: none; }
-#learn button { border: 0; border-radius: 16px; background: #0F172A; color: #fff; padding: 0; display: flex; align-items: center; justify-content: center; font: 900 44px/1 system-ui, sans-serif; touch-action: manipulation; }
+#learn button { border: 0; border-radius: 16px; background: #0B0E14; color: #fff; padding: 0; display: flex; align-items: center; justify-content: center; font: 900 44px/1 system-ui, sans-serif; touch-action: manipulation; }
 #learn .ask { width: 76px; height: 76px; border: 4px solid #00F2FE; padding: 8px; box-sizing: border-box; }
 #learn svg { width: 100%; height: 100%; display: block; }
 #learn .picks { display: flex; flex-direction: column; gap: 10px; }
@@ -72,7 +72,7 @@ export function createLearning(scene, { world, speak, award, burst, repaint, but
     const c = canvas.getContext('2d');
     c.fillStyle = '#F2CD37';
     c.fillRect(4, 4, 120, 120);
-    c.fillStyle = '#0F172A';
+    c.fillStyle = '#0B0E14';
     c.font = '900 96px system-ui, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';

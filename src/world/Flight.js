@@ -13,7 +13,7 @@ const HEIGHT = 180;               // near the top of a holding-GO climb (195), s
 const NEAR = 45, TALL = 45;       // how close counts as through
 const WAIT = 2.2;                 // seconds on the runway before the end screen
 const CSS = `
-#fly-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; padding: 16px; background: rgba(15,23,42,.85); }
+#fly-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 16px; padding: 16px; background: rgba(11,14,20,.85); }
 #fly-pick[hidden] { display: none; }
 #fly-pick button { width: min(42vw, 230px); height: min(32vw, 170px); border: 0; border-radius: 18px; background: #1E293B; color: #fff; font: 800 18px/1 system-ui, sans-serif; box-shadow: 0 6px 0 rgba(0,0,0,.45); }
 #fly-pick img { display: block; width: 100%; height: calc(100% - 28px); object-fit: contain; }

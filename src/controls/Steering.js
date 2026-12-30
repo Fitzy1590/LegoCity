@@ -42,18 +42,18 @@ const CSS = `
 #steer { position: relative; touch-action: none; box-sizing: border-box; }
 #steer svg { width: 100%; height: 100%; pointer-events: none; overflow: visible; transition: transform .12s; }
 #steer.on svg { transition: none; }
-#steer[data-kind="slider"] { width: min(250px, 44vw); height: min(96px, 20vw); min-height: 80px; border-radius: 999px; border: 4px solid rgba(255,255,255,.75); background: rgba(15,23,42,.72); }
+#steer[data-kind="slider"] { width: min(250px, 44vw); height: min(96px, 20vw); min-height: 80px; border-radius: 999px; border: 4px solid rgba(255,255,255,.75); background: rgba(11,14,20,.72); }
 #steer[data-kind="slider"]::before, #steer[data-kind="slider"]::after { content: ""; position: absolute; top: 50%; margin-top: -12px; border: 12px solid transparent; }
 #steer[data-kind="slider"]::before { left: 8px; border-right-color: #00F2FE; } #steer[data-kind="slider"]::after { right: 8px; border-left-color: #00F2FE; }
 #steer i { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: #0055BF; border: 4px solid #fff; box-sizing: border-box; pointer-events: none; transition: transform .1s; }
 #steer.on i { background: #00F2FE; transition: none; }
 #steer:is([data-kind="wheel"], [data-kind="yoke"], [data-kind="helm"]) { width: min(170px, 38vw); height: min(170px, 38vw); border-radius: 50%; background: rgba(255,255,255,.35); }
-#steer[data-kind="tilt"] { width: 96px; height: 96px; border-radius: 50%; background: rgba(15,23,42,.72); border: 4px solid rgba(255,255,255,.75); padding: 8px; }
+#steer[data-kind="tilt"] { width: 96px; height: 96px; border-radius: 50%; background: rgba(11,14,20,.72); border: 4px solid rgba(255,255,255,.75); padding: 8px; }
 body.arrows #steer, body:not(.arrows) .pad.steer button.arrow { display: none; }
 #steering { z-index: 21; }
 #steering div { display: grid; grid-template-columns: repeat(2, 132px); gap: 14px; }
 #steering div button { height: 120px; border-radius: 20px; background: #334155; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 15px; }
-#steering div button.lit { background: #00B8C4; color: #0F172A; }
+#steering div button.lit { background: #00B8C4; color: #0B0E14; }
 #steering svg { width: 70px; height: 70px; }
 #steering-open::after { content: "CONTROLS"; }
 #steering-open svg { width: 1.3em; height: 1.3em; }
@@ -166,7 +166,7 @@ export function createSteering(input) {
   }
   for (const name of Object.keys(NAMES)) {
     const b = Object.assign(document.createElement('button'), { className: 'btn', innerHTML: ART[name === 'slider' ? 'tilt' : name] });
-    if (name === 'slider') b.innerHTML = svg('<rect x="-46" y="-17" width="92" height="34" rx="17" fill="#0F172A" stroke="#fff" stroke-width="4"/><circle r="13" fill="#00F2FE"/>');
+    if (name === 'slider') b.innerHTML = svg('<rect x="-46" y="-17" width="92" height="34" rx="17" fill="#0B0E14" stroke="#fff" stroke-width="4"/><circle r="13" fill="#00F2FE"/>');
     b.dataset.steer = name;
     b.append(NAMES[name]);
     b.addEventListener('click', async () => {

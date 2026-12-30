@@ -107,6 +107,7 @@ import { createMoon } from './world/modes/MoonMode.js';
 import { createMultiplayer } from './net/Multiplayer.js';
 import { ACTION, MISSILE, BOOST } from './net/Ghosts.js';
 import { MOMENTS } from './fx/Voices.js';
+import { createComfort, feel as buzz } from './fx/Comfort.js';
 
 const CRASH_SPEED = 15;   // impact speed that triggers a brick burst
 const JUMP_AIR = 0.12;    // airtime in seconds before the balloons come out
@@ -755,7 +756,7 @@ const pads = createPads(scene, world);
 const sky = createSky(scene, burst, pickups.addGold, world.tallest);
 const train = createTrain(scene, world.colliders);
 const railway = createRailway(scene, effects, { car, world });
-const balloons = createBalloons(scene, { world, burst, onPop: () => { pickups.addGold(1); pop(); } });
+const balloons = createBalloons(scene, { world, burst, onPop: () => { pickups.addGold(1); pop(); buzz(25); } });
 const places = createPlaces(scene, { car, world, burst, effects, camera, reward: pickups.addGold });
 places.stops.splice(1, 0, railway.station);   // STUNT visits the train station too
 const weather = createWeather(scene, world, burst, document.getElementById('rain'), document.getElementById('rain-tint'));
@@ -985,7 +986,7 @@ raceCity = createRaceCity(scene, {
 });
 missions.addMode('RACE CITY', 'assets/missions/raceway.jpg', () => { raceCity.enter(); label(); });
 document.getElementById('play-list').addEventListener('click', () => raceCity.stop(), true);
-const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
+createComfort();
 const trailers = createTrailers(scene, world);
 const dive = createDive({ addGold: pickups.addGold });
 createInstall(document.getElementById('side'));

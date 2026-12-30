@@ -12,7 +12,7 @@ Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
 | `src/vehicle/` | Vehicle physics, models, walker, heroes, horses |
 | `src/world/` | City streaming, landmarks, traffic, rail, weather, events |
 | `src/world/modes/` | One file per mini game |
-| `src/fx/` | Actions, weapons, sound, engines, effects, end screen |
+| `src/fx/` | Actions, weapons, sound, engines, effects, end screen, comforts (`Comfort.js`: wake lock, buzz, keeping saves) |
 | `src/net/` | Two-device play; `Validate.js` checks incoming data |
 | `src/ui/` | Child-friendly menus and button pictures |
 | `sw.js` | Offline cache: network first, saved copy when the network fails or stalls |

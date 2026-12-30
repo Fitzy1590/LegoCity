@@ -13,7 +13,11 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - The three-lines menu button is never hidden.
 - There is no steering helper.
 - Menu, game modes and garage open on six favourites; MORE (one press) shows the rest.
-- Driving buttons show pictures (`src/ui/Icons.js`).
+- Driving buttons show pictures (`src/ui/Icons.js`). Menu buttons use one line-icon set.
+- Keyboard and controller focus shows a cyan ring and grows the button.
+- The screen stays on while playing (sleeps again after ten idle minutes). Crashes and balloon pops buzz the phone and the controller.
+- An installed game asks the browser to keep its saves.
+- The game still starts when the browser blocks storage.
 - Own designs for characters and art. Nothing that looks like another game's characters.
 
 ## Play

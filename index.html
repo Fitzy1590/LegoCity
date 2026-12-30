@@ -14,7 +14,19 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon.svg">
+  <script>
+    // A browser that blocks storage throws on first touch: play on, remembering only until reload.
+    try { localStorage.length; } catch {
+      for (const name of ['localStorage', 'sessionStorage']) {
+        const m = new Map();
+        Object.defineProperty(window, name, { value: { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) } });
+      }
+    }
+  </script>
   <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url(assets/fonts/jakarta.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+    *:not(em, #diag) { font-family: "Plus Jakarta Sans", system-ui, sans-serif !important; }
+    :is(button, a, input):focus-visible { outline: 3px solid #00F2FE; outline-offset: 3px; transform: scale(1.05); }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ff; font-family: system-ui, sans-serif; touch-action: none; user-select: none; }
     #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
     /* Toddler HUD: big round targets (88px+), high contrast, no text needed except GO/HORN. */
@@ -24,7 +36,7 @@
     button.small { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.85); color: #1B1D22; font-size: 26px; pointer-events: auto; }
     #dock { position: fixed; left: calc(50% - 42px); top: 12px; width: 84px; height: 84px; z-index: 6; border: 4px solid #fff; border-radius: 50%; background: #10B981; box-shadow: 0 6px 0 rgba(0,0,0,.45); animation: dock 1s ease-in-out infinite alternate; touch-action: manipulation; }
     #dock[hidden], body.walking #dock, body.in-garage #dock { display: none; }
-    #dock svg { width: 52px; height: 52px; fill: none; stroke: #0F172A; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    #dock svg { width: 52px; height: 52px; fill: none; stroke: #0B0E14; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
     @keyframes dock { to { transform: scale(1.12); } }
     #gold { position: fixed; top: 84px; left: 12px; display: flex; align-items: center; gap: 8px; color: #fff; font: 800 26px/1 system-ui, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.55); pointer-events: none; }
     #gold i { width: 26px; height: 26px; border-radius: 50%; background: #ffc928; border: 4px solid #b98900; box-sizing: border-box; }
@@ -52,18 +64,18 @@
     #garage { position: fixed; inset: auto 0 0 0; padding: 0 12px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10; }
     #garage[hidden] { display: none; }
     #garage h1 { position: fixed; top: max(20px, env(safe-area-inset-top)); left: 0; right: 0; margin: 0; text-align: center; font: 900 26px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.5); pointer-events: none; }
-    #garage .paints { display: grid; grid-template-columns: repeat(5, 48px); gap: 10px; }
+    #garage .paints { display: grid; grid-template-columns: repeat(5, 48px); gap: 8px; }
     button.swatch { height: 48px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 4px 0 rgba(0,0,0,.4); padding: 0; }
     /* Every vehicle shows at once: a tidy grid per tab, no sideways scrolling, on a solid panel. */
-    #garage { background: rgba(15,23,42,.92); border-radius: 22px 22px 0 0; padding-top: 10px; box-sizing: border-box; }
-    #garage .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); grid-auto-rows: 64px; align-content: start; gap: 6px; width: 100%; max-width: 520px; height: 186px; padding: 4px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    #garage { background: rgba(11,14,20,.92); border-radius: 22px 22px 0 0; padding-top: 10px; box-sizing: border-box; }
+    #garage .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); grid-auto-rows: 64px; align-content: start; gap: 8px; width: 100%; max-width: 520px; height: 186px; padding: 4px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
     button.car img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.car.pic { font-size: 0; }
     button.car { min-width: 0; border-radius: 12px; background: #0055BF; font-size: 10px; padding: 0 1px; }
-    #garage div.tabs { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 520px; gap: 6px; }
+    #garage div.tabs { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 520px; gap: 8px; }
     #garage .tabs .tab { min-width: 0; padding: 0; font-size: 12px; }
     #garage .picked { outline: 4px solid #F2CD37; outline-offset: 2px; }
-    #garage .blocks { display: flex; gap: 14px; }
+    #garage .blocks { display: flex; gap: 16px; }
     #garage .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 420px; }
     #garage .slots[hidden] { display: none; }
     button.slot { height: 92px; border-radius: 16px; background: #1e293b; border: 3px solid #fff; border-bottom-width: 10px; color: #fff; font: 900 34px/1 system-ui, sans-serif; padding: 2px; touch-action: manipulation; }
@@ -73,7 +85,7 @@
     button.drive { background: #2E9A52; --edge: #1a5c30; }
     button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
     /* The menu: big picture buttons with a word under each. */
-    #side { display: grid; grid-template-columns: repeat(3, 96px); gap: 14px; }
+    #side { display: grid; grid-template-columns: repeat(3, 96px); gap: 16px; }
     #side button { width: 96px; height: 96px; border-radius: 22px; font-size: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
     #side button::after { font: 800 13px/1 system-ui, sans-serif; }
     #to-garage::after { content: "GARAGE"; } #play::after { content: "GAME MODES"; font-size: 12px; } #stunt::after { content: "JUMPS"; }
@@ -84,7 +96,7 @@
     #settings { z-index: 19; }
     /* Sliders sit low (or to the side) over the paused game, so each change shows. */
     #tuning { justify-content: flex-end; background: none; gap: 0; padding: 8px; }
-    .tuning-panel { width: min(100%, 380px); box-sizing: border-box; padding: 8px 16px; border-radius: 20px; background: rgba(15,23,42,.92); }
+    .tuning-panel { width: min(100%, 380px); box-sizing: border-box; padding: 8px 16px; border-radius: 20px; background: rgba(11,14,20,.92); }
     .tuning-panel label { display: flex; align-items: center; gap: 8px; height: 46px; font: 800 14px/1.1 system-ui, sans-serif; }
     .tuning-panel input { flex: none; width: 62%; height: 44px; margin: 0 0 0 auto; accent-color: #00F2FE; }
     .tuning-panel div:last-child { display: flex; gap: 8px; margin-top: 8px; }
@@ -98,7 +110,7 @@
     #side #to-friend { background: #10B981; }
     #settings #side > #to-friend::after { font-size: 10px; letter-spacing: -.3px; }
     @media (orientation: landscape) and (max-height: 520px) { #settings #side > #to-friend::after { font-size: clamp(8px, 1.55vw, 10px); } }
-    #invite { position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 170px); width: 72px; height: 72px; padding: 0; border: 4px solid #10B981; border-radius: 20px; background: #0F172A; overflow: hidden; }
+    #invite { position: fixed; z-index: 6; left: max(12px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 170px); width: 72px; height: 72px; padding: 0; border: 4px solid #10B981; border-radius: 20px; background: #0B0E14; overflow: hidden; }
     #invite[hidden] { display: none; }
     #invite img { width: 100%; height: 100%; object-fit: cover; }
     #menu.linked { box-shadow: 0 0 0 4px #10B981; }
@@ -123,20 +135,20 @@
     #to-heroes::after { content: "HEROES"; } #to-view::after { content: "1ST PERSON"; } #to-walk::after { content: "WALK"; }
     #side #to-view.lit { background: #00B8C4; }
     #swing { display: none; }
-    #controls #swing { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 16px; background: #10B981; color: #0F172A; }
+    #controls #swing { width: min(88px, 19vw); height: min(88px, 19vw); font-size: 16px; background: #10B981; color: #0B0E14; }
     body.walking.sword #controls #swing { display: block; }
     body.walking.sword #controls [data-action="missile"] { display: none; }
     @media (orientation: landscape) and (max-height: 520px) { .drivepad #swing { grid-area: missile; } body #controls #swing { width: 76px; height: 76px; } }
     #heroes { z-index: 19; justify-content: flex-start; }
     #heroes[hidden] { display: none; }
-    #hero-list { display: grid; grid-template-columns: repeat(3, 108px); gap: 10px; }
-    @media (orientation: landscape) and (max-height: 520px) { #hero-list { grid-template-columns: repeat(5, 120px); gap: 6px; } #hero-list button { min-height: 44px; } #heroes h2 { display: none; } }
+    #hero-list { display: grid; grid-template-columns: repeat(3, 108px); gap: 8px; }
+    @media (orientation: landscape) and (max-height: 520px) { #hero-list { grid-template-columns: repeat(5, 120px); gap: 8px; } #hero-list button { min-height: 44px; } #heroes h2 { display: none; } }
     #hero-list button { min-height: 56px; border-radius: 14px; background: #0055BF; font-size: 13px; }
     #sword-list { display: grid; grid-template-columns: repeat(7, 44px); gap: 8px; }
     #sword-list button { height: 44px; border-radius: 50%; border: 3px solid rgba(255,255,255,.6); padding: 0; }
     #horses { z-index: 19; justify-content: flex-start; }
     #horses[hidden] { display: none; }
-    #horse-list, #saddle-list { display: grid; grid-template-columns: repeat(auto-fill, 96px); justify-content: center; gap: 10px; width: 100%; }
+    #horse-list, #saddle-list { display: grid; grid-template-columns: repeat(auto-fill, 96px); justify-content: center; gap: 8px; width: 100%; }
     #horse-list button, #saddle-list button { height: 72px; border-radius: 14px; background: #7FB4E0; padding: 0; }
     #horses .picked { outline: 4px solid #F2CD37; outline-offset: 2px; background: #10B981; }
     #to-horses::after { content: "HORSES"; }
@@ -147,12 +159,12 @@
     #rain-tint { position: fixed; inset: 0; background: rgba(30,50,90,.28); pointer-events: none; }
     #rain-tint[hidden] { display: none; }
     #book { color: #b98900; } #book.new { background: #F2CD37; color: #1B1D22; }
-    .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.94); color: #fff; }
+    .sheet { position: fixed; inset: 0; z-index: 20; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(11,14,20,.94); color: #fff; }
     .sheet[hidden] { display: none; }
-    #travel { gap: 10px; }
+    #travel { gap: 8px; }
     #travel canvas { width: min(96vw, 60vh); height: min(96vw, 60vh); flex-shrink: 0; border-radius: 12px; }
     /* The list scrolls by itself, so the map and BACK stay put and nothing covers a button. */
-    #places { display: grid; grid-template-columns: repeat(5, 70px); gap: 6px; flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
+    #places { display: grid; grid-template-columns: repeat(5, 70px); gap: 8px; flex: 0 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
     #places .place[hidden] { display: none; }
     #places .place.first { background: #ffd6f5; box-shadow: inset 0 0 0 3px #d6249f; }
     #travel small { font: 500 10px system-ui, sans-serif; opacity: .8; text-align: center; max-width: 92vw; }
@@ -169,12 +181,12 @@
     #sticker-list div { height: 96px; border-radius: 50%; border: 4px solid #fff; background: #334155; display: flex; align-items: center; justify-content: center; text-align: center; font: 800 15px/1.2 system-ui, sans-serif; }
     body.boating #stunt, body.in-garage #mission, body.in-garage #stunt, body.in-garage #replay, body.in-garage #snap, body.in-garage #to-garage { display: none; }
     #side #play { font-size: 24px; background: #287F46; color: #fff; }
-    #mission { position: fixed; top: 124px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(15,23,42,.9); color: #fff; z-index: 6; }
+    #mission { position: fixed; top: 124px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(11,14,20,.9); color: #fff; z-index: 6; }
     #mission[hidden] { display: none; }
     @media (orientation: landscape) and (max-height: 520px) { body.walking #mission { top: 12px; left: 72px; } }   /* clear of the steering */
     #mission img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; }
     #mission b { font: 800 13px/1.2 system-ui, sans-serif; }
-    #mission-gauge { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+    #mission-gauge { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
     #mission-gauge[hidden] { display: none; }
     #mission-gauge::before { width: 18px; height: 18px; content: ""; background: #3fa9f5; border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
     #mission-gauge span { width: 92px; height: 14px; border-radius: 7px; background: #334155; overflow: hidden; }
@@ -187,24 +199,24 @@
     #controls button.hint { animation: hint .6s infinite alternate; }
     @keyframes hint { to { transform: scale(1.18); box-shadow: 0 0 0 8px #39ff88; } }
     #mission-count { font: 800 18px/1.2 system-ui, sans-serif; color: #00F2FE; }
-    .time { display: flex; align-items: center; gap: 6px; }
+    .time { display: flex; align-items: center; gap: 8px; }
     .time span { width: 92px; height: 10px; border-radius: 5px; background: #334155; overflow: hidden; }
     .time i { display: block; height: 100%; }
     .time em { font: 800 20px/1 ui-monospace, monospace; font-style: normal; min-width: 38px; }
     #mission button { width: 44px; height: 44px; font-size: 22px; }
     #friend-arrow { position: fixed; left: 0; top: 0; width: 34px; height: 34px; pointer-events: none; z-index: 4; }
     #friend-arrow[hidden], body.in-garage #friend-arrow { display: none; }
-    #friend-arrow svg { width: 34px; height: 34px; fill: #00F2FE; stroke: #0F172A; stroke-width: 4; stroke-linejoin: round; }
+    #friend-arrow svg { width: 34px; height: 34px; fill: #00F2FE; stroke: #0B0E14; stroke-width: 4; stroke-linejoin: round; }
     #pointer { position: fixed; left: 0; top: 0; width: 56px; height: 56px; pointer-events: none; z-index: 4; }
     #pointer[hidden] { display: none; }
-    #pointer svg { width: 56px; height: 56px; fill: #39ff88; stroke: #0F172A; stroke-width: 4; stroke-linejoin: round; }
+    #pointer svg { width: 56px; height: 56px; fill: #39ff88; stroke: #0B0E14; stroke-width: 4; stroke-linejoin: round; }
     body.in-garage #pointer { display: none; }
     body.diving #mission, body.diving [data-action="missile"] { visibility: hidden; }
-    #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 14px; }
+    #play-list { display: grid; grid-template-columns: repeat(2, 140px); gap: 16px; }
     #play-sheet > * { flex-shrink: 0; }
     button.tile { height: 120px; border-radius: 18px; background: #0055BF; padding: 4px; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 4px; font: 800 14px/1 system-ui, sans-serif; }
     button.tile img { width: 100%; height: 92px; object-fit: cover; border-radius: 14px; }
-    @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 130px); gap: 10px; } button.tile { height: 104px; } button.tile img { height: 76px; } #play-sheet h2 { display: none; } }
+    @media (orientation: landscape) and (max-height: 520px) { #play-list { grid-template-columns: repeat(5, 130px); gap: 8px; } button.tile { height: 104px; } button.tile img { height: 76px; } #play-sheet h2 { display: none; } }
     #garage .tabs, #garage .parts { display: flex; gap: 8px; }
     button.tab { min-width: 92px; min-height: 44px; border: 0; border-radius: 14px; background: #4A4F57; color: #fff; font: 800 15px/1 system-ui, sans-serif; }
     button.part { min-width: 104px; min-height: 52px; border-radius: 14px; background: #8a3fc0; font-size: 14px; }
@@ -213,15 +225,15 @@
     @media (orientation: landscape) and (max-height: 520px) {
       #side { grid-template-columns: repeat(7, 80px); gap: 8px; }
       #side button { width: 80px; height: 84px; }
-      #settings { gap: 10px; padding: 10px; }
+      #settings { gap: 8px; padding: 10px; }
       #tuning { align-items: flex-end; justify-content: center; }
       .tuning-panel { width: 340px; }
-      .pad.drivepad { grid-template-columns: repeat(3, auto); grid-template-areas: "missile action go" "horn boost back"; gap: 10px; align-items: center; }
+      .pad.drivepad { grid-template-columns: repeat(3, auto); grid-template-areas: "missile action go" "horn boost back"; gap: 8px; align-items: center; }
       .drivepad [data-action="missile"] { grid-area: missile; } .drivepad [data-action="action"] { grid-area: action; }
       .drivepad [data-action="horn"] { grid-area: horn; } .drivepad [data-action="boost"] { grid-area: boost; }
       .drivepad [data-action="go"] { grid-area: go; } .drivepad [data-action="back"] { grid-area: back; }
       #controls button.trick { width: 76px; height: 76px; }
-      #garage { inset: 0 0 0 auto; width: 58vw; border-radius: 22px 0 0 22px; justify-content: center; gap: 6px; padding: 6px 10px; }
+      #garage { inset: 0 0 0 auto; width: 58vw; border-radius: 22px 0 0 22px; justify-content: center; gap: 8px; padding: 6px 10px; }
       #garage h1 { right: 58vw; }
       #garage .paints { grid-template-columns: repeat(10, minmax(0, 44px)); gap: 4px; justify-content: center; width: 100%; }
       button.swatch { height: 44px; }
@@ -229,7 +241,7 @@
       #garage .cars { height: 138px; grid-auto-rows: 60px; }
       #garage div.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); overflow-x: auto; gap: 3px; }
       #garage .tabs .tab { font-size: 9px; }
-      #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 10px; }
+      #garage .blocks { position: fixed; left: 12px; bottom: 12px; gap: 8px; }
       button.block { width: 80px; height: 60px; font-size: 14px; }
       button.block svg { width: 28px; height: 24px; }
     }
@@ -260,7 +272,7 @@
   <canvas id="scene" aria-label="Brick City scene"></canvas>
   <div id="rain-tint" hidden></div>
   <div id="hud-top">
-    <button class="btn small" id="menu" aria-label="Menu" title="Menu">&#9776;</button>
+    <button class="btn small" id="menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </div>
   <!-- Everything that is not a driving control. New settings or modes belong in #side. -->
   <div id="settings" class="sheet" hidden>
@@ -268,29 +280,29 @@
       <button class="btn small" id="to-friend" aria-label="Multiplayer"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" fill="#1b1d22"><circle cx="12" cy="8" r="6"/><circle cx="28" cy="8" r="6"/><path d="M2 29c0-18 20-18 20 0zM18 29c0-18 20-18 20 0z"/></svg></button>
       <button class="btn small" id="to-garage" aria-label="Garage"><svg viewBox="0 0 48 32" width="1.4em" height="0.95em" aria-hidden="true"><path fill="#c91a09" d="M2 14h8l6-10h16l8 10h6v10H2z"/><path fill="#9fd8ff" d="M18 7h6v7h-10zM27 7h4l6 7H27z"/><g fill="#1b1d22"><circle cx="13" cy="25" r="6"/><circle cx="36" cy="25" r="6"/></g></svg></button>
       <button class="btn small" id="to-map" aria-label="Map: go somewhere else"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true" stroke="#1b1d22" stroke-width="2.5" stroke-linejoin="round"><path fill="#9bd17c" d="M3 6l11-3 12 3 11-3v21l-11 3-12-3-11 3z"/><path fill="none" d="M14 3v21M26 6v21"/></svg></button>
-      <button class="btn small" id="to-heroes" aria-label="Space heroes">&#9876;</button>
-      <button class="btn small" id="to-horses" aria-label="Horses">&#128014;</button>
-      <button class="btn small" id="to-view" aria-label="First person view" aria-pressed="false">&#128065;</button>
-      <button class="btn small" id="to-walk" aria-label="Get out and walk">&#128694;</button>
-      <button class="btn small" id="play" aria-label="Game modes">&#9654;</button>
-      <button class="btn small" id="stunt" aria-label="Next stunt jump">&#8679;</button>
-      <button class="btn small" id="replay" aria-label="Slow motion replay">&#8634;</button>
-      <button class="btn small" aria-label="Night" title="Day or night">&#9790;</button>
-      <button class="btn small off" id="rain" aria-label="Weather">&#9730;</button>
-      <button class="btn small" id="music" aria-label="Music">&#9835;</button>
+      <button class="btn small" id="to-heroes" aria-label="Space heroes"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 9 15M10 4H4v6M4 4l11 11M6 14l4 4-4 3-3-3zM18 14l-4 4 4 3 3-3z"/></svg></button>
+      <button class="btn small" id="to-horses" aria-label="Horses"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21c0-5 2-8 5-10l-1-7 4 4c4 1 6 5 5 10l-3 2-3-3c-2 1-2 2-1 4"/></svg></button>
+      <button class="btn small" id="to-view" aria-label="First person view" aria-pressed="false"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button class="btn small" id="to-walk" aria-label="Get out and walk"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2-6-4 2-1 4M12 9l3 4 4 1M11 14l4 3 1 5"/></svg></button>
+      <button class="btn small" id="play" aria-label="Game modes"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+      <button class="btn small" id="stunt" aria-label="Next stunt jump"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 11h4v9h8v-9h4z"/></svg></button>
+      <button class="btn small" id="replay" aria-label="Slow motion replay"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6L4 9M4 4v5h5"/></svg></button>
+      <button class="btn small" aria-label="Night" title="Day or night"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg></button>
+      <button class="btn small off" id="rain" aria-label="Weather"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 0 1 20 0zM12 12v7a2 2 0 0 1-4 0"/></svg></button>
+      <button class="btn small" id="music" aria-label="Music"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
       <button class="btn small" id="snap" aria-label="Take a photo"><svg viewBox="0 0 48 34" width="1.3em" height="0.95em" aria-hidden="true"><path fill="#2b2e33" d="M3 8h10l4-6h14l4 6h10v24H3z"/><circle cx="24" cy="19" r="9" fill="#f4f4f4"/><circle cx="24" cy="19" r="5" fill="#0055bf"/><rect x="37" y="11" width="5" height="4" fill="#f2cd37"/></svg></button>
       <button class="btn small" id="foes" aria-label="Enemies on or off" title="Enemies"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#8a3fc0" d="M4 14 16 5l12 9v10l-4 4H8l-4-4z"/><g fill="#f2cd37"><circle cx="11" cy="18" r="3.5"/><circle cx="21" cy="18" r="3.5"/></g></svg></button>
       <button class="btn small off" id="slowmo" aria-label="Slow motion crashes on or off" title="Slow motion"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true" fill="none" stroke="#1b1d22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4h16M8 28h16M10 4c0 7 4 8 6 12-2 4-6 5-6 12M22 4c0 7-4 8-6 12 2 4 6 5 6 12"/></svg></button>
       <button class="btn small" id="learning" aria-label="Learning games on or off" aria-pressed="true"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#0055bf" d="M4 8h24v20H4z M7 4h7v4H7z M18 4h7v4h-7z"/><text x="16" y="23" font-size="11" font-weight="900" font-family="system-ui,sans-serif" text-anchor="middle" fill="#fff">ABC</text></svg></button>
       <button class="btn small" id="trail" aria-label="Rainbow paint on or off" title="Rainbow paint"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#c91a09" d="M3 25a13 13 0 0 1 26 0"/><path stroke="#f59e0b" d="M8 25a8 8 0 0 1 16 0"/><path stroke="#0055bf" d="M13 25a3 3 0 0 1 6 0"/></svg></button>
-      <button class="btn small" id="book" aria-label="Sticker book">&#9733;</button>
+      <button class="btn small" id="book" aria-label="Sticker book"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z"/></svg></button>
       <button class="btn small" id="ramp-drop" aria-label="Put down a ramp"><svg viewBox="0 0 40 30" width="44" height="33" aria-hidden="true"><path d="M3 27L37 27L37 6Z" fill="#F2CD37" stroke="#1B1D22" stroke-width="3" stroke-linejoin="round"/></svg></button>
       <button class="btn small" id="steering-open" aria-label="Controls"></button>
-      <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false">&#9974;</button>
+      <button class="btn small" id="clean" aria-label="Hide on-screen buttons" aria-pressed="false"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
       <button class="btn small" id="cel" aria-label="Cartoon look on or off" aria-pressed="true"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true" stroke="#1b1d22" stroke-width="3" stroke-linejoin="round"><path fill="#f2cd37" d="M4 13h24v15H4z"/><path fill="#f2cd37" d="M8 7h6v6H8zM18 7h6v6h-6z"/></svg></button>
       <button class="btn small" id="ultra" aria-label="Ultra 4K picture, computer only" aria-pressed="false" hidden><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#0055bf" d="M2 6h28v17H2z"/><path fill="#1b1d22" d="M12 25h8l2 4H10z"/><text x="16" y="19" font-size="12" font-weight="900" font-family="system-ui,sans-serif" text-anchor="middle" fill="#fff">4K</text></svg></button>
       <button class="btn small" id="effects" aria-label="Extra picture effects" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.3em" height="1.3em" aria-hidden="true"><path fill="#1b1d22" d="M13 3l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM25 2l1.3 3.7L30 7l-3.7 1.3L25 12l-1.3-3.7L20 7l3.7-1.3zM25 21l1.3 3.7L30 26l-3.7 1.3L25 31l-1.3-3.7L20 26l3.7-1.3z"/></svg></button>
-      <button class="btn small" id="adjust" aria-label="Sliders">&#127898;</button>
+      <button class="btn small" id="adjust" aria-label="Sliders"><svg viewBox="0 0 24 24" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button>
       <button class="btn small" id="fullscreen" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M3 11V3h8M21 3h8v8M29 21v8h-8M11 29H3v-8"/></svg></button>
     </div>
     <button class="btn wide-btn close" data-close>BACK</button>
@@ -969,6 +981,7 @@
   <link rel="modulepreload" href="src/world/FarCity.js">
   <link rel="modulepreload" href="src/world/Getaways.js">
   <link rel="modulepreload" href="src/world/Castle.js">
+  <link rel="modulepreload" href="src/fx/Comfort.js">
   <script>
     // The game did not start: offer a reload instead of an empty screen.
     // What went wrong, shown under the button so a screenshot is enough to fix it.
@@ -979,14 +992,14 @@
       const b = document.createElement('button');
       b.id = 'stuck';
       b.textContent = 'Tap to reload';
-      b.style.cssText = 'position:fixed;z-index:99;left:50%;top:45%;transform:translate(-50%,-50%);min-height:64px;padding:0 32px;border:0;border-radius:16px;background:#0f172a;color:#fff;font:700 20px system-ui,sans-serif';
+      b.style.cssText = 'position:fixed;z-index:99;left:50%;top:45%;transform:translate(-50%,-50%);min-height:64px;padding:0 32px;border:0;border-radius:16px;background:#0b0e14;color:#fff;font:700 20px system-ui,sans-serif';
       b.onclick = () => location.reload();
       document.body.append(b);
       const bad = performance.getEntriesByType('resource').filter((r) => r.responseStatus >= 400).map((r) => r.responseStatus + ' ' + r.name);
       const note = document.createElement('p');
       note.id = 'stuck-why';
       note.textContent = [...problems, ...bad].slice(0, 4).join(' | ').replaceAll(location.href, '') || 'Still downloading';
-      note.style.cssText = 'position:fixed;z-index:99;left:16px;right:16px;top:55%;margin:0;text-align:center;overflow-wrap:anywhere;color:#0f172a;font:14px monospace';
+      note.style.cssText = 'position:fixed;z-index:99;left:16px;right:16px;top:55%;margin:0;text-align:center;overflow-wrap:anywhere;color:#0b0e14;font:14px monospace';
       document.body.append(note);
     }
     setTimeout(stuck, 25000);

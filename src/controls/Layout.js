@@ -17,7 +17,7 @@ body.swap .pad.drivepad { right: auto; left: max(12px, env(safe-area-inset-left)
 }
 #steering #layout { display: grid; grid-template-columns: repeat(3, 108px); gap: 10px; }
 #layout button { height: 96px; border-radius: 20px; background: #334155; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
-#layout button.lit { background: #00B8C4; color: #0F172A; }
+#layout button.lit { background: #00B8C4; color: #0B0E14; }
 #layout svg { width: 56px; height: 44px; }
 @media (orientation: landscape) and (max-height: 520px) { #steering { gap: 8px; padding: 8px; } #steering div button { height: 92px; } #steering #layout { grid-template-columns: repeat(3, 132px); } #layout button { height: 84px; } }
 `;

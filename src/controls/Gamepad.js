@@ -23,7 +23,8 @@ const CSS = `
 #clean::after { content: "NO BUTTONS"; font-size: 12px; } #clean.lit { background: #00B8C4; }
 body.nohud :is(#controls, #left, #gold, #mission, #dog-hud, #kart-hud) { display: none !important; }
 body.padded #zoo { display: none !important; }
-body.padnav :is(button, a, input, canvas):focus { outline: 6px solid #00F2FE !important; outline-offset: 3px; }
+body.padnav :is(button, a, input, canvas):focus { outline: 3px solid #00F2FE !important; outline-offset: 3px; }
+body.padnav :is(button, a):focus { transform: scale(1.05); }
 `;
 
 export function createPad(input) {
@@ -196,7 +197,7 @@ export function createPad(input) {
   });
   addEventListener('pointermove', (e) => { const f = fingers.get(e.pointerId); if (f) Object.assign(f, { x: e.clientX, y: e.clientY }); });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => fingers.delete(e.pointerId));
-  addEventListener('blur', () => fingers.clear());
+  addEventListener('blur', () => { fingers.clear(); held.clear(); });
 
   paint();
 }

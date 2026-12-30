@@ -18,3 +18,4 @@ Live from `main` on GitHub Pages: a merge to `main` is a release.
 - New game files go in the offline list in `sw.js`, and the cache name goes up.
 - No words over the play area. Phone speed comes first.
 - The repository is public: no personal details, keys or secrets.
+- Surgical edits: read first, change only what the task needs, no new abstraction nobody asked for.

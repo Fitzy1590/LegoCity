@@ -14,11 +14,11 @@ body.editing #swing { display: block !important; }
 body.editing:not(.arrows) .pad.steer button.arrow { display: none; }
 body.editing :is(${ITEMS}) { outline: 3px dashed #00F2FE; outline-offset: 3px; touch-action: none; pointer-events: auto; animation: none !important; }
 body.editing .picked-item { outline: 5px solid #F59E0B !important; }
-#editor { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(15,23,42,.94); }
+#editor { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(11,14,20,.94); }
 #editor[hidden] { display: none; }
 #editor button { min-width: 56px; height: 48px; border-radius: 12px; background: #334155; font-size: 15px; padding: 0 10px; }
 #editor button[data-edit="smaller"], #editor button[data-edit="bigger"] { font-size: 28px; }
-#editor button[data-edit="done"] { background: #10B981; color: #0F172A; }
+#editor button[data-edit="done"] { background: #10B981; color: #0B0E14; }
 `;
 
 export function createEditor(sheet) {

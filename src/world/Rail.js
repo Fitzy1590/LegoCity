@@ -269,7 +269,7 @@ export function createRailway(scene, effects, { car, world }) {
   off.id = 'get-off';
   off.hidden = true;
   off.setAttribute('aria-label', 'Get off the train');
-  off.style.cssText = 'position:fixed;left:16px;bottom:130px;width:88px;height:88px;border-radius:50%;border:4px solid #fff;background:#0f172a;padding:16px;z-index:6;touch-action:manipulation';
+  off.style.cssText = 'position:fixed;left:16px;bottom:130px;width:88px;height:88px;border-radius:50%;border:4px solid #fff;background:#0b0e14;padding:16px;z-index:6;touch-action:manipulation';
   off.innerHTML = '<svg viewBox="0 0 32 32" width="100%" height="100%" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H6v22h7M14 16h13M21 10l6 6-6 6"/></svg>';
   document.body.append(off);
   const offset = new Array(TRAINS).fill(0);   // how far each train has been driven off its timetable

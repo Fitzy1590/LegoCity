@@ -252,7 +252,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
     const b = document.createElement('button');
     b.dataset.zoo = what;
     b.setAttribute('aria-label', what === 'pat' ? 'Pat' : 'Feed');
-    b.style.cssText = 'pointer-events:auto;width:88px;height:88px;border-radius:50%;border:4px solid #fff;background:#0f172a;padding:14px;touch-action:manipulation';
+    b.style.cssText = 'pointer-events:auto;width:88px;height:88px;border-radius:50%;border:4px solid #fff;background:#0b0e14;padding:14px;touch-action:manipulation';
     b.innerHTML = svg(HAND);
     b.addEventListener('click', () => visit(what));
     buttons.append(b);
@@ -262,7 +262,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
   const strip = document.createElement('div');
   strip.id = 'zoo-tour';
   strip.hidden = true;
-  strip.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:2px;z-index:6;padding:4px 8px;border-radius:16px;background:rgba(15,23,42,.85)';
+  strip.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:2px;z-index:6;padding:4px 8px;border-radius:16px;background:rgba(11,14,20,.85)';
   strip.innerHTML = tour.map((a, i) => `<span style="width:30px;height:30px">${meter(`zoo-h${i}`)}</span>`).join('');
   document.body.append(strip);
   const showTour = () => tour.forEach((a, i) => fill(strip.children[i], a.happy));
@@ -271,7 +271,7 @@ export function createZoo(scene, group, x, z, { fixed, flat, camera, reward }) {
   const score = document.createElement('div');
   score.id = 'zoo-score';
   score.hidden = true;
-  score.style.cssText = 'position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:800 22px system-ui,sans-serif;color:#0f172a;background:#f2cd37;border:3px solid #fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center';
+  score.style.cssText = 'position:fixed;z-index:6;pointer-events:none;transform:translate(-50%,-50%);font:800 22px system-ui,sans-serif;color:#0b0e14;background:#f2cd37;border:3px solid #fff;border-radius:50%;width:56px;height:56px;display:grid;place-items:center';
   score.textContent = '+10';
   document.body.append(score);
   addEventListener('keydown', (e) => {

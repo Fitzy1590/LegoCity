@@ -6,7 +6,9 @@ export function createDiag(renderer, target, adaptive, tier) {
   const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   const log = [], errors = [];
-  addEventListener('error', (e) => errors.push(`${new Date().toISOString()} ${e.message}`));
+  const failed = (text) => { errors.push(`${new Date().toISOString()} ${text}`); if (errors.length > 100) errors.shift(); };
+  addEventListener('error', (e) => failed(e.message));
+  addEventListener('unhandledrejection', (e) => failed(e.reason?.message || e.reason));
 
   // For freezes: what was last tapped, and whether the page's own code or the graphics held it up.
   let tapped = 'nothing';
@@ -24,12 +26,13 @@ export function createDiag(renderer, target, adaptive, tier) {
 
   const box = document.createElement('button');
   box.style.cssText = 'position:fixed;left:12px;top:130px;z-index:30;min-height:44px;padding:8px 10px;border:0;'
-    + 'border-radius:10px;background:#0F172Ae6;color:#00F2FE;font:700 12px/1.4 "JetBrains Mono",monospace;text-align:left;white-space:pre';
+    + 'border-radius:10px;background:#0B0E14e6;color:#00F2FE;font:700 12px/1.4 "JetBrains Mono",monospace;text-align:left;white-space:pre';
+  box.id = 'diag';
   box.textContent = 'measuring';
   document.body.append(box);
 
   const report = () => [
-    'Brick City speed report', new Date().toISOString(), `Link: ${location.search}`, navigator.userAgent, `GPU: ${gpu} (${tier})`,
+    'Brick City speed report', new Date().toISOString(), `Link: ${location.search.replace(/(join|broker)=[^&]*/g, '$1=[REDACTED]')}`, navigator.userAgent, `GPU: ${gpu} (${tier})`,
     `Screen: ${innerWidth}x${innerHeight} at ${devicePixelRatio}x`, '', ...log, '', ...errors,
   ].join('\n');
   box.addEventListener('click', async () => {

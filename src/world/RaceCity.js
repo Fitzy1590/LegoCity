@@ -30,7 +30,7 @@ const RAMPS = [{ x: -55, z: -40 }, { x: 55, z: -40 }].map((r) => ({ ...r, w: 26,
 const STRIPS = [{ x: -55, z: -95 }, { x: 55, z: -95 }, { x: 0, z: 40 }];
 
 const CSS = `
-#race-hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 6px 14px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 900 22px/1 system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
+#race-hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 6px 14px; border-radius: 16px; background: rgba(11,14,20,.85); color: #fff; font: 900 22px/1 system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
 #race-hud b { color: #F2CD37; }
 #race-hud i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #00F2FE; }
 #race-hud i.on { background: #00F2FE; }
