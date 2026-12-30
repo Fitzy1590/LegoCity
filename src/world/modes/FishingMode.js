@@ -1,3 +1,4 @@
+import { feel } from '../../fx/Comfort.js';
 import * as THREE from 'three';
 import { MOMENTS } from '../../fx/Voices.js';
 import { OCEAN, ISLANDS, inOcean, waveAt } from '../Ocean.js';
@@ -9,16 +10,16 @@ const CATCH = 4, ARRIVE = 20;
 const TAP = 0.09, DRAIN = 0.07, START = 0.3;   // reel bar: gain per tap, loss per second, first fill
 const BITE_WAIT = 7, CARD_WAIT = 0.9;
 
-const INK = 'stroke="#0f172a" stroke-width="3" stroke-linejoin="round"';
+const INK = 'stroke="#0b0e14" stroke-width="3" stroke-linejoin="round"';
 const studs = (xs, y, color) => xs.map((x) => `<rect x="${x}" y="${y}" width="14" height="14" rx="2" fill="${color}" ${INK}/>`).join('');
-const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#fff" ${INK}/><circle cx="${x + 2}" cy="${y}" r="4" fill="#0f172a"/>`;
+const eye = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#fff" ${INK}/><circle cx="${x + 2}" cy="${y}" r="4" fill="#0b0e14"/>`;
 const smile = (x, y) => `<path d="M${x - 10} ${y}q8 9 18 0" fill="none" ${INK} stroke-linecap="round"/>`;
 // Every fish faces right: tail, studs on its back, body, markings, face.
 const body = (color, tail, extra = '') => `<path d="M52 65L12 34v62z" fill="${tail}" ${INK}/>${studs([78, 100, 122], 22, color)}<ellipse cx="108" cy="67" rx="64" ry="36" fill="${color}" ${INK}/>${extra}${eye(142, 56)}${smile(153, 76)}`;
 const FISH = [
   ['Clownfish', body('#f97316', '#f97316', `<path d="M82 35q-12 32 0 64h16q-12-32 0-66zM120 32q-10 34 0 70h11q-8-36 0-69z" fill="#fff" ${INK}/>`)],
   ['Goldfish', body('#fbbf24', '#f59e0b', `<path d="M92 80q14 26 30 14l-6-18z" fill="#f59e0b" ${INK}/>`)],
-  ['Blue Tang', body('#2563eb', '#facc15', `<path d="M66 60q34-24 62 0q-30 4-38 26z" fill="#0f172a"/>`)],
+  ['Blue Tang', body('#2563eb', '#facc15', `<path d="M66 60q34-24 62 0q-30 4-38 26z" fill="#0b0e14"/>`)],
   ['Pufferfish', `<g fill="#a16207">${Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5} 104 67)" d="M98 24l6-16 6 16z" ${INK}/>`).join('')}</g><path d="M62 67L20 46v42z" fill="#ca8a04" ${INK}/><circle cx="104" cy="67" r="46" fill="#fde047" ${INK}/><path d="M62 80q42 40 84 0q-42 14-84 0z" fill="#fff" ${INK}/>${eye(122, 52)}<circle cx="142" cy="74" r="7" fill="#f97316" ${INK}/>`],
   ['Swordfish', body('#38bdf8', '#0369a1', `<path d="M158 58l41 9-41 7zM84 33q18-32 44-2z" fill="#0369a1" ${INK}/>`)],
   ['Shark', body('#94a3b8', '#64748b', `<path d="M82 34l20-30 18 30z" fill="#64748b" ${INK}/><path d="M52 78q52 34 112 2q-56 12-112-2z" fill="#fff"/><path d="M128 78l6 9 5-8 6 8 4-9 6 7 4-9z" fill="#fff" ${INK}/>`)],
@@ -32,7 +33,7 @@ const SURPRISES = [
 ];
 const fishSvg = (art) => `<svg viewBox="0 0 200 130" aria-hidden="true">${art}</svg>`;
 
-const BITE = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#F59E0B" stroke="#fff" stroke-width="6"/><path d="M52 16h16l-4 48h-8z" fill="#fff"/><circle cx="60" cy="78" r="9" fill="#fff"/><path d="M18 100q11-10 21 0t21 0t21 0t21 0" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/></svg>`;
+const BITE = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#F59E0B" stroke="#fff" stroke-width="6"/><path d="M52 16h16l-4 48h-8z" fill="#fff"/><circle cx="60" cy="78" r="9" fill="#fff"/><path d="M18 100q11-10 21 0t21 0t21 0t21 0" fill="none" stroke="#0b0e14" stroke-width="6" stroke-linecap="round"/></svg>`;
 const SNAP = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#334155" stroke="#fff" stroke-width="6"/><path d="M26 22l24 30-12 8 18 6M94 98L72 72l12-8-18-6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const REEL = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="34" r="20" fill="none" stroke="#fff" stroke-width="6"/><circle cx="28" cy="34" r="5" fill="#fff"/><path d="M28 34L52 16" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="54" cy="14" r="7" fill="#fff"/></svg>`;
 const CSS = `
@@ -41,13 +42,13 @@ const CSS = `
 body.angling:not(.in-garage):not(.walking) #controls { visibility: hidden; }
 #fishing .sign { position: absolute; left: 50%; top: 30%; width: 148px; height: 148px; margin-left: -74px; animation: fish-bob .45s ease-in-out infinite alternate; }
 #fishing svg { width: 100%; height: 100%; display: block; }
-#fishing .bar { position: absolute; left: 50%; bottom: 196px; width: 260px; margin-left: -130px; height: 28px; border-radius: 14px; background: #0F172A; border: 3px solid #fff; }
+#fishing .bar { position: absolute; left: 50%; bottom: 196px; width: 260px; margin-left: -130px; height: 28px; border-radius: 14px; background: #0B0E14; border: 3px solid #fff; }
 #fishing .bar i { display: block; height: 100%; border-radius: 11px; background: #10B981; }
 #fishing .bar.low i { background: #F59E0B; }
 #fishing .bar span { position: absolute; top: -16px; width: 66px; height: 44px; margin-left: -40px; }
-#fishing .tap { position: absolute; left: 50%; bottom: 56px; width: 112px; height: 112px; margin-left: -56px; padding: 18px; box-sizing: border-box; border-radius: 50%; background: #0F172A; border: 6px solid #00F2FE; }
+#fishing .tap { position: absolute; left: 50%; bottom: 56px; width: 112px; height: 112px; margin-left: -56px; padding: 18px; box-sizing: border-box; border-radius: 50%; background: #0B0E14; border: 6px solid #00F2FE; }
 #fishing .tap.hit { transform: scale(.9); }
-#fishing .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, 86vw, 68vh); padding: 20px 20px 16px; box-sizing: border-box; border-radius: 24px; background: #0F172A; border: 6px solid #00F2FE; color: #fff; text-align: center; font: 900 34px/1.2 system-ui, sans-serif; }
+#fishing .card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, 86vw, 68vh); padding: 20px 20px 16px; box-sizing: border-box; border-radius: 24px; background: #0B0E14; border: 6px solid #00F2FE; color: #fff; text-align: center; font: 900 34px/1.2 system-ui, sans-serif; }
 #fishing [hidden] { display: none; }
 @media (orientation: landscape) { #fishing .sign { top: 12%; } #fishing .bar { bottom: 140px; } #fishing .tap { bottom: 16px; } }
 @keyframes fish-bob { from { transform: translateY(0) scale(1); } to { transform: translateY(-14px) scale(1.12); } }
@@ -167,7 +168,7 @@ export function startFishing(ctx, s) {
     if (phase === 'wait' && t >= 0) {
       go('bite');
       MOMENTS.bite(0.4);
-      navigator.vibrate?.([120, 60, 120]);
+      feel([120, 60, 120]);
     } else if (phase === 'bite' && t > BITE_WAIT) cast();
     else if (phase === 'reel') {
       if (part >= 1) {

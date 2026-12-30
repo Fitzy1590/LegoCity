@@ -47,13 +47,13 @@ function trick(type) {
 }
 
 const CSS = `
-#kart-hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 8px 16px; border-radius: 16px; background: rgba(15,23,42,.85); color: #fff; font: 900 24px/1 system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
+#kart-hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; padding: 8px 16px; border-radius: 16px; background: rgba(11,14,20,.85); color: #fff; font: 900 24px/1 system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
 #kart-hud b { color: #F2CD37; }
 #kart-count { position: fixed; left: 0; right: 0; top: 26%; text-align: center; font: 900 min(34vw, 30vh)/1 system-ui, sans-serif; color: #F2CD37; -webkit-text-stroke: 5px #1B1D22; pointer-events: none; animation: kart-pop .5s ease-out; }
 #kart-banner { position: fixed; left: 76px; right: 76px; top: max(14px, env(safe-area-inset-top)); text-align: center; font: 900 clamp(26px, 7vw, 52px)/1.1 system-ui, sans-serif; color: #fff; text-shadow: 0 4px 0 #1B1D22; pointer-events: none; animation: kart-pop .5s ease-out; }
 @keyframes kart-pop { from { transform: scale(2.2); opacity: 0; } }
-#kart-pick, #kart-table { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; box-sizing: border-box; overflow: auto; touch-action: pan-y; background: rgba(15,23,42,.94); color: #fff; font: 800 18px/1.1 system-ui, sans-serif; text-align: center; }
-#kart-table { background: rgba(15,23,42,.86); }
+#kart-pick, #kart-table { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; box-sizing: border-box; overflow: auto; touch-action: pan-y; background: rgba(11,14,20,.94); color: #fff; font: 800 18px/1.1 system-ui, sans-serif; text-align: center; }
+#kart-table { background: rgba(11,14,20,.86); }
 #kart-pick > :first-child, #kart-table > :first-child { margin-top: auto; }
 #kart-pick > :last-child, #kart-table > :last-child { margin-bottom: auto; }
 #kart-pick h2, #kart-table h2 { margin: 0; font: 900 28px/1.1 system-ui, sans-serif; }
@@ -69,7 +69,7 @@ const CSS = `
 #kart-pick > button, #kart-table > button { min-width: 200px; min-height: 56px; background: #4A4F57; }
 #kart-table > button { background: #287F46; font-size: 24px; }
 #kart-table div { display: flex; align-items: center; gap: 12px; width: min(340px, 100%); height: 52px; flex: none; padding: 0 12px; box-sizing: border-box; border-radius: 14px; background: #334155; }
-#kart-table div.me { background: #00B8C4; color: #0F172A; }
+#kart-table div.me { background: #00B8C4; color: #0B0E14; }
 #kart-table div img { width: 52px; height: 48px; }
 #kart-table div b { margin-left: auto; font-size: 24px; }
 @media (max-height: 520px) {
@@ -834,7 +834,7 @@ export function createKart(scene, { car, effects, camera, actions, views, follow
     } else if (countEl && clock > 0.9) { countEl.remove(); countEl = null; }
     cool = Math.max(0, cool - dt * (place() > 3 ? 1.6 : 1));   // tricks come back sooner at the back
     thud -= dt;
-    actionButton.style.backgroundImage = cool ? `conic-gradient(rgba(15,23,42,.75) ${(cool / COOLDOWN) * 360}deg, transparent 0)` : '';
+    actionButton.style.backgroundImage = cool ? `conic-gradient(rgba(11,14,20,.75) ${(cool / COOLDOWN) * 360}deg, transparent 0)` : '';
 
     const s = drivePlayer(dt);
     driveRivals(dt);

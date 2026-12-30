@@ -29,7 +29,7 @@ export function createEject(scene, { car, walker, world, allowed, bail, park }) 
   const button = Object.assign(document.createElement('button'), { className: 'btn action', id: 'eject', textContent: 'EJECT', hidden: true });
   document.head.append(Object.assign(document.createElement('style'), { textContent: `
 #controls #eject { position: fixed; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + min(96px, 20vw) + 18px); background-color: #EF4444; color: #fff; font-size: 14px; }
-#controls #eject.open { background-color: #10B981; color: #0F172A; font-size: 10px; }
+#controls #eject.open { background-color: #10B981; color: #0B0E14; font-size: 10px; }
 body.swap #controls #eject { left: auto; right: max(12px, env(safe-area-inset-right)); }
 body:has(#steer:is([data-kind="yoke"], [data-kind="wheel"])) #controls #eject { bottom: calc(max(12px, env(safe-area-inset-bottom)) + min(170px, 38vw) + 18px); }
 @media (min-width: 700px) and (min-height: 600px) { body:has(#steer:is([data-kind="yoke"], [data-kind="wheel"])) #controls #eject { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 290px); } }

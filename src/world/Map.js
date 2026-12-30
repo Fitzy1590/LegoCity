@@ -76,7 +76,7 @@ export function createMap(canvas, car, travel) {
     g.textBaseline = 'middle';
     g.lineWidth = 6;
     g.lineJoin = 'round';
-    g.strokeStyle = '#0f172a';
+    g.strokeStyle = '#0b0e14';
     g.strokeText(text, x, y);
     g.fillStyle = '#fff';
     g.fillText(text, x, y);

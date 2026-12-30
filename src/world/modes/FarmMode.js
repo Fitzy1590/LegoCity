@@ -36,7 +36,7 @@ const PICTURES = {
   CARROTS: '<path d="M14 18h20L24 46z" fill="#fe6a00"/><path d="M24 18L12 4l10 6 2-8 3 8 10-6-9 14z" fill="#4bb543"/>',
 };
 const CSS = `
-#farm-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(15,23,42,.86); }
+#farm-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 16px; padding: 16px; box-sizing: border-box; background: rgba(11,14,20,.86); }
 #farm-pick button { width: min(160px, 40vw); height: min(160px, 40vw, 40vh); border: 3px solid #fff; border-radius: 20px; padding: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; font: 800 16px/1 system-ui, sans-serif; touch-action: manipulation; }
 #farm-pick svg { width: 100%; flex: 1; min-height: 0; }
 @media (orientation: landscape) { #farm-pick button { width: min(160px, 21vw); height: min(160px, 21vw, 70vh); } }

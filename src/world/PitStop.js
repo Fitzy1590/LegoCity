@@ -17,15 +17,15 @@ const CSS = `
 #pit { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; max-width: 420px; min-height: 200px; justify-content: flex-end; }
 #garage:not(.pit) #pit, #garage[hidden] ~ #pit-layer { display: none; }
 #pit .steps { display: flex; gap: 14px; }
-#pit .steps i { width: 56px; height: 56px; padding: 8px; box-sizing: border-box; border-radius: 16px; background: #0F172A; border: 4px solid #334155; }
+#pit .steps i { width: 56px; height: 56px; padding: 8px; box-sizing: border-box; border-radius: 16px; background: #0B0E14; border: 4px solid #334155; }
 #pit .steps i.now { border-color: #00F2FE; }
 #pit .steps i.ok { border-color: #10B981; background: #064e3b; }
 #pit svg { width: 100%; height: 100%; display: block; }
 #pit .pump { width: 112px; height: 96px; padding: 12px; border-radius: 24px; border: 0; border-bottom: 8px solid #92400e; background: #B45309; touch-action: none; user-select: none; -webkit-touch-callout: none; }
 #pit .pump:active { transform: translateY(5px); border-bottom-width: 3px; }
-#pit .gauge { width: 80%; height: 22px; border-radius: 11px; border: 3px solid #fff; background: #0F172A; overflow: hidden; }
+#pit .gauge { width: 80%; height: 22px; border-radius: 11px; border: 3px solid #fff; background: #0B0E14; overflow: hidden; }
 #pit .gauge i { display: block; height: 100%; width: 0; background: #F59E0B; }
-#pit .quit { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; border: 0; border-radius: 14px; background: #fff; color: #0F172A; font: 900 22px system-ui, sans-serif; }
+#pit .quit { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; border: 0; border-radius: 14px; background: #fff; color: #0B0E14; font: 900 22px system-ui, sans-serif; }
 #pit [hidden] { display: none; }
 #pit-layer { position: fixed; inset: 0; z-index: 3; touch-action: none; user-select: none; }
 #pit-layer button { position: absolute; padding: 0; border: 0; background: none; border-radius: 50%; touch-action: none; }

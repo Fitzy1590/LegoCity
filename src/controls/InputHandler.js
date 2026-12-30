@@ -99,7 +99,8 @@ export function createInput(target = document) {
   }
   const touches = [['pointerdown', down], ['pointermove', move], ['pointerup', lift], ['pointercancel', lift]];
   touches.forEach(([name, fn]) => window.addEventListener(name, fn));
-  window.addEventListener('blur', () => { fingers.clear(); refresh(); });
+  // A key let go while the window is away never says so: let everything go.
+  window.addEventListener('blur', () => { fingers.clear(); refresh(); BUTTONS.forEach((a) => set(a, false)); });
   // Safari and Chrome: no pinch or double-tap zoom, no scrolling the page from the game.
   ['gesturestart', 'dblclick'].forEach((name) => window.addEventListener(name, (e) => e.preventDefault()));
   window.addEventListener('touchmove', (e) => { if (e.target.closest?.('#controls, canvas')) e.preventDefault(); }, { passive: false });

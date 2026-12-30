@@ -20,12 +20,15 @@ export function createBorrowed(scene, renderer, camera, roadPoint) {
 
   // Things that happen once: gone again when they finish.
   const shots = new Set();
+  let loading = 0, blooming = false;   // asked for and not here yet
   function once(kind, x, y, z, scale, options) {
-    if (shots.size > 2) return;
-    load(kind, options, scale).then((fx) => { fx.group.position.set(x, y, z); shots.add(fx); }).catch(() => {});
+    if (shots.size + loading > 2) { if (kind === 'bloom') blooming = false; return; }
+    loading++;
+    load(kind, options, scale).then((fx) => { fx.group.position.set(x, y, z); shots.add(fx); }).catch(() => {})
+      .finally(() => { loading--; if (kind === 'bloom') blooming = false; });
   }
   const puff = (x, y, z) => once('puff', x, y + 3, z, 6);
-  const bloom = (x, y, z) => { if (!shots.size) { once('bloom', x, y, z, 1.4, { fireworkCount: 14, quality: 'low' }); clip('firework', 0.6); } };
+  const bloom = (x, y, z) => { if (!shots.size && !blooming) { blooming = true; once('bloom', x, y, z, 1.4, { fireworkCount: 14, quality: 'low' }); clip('firework', 0.6); } };
 
   // Things with a place of their own. Gates stand across the road; steam rises beside it.
   const spot = (kind, at, side, scale) => ({

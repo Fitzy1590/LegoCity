@@ -2,6 +2,7 @@
 // Its own aircraft, flight, weapons and HUD, so the driving game is untouched. main.js hands the
 // frame to update() while `on` is true. Built for a small child: shots lean towards enemies, enemy
 // fire is slow and weak, and running out of shield still ends on a cheerful screen.
+import { feel } from '../fx/Comfort.js';
 import * as THREE from 'three';
 import { createKit, piecesOf } from '../gfx/Kit.js';
 import { createFoam } from '../fx/Foam.js';
@@ -88,13 +89,13 @@ const icon = {
 };
 const svg = (body) => `<svg viewBox="0 0 48 48" aria-hidden="true">${body}</svg>`;
 const CSS = `
-#dog-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px; background: rgba(15,23,42,.82); }
+#dog-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px; background: rgba(11,14,20,.82); }
 #dog-pick button { width: 144px; height: 144px; border: 0; border-radius: 22px; background: #0055BF; color: #fff; font: 800 18px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 0 rgba(0,0,0,.45); }
 #dog-pick button[data-ship="comet"] { background: #0F766E; }
 #dog-pick button.back { width: 306px; height: 56px; background: #4A4F57; }
 #dog-pick svg { width: 76px; height: 76px; }
 #dog { position: fixed; inset: 0; pointer-events: none; z-index: 4; font-family: system-ui, sans-serif; color: #fff; }
-#dog-hud { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: 168px; padding: 8px 10px; border-radius: 14px; background: rgba(15,23,42,.72); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
+#dog-hud { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: 168px; padding: 8px 10px; border-radius: 14px; background: rgba(11,14,20,.72); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
 #dog-time { font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1; }
 #dog .bar { height: 10px; border-radius: 5px; background: #334155; overflow: hidden; }
 #dog .bar i { display: block; height: 100%; width: 100%; background: #10B981; }
@@ -103,7 +104,7 @@ const CSS = `
 #dog-aim { position: absolute; left: 0; top: 0; width: 96px; height: 96px; margin: -48px; fill: none; stroke: #22C55E; stroke-width: 4; stroke-linecap: round; }
 #dog-aim.aiming { stroke: #FACC15; }
 #dog-aim.locked { stroke: #EF4444; stroke-width: 7; }
-#dog-way { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; fill: #FACC15; stroke: #0F172A; stroke-width: 2; }
+#dog-way { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px; fill: #FACC15; stroke: #0B0E14; stroke-width: 2; }
 body.dogfight #gold i, body.dogfight #coins, body.dogfight #left, body.dogfight #mission { display: none !important; }
 body.dogfight #controls button[data-action="missile"] { visibility: visible; }
 body.dogfight.jet #controls button[data-action="horn"] { visibility: hidden; }
@@ -253,7 +254,7 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
     effects.explode(p.x, p.y, p.z, 90);
     boom();
     burst.shatter(piecesOf(e.mesh), Math.sin(e.heading) * 30, Math.cos(e.heading) * 30);
-    navigator.vibrate?.(60);
+    feel(60);
   }
 
   function moveShots(dt) {
@@ -275,7 +276,7 @@ export function createDogfight(scene, { camera, world, effects, burst, views, fo
               shield = Math.max(0, shield - 6);
               shake = 0.35;
               hit();
-              navigator.vibrate?.(80);
+              feel(80);
             }
           } else {
             const e = enemies.find((o) => o.down <= 0 && o.mesh.position.distanceTo(p) < (list === rockets ? HIT + 4 : HIT));

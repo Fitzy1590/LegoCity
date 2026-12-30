@@ -123,7 +123,7 @@ body.bricking :is(#controls, #left, #gold, #mission, #dog-hud, #kart-hud, #zoo, 
 #bricks, #bricks-pick { font-family: system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #bricks { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
 #bricks button { pointer-events: auto; }
-#bricks button, #bricks-pick button { border: 3px solid #334155; border-radius: 16px; background: #0F172A; color: #fff; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+#bricks button, #bricks-pick button { border: 3px solid #334155; border-radius: 16px; background: #0B0E14; color: #fff; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
 #bricks svg, #bricks-pick svg { width: 32px; height: 32px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 #bricks .tools { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 8px; display: flex; gap: 8px; }
 #bricks .tools button { width: 52px; height: 52px; }
@@ -141,7 +141,7 @@ body.bricking :is(#controls, #left, #gold, #mission, #dog-hud, #kart-hud, #zoo, 
 #bricks.guided .row > * { margin: 0; }
 #bricks.guided .row button.now { width: 112px; height: 112px; animation: brick-ask .6s ease-in-out infinite alternate; }
 #bricks.guided .row button.now canvas { width: 96px; height: 96px; }
-#bricks .count { display: none; margin: 0 auto; width: 70%; max-width: 320px; height: 16px; border: 3px solid #fff; border-radius: 10px; background: #0F172A; overflow: hidden; }
+#bricks .count { display: none; margin: 0 auto; width: 70%; max-width: 320px; height: 16px; border: 3px solid #fff; border-radius: 10px; background: #0B0E14; overflow: hidden; }
 #bricks .count i { display: block; height: 100%; background: #10B981; }
 #bricks.guided .count { display: block; }
 @keyframes brick-ask { to { transform: scale(1.1); } }
@@ -152,7 +152,7 @@ body.bricking :is(#controls, #left, #gold, #mission, #dog-hud, #kart-hud, #zoo, 
   #bricks .row button { width: 50px; height: 50px; } #bricks .row canvas { width: 40px; height: 40px; }
   #bricks .swatch button { width: 44px; height: 44px; }
 }
-#bricks-pick { position: fixed; inset: 0; z-index: 6; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 14px; padding: 70px 12px 12px; overflow: auto; background: rgba(15,23,42,.88); }
+#bricks-pick { position: fixed; inset: 0; z-index: 6; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 14px; padding: 70px 12px 12px; overflow: auto; background: rgba(11,14,20,.88); }
 #bricks-pick button { width: min(44vw, 170px); height: min(30vh, 170px); min-height: 110px; color: #fff; font: 800 16px/1.2 system-ui, sans-serif; gap: 4px; }
 #bricks-pick canvas { height: 75%; aspect-ratio: 1; }
 #bricks-pick [data-close] { position: fixed; top: 8px; right: 8px; width: 52px; height: 52px; min-height: 0; }

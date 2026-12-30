@@ -8,7 +8,7 @@ import { note } from '../../fx/Sound.js';
 const ROUNDS = [['Short', 3, 150, '#287F46'], ['Medium', 5, 220, '#B45309'], ['Long', 8, 320, '#0055BF']];
 const DROP = 26, DOOR = 13, FLIGHT = 0.9;
 const CSS = `
-#courier-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 16px; padding: 16px; background: rgba(15,23,42,.82); }
+#courier-pick { position: fixed; inset: 0; z-index: 40; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 16px; padding: 16px; background: rgba(11,14,20,.82); }
 #courier-pick button { width: 200px; min-height: 112px; border: 0; border-radius: 20px; padding: 12px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: 8px; color: #fff; font: 800 18px/1 system-ui, sans-serif; box-shadow: 0 8px 0 rgba(0,0,0,.45); }
 #courier-pick b { width: 100%; }
 .parcel { display: inline-block; width: 30px; height: 26px; border-radius: 4px; background: #C98A40 linear-gradient(90deg, transparent 12px, #C91A09 12px 18px, transparent 18px); border: 2px solid #5A3A18; box-sizing: border-box; }
