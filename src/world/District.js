@@ -48,10 +48,16 @@ export function buildDistrict(scene, { building, tree, lamp, minifig, ground, so
       if (Math.abs(cx) < 120 && Math.abs(cz) < 120) continue;
       const kit = kitAt(cx, cz);
       n++;
+      const lake = cx === 150 && (cz === -30 || cz === -90);   // under the drawbridge (StuntSet.js)
       // Lane dashes along the block's lower-left roads, and a corner lamp.
       for (let t = -12; t <= 12; t += 12) {
         kit.box('white', cx + t, 0.25, cz - 30, 5, 0.1, 0.7);
         kit.box('white', cx - 30, 0.25, cz + t, 0.7, 0.1, 5);
+      }
+      if (lake) {   // a stone edge along the three dry sides
+        [-23, 23].forEach((o) => kit.box('grey', cx + o, 0, cz, 2, 1.2, 44));
+        kit.box('grey', cx, 0, cz + Math.sign(cz + 60) * 23, 48, 1.2, 2);
+        continue;
       }
       lamp(kit, cx - 20, cz - 20);
       solid(cx - 20, cz - 20, 2, 2, 10);

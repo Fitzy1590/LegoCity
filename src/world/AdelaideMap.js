@@ -11,38 +11,40 @@ export const inAdelaide = (x, z) => {
   return e > ADELAIDE.west && e < ADELAIDE.east && n > ADELAIDE.south && n < ADELAIDE.north;
 };
 
-// [n, from e, to e]: streets running east-west.
+// [n, from e, to e]: streets running east-west. The long ones run on out to the streets round the edge.
 const ACROSS = [
-  [780, -1140, 1380],                 // North Terrace
+  [780, -1500, 1560],                 // North Terrace
   [600, -1140, 1380],                 // Hindley Street, Rundle Mall, Rundle Street
-  [480, -1140, 1020],                 // Currie and Grenfell
-  [300, -1140, 1080],                 // Waymouth and Pirie
-  [180, -1140, 1200],                 // Franklin and Flinders
-  [0, -1140, -60], [0, 60, 1380],     // Grote and Wakefield, round Victoria Square
+  [480, -1140, 1380],                 // Currie and Grenfell
+  [300, -1140, 1380],                 // Waymouth and Pirie
+  [180, -1140, 1380],                 // Franklin and Flinders
+  [0, -1500, -60], [0, 60, 1560],     // Grote and Wakefield, round Victoria Square
   [120, -60, 60], [-120, -60, 60],    // the top and bottom of the square
   [-120, 60, 1380],                   // Angas
-  [-180, -1140, -60],                 // Gouger
+  [-180, -1140, 0],                    // Gouger
   [-300, 0, 1380],                    // Carrington
   [-360, -1140, 0],                   // Wright
   [-420, 0, 1380],                    // Halifax
   [-480, -1140, 0],                   // Sturt
-  [-600, 60, 1380],                   // Gilles
-  [-780, -1140, 1380],                // South Terrace
-  [1920, -600, 420],                  // North Adelaide
+  [-600, 0, 1380],                    // Gilles
+  [-780, -1500, 1560],                // South Terrace
+  [1920, -1500, 1560],                // North Adelaide, and its side streets
+  [2040, -600, 420], [2160, -600, 420], [2280, -600, 420],
 ];
 // [e, from n, to n]: streets running north-south.
 const ALONG = [
-  [-1140, -780, 780],                 // West Terrace
-  [-540, -780, 780],                  // Morphett Street
-  [-600, 780, 1920],                  // Montefiore Road
-  [0, -780, -120], [0, 120, 780],     // King William Street
+  [-1140, -900, 780],                 // West Terrace
+  [-540, -900, 780],                  // Morphett Street
+  [-600, 780, 2400],                  // Montefiore Road
+  [0, -900, -120], [0, 120, 780],     // King William Street
   [-60, -120, 120], [60, -120, 120],  // the sides of Victoria Square
-  [-60, 780, 1920],                   // King William Road
-  [540, -780, 780],                   // Pulteney Street
+  [-60, 780, 2400],                   // King William Road
+  [-360, 1920, 2280], [-180, 1920, 2280], [180, 1920, 2280],   // North Adelaide
+  [540, -900, 780],                   // Pulteney Street
   [720, -120, 780],                   // Frome Street
-  [420, 780, 1920],                   // Frome Road
-  [1140, -720, 420],                  // Hutt Street
-  [1380, -780, 600],                  // East Terrace
+  [420, 780, 2400],                   // Frome Road
+  [1140, -780, 780],                  // Hutt Street
+  [1380, -900, 780],                  // East Terrace
 ];
 
 // The River Torrens through town, west to east.
@@ -86,6 +88,8 @@ export function adelaideBlock(x, z) {
 export function adelaideWater(x, z) {
   const e = eastOf(x), n = northOf(z);
   if (adelaideBlock(Math.floor(x / 60) * 60 + 30, Math.floor(z / 60) * 60 + 30) !== 'water') return false;
+  const { west, east, south, north } = ADELAIDE;
+  if (Math.min(e - west, east - e, n - south, north - n) <= 13) return false;   // the street round the edge
   return !ACROSS.some(([line, from, to]) => Math.abs(n - line) <= 13 && e > from && e < to)
     && !ALONG.some(([line, from, to]) => Math.abs(e - line) <= 13 && n > from && n < to);
 }

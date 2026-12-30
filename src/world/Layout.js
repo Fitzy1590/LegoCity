@@ -54,6 +54,9 @@ export const THEMES = [
   ['mawson', 'MAWSON LAKES', 4800, 2400, '#0e7490'],   // north of Adelaide, as it is (world/Mawson.js)
 ].map(([id, name, x, z, colour]) => ({ id, name, x, z, colour }));
 const themeAt = (x, z) => THEMES.find((t) => Math.abs(z - t.z) < THEME_HALF && Math.abs(x - t.x) < THEME_HALF);
+// Mawson Lakes' lakes, in street blocks [x0, x1, z0, z1]: never less than two by two, a street all round.
+const LAKES = [[4800, 4920, 2460, 2580], [4620, 4740, 2100, 2220], [4920, 5040, 2220, 2340]];
+const inLake = (x, z) => LAKES.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
 // Parafield Airport, north-east of Mawson Lakes (world/Parafield.js).
 export const PARAFIELD = { x0: 3720, x1: 4440, z0: 2580, z1: 3300 };
 const offshore = (x, z) => THEMES.some((t) => Math.abs(z - t.z) < THEME_HALF * 2
@@ -126,7 +129,8 @@ export function townNear(x, z) {
 export const MOUNTAINS = { x: 1100, z: -5400, r: 1000 };
 export const inMountains = (x, z) => Math.hypot(x - MOUNTAINS.x, z - MOUNTAINS.z) < MOUNTAINS.r;
 
-export function districtAt(x, z) {
+// A district with a rule of its own at (x, z), or null where it is open wilds.
+function fixedAt(x, z) {
   if (inMountains(x, z)) return 'mountain';
   if (inAdelaide(x, z)) return 'adelaide';   // the same every time (world/AdelaideMap.js)
   if (landmarkAt(x, z)) return 'landmark';
@@ -137,6 +141,7 @@ export function districtAt(x, z) {
   const site = sites.get(`${Math.round(x / SITE)},${Math.round(z / SITE)}`);
   if (site) return site;
   if (inNeon(x, z)) return 'neon';
+  if (inLake(x, z)) return 'lake';
   const theme = themeAt(x, z);
   if (theme) return theme.id;
   if (offshore(x, z)) return 'sea';
@@ -155,40 +160,55 @@ export function districtAt(x, z) {
     if (d < 560) return 'midtown';
     if (d < 900) return 'suburb';
   }
-  return WILDS[Math.floor(hash(Math.floor(x / 600) + 41, Math.floor(z / 600) - 17) * WILDS.length)];
+  return null;
+}
+const wildAt = (i, j) => WILDS[Math.floor(hash(i + 41, j - 17) * WILDS.length)];
+// A lake is only dug where nothing else cuts into its square, so it is never left as a sliver of water.
+const lakes = new Map();
+function wholeLake(i, j) {
+  const key = `${i},${j}`;
+  if (!lakes.has(key)) {
+    let whole = true;
+    for (let u = 0; u < 10 && whole; u++) for (let v = 0; v < 10 && whole; v++) whole = !fixedAt(i * 600 + 30 + u * 60, j * 600 + 30 + v * 60);
+    lakes.set(key, whole);
+  }
+  return lakes.get(key);
+}
+export function districtAt(x, z) {
+  const fixed = fixedAt(x, z);
+  if (fixed) return fixed;
+  const i = Math.floor(x / 600), j = Math.floor(z / 600), wild = wildAt(i, j);
+  return wild === 'sea' && !wholeLake(i, j) ? 'forest' : wild;
 }
 
-// Over water: does a road reach this block from either side, so a bridge must carry it across?
-// axis 0 is the lower road (runs along x), axis 1 the left road (runs along z).
-function spans(x, z, axis) {
-  return [-60, 60].some((step) => {
-    for (let n = 1; n < 40; n++) {
-      const u = axis ? x : x + step * n, v = axis ? z + step * n : z, type = districtAt(u, v);
-      if (type !== 'sea' && type !== 'river') return roadsAt(u, v)[axis];
-    }
-    return false;
-  });
-}
+// Where one of these meets anything else a street runs along the join, so no street ever just stops
+// at an airfield, a desert, a mountain or a shore. The river and freeway have their own crossings.
+const SHUT = new Set(['airport', 'parafield', 'mountain', 'landmark', 'desert', 'adelaide', 'sea', 'lake']);
+const joins = (a, b) => a !== b && (SHUT.has(a) || SHUT.has(b)) && ![a, b].some((t) => t === 'river' || t === 'freeway');
 
-// Does the block centred at (x, z) draw its lower and left roads? Seas have none, deserts few.
+// Does the block centred at (x, z) draw its lower and left roads? Lakes have a few bridges, deserts few roads.
 export function roadsAt(x, z) {
-  const type = districtAt(x, z);
+  const type = districtAt(x, z), [low, left] = ownRoads(type, x, z);
+  return [low || joins(type, districtAt(x, z - 60)), left || joins(type, districtAt(x - 60, z))];
+}
+function ownRoads(type, x, z) {
   if (type === 'adelaide') return adelaideRoads(x, z);
   // A road all round each famous place, none across it.
   if (type === 'landmark') return [LANDMARKS.some((l) => z === l.z - 90 && Math.abs(x - l.x) < 120), LANDMARKS.some((l) => x === l.x - 90 && Math.abs(z - l.z) < 120)];
-  if (type === 'airport' || type === 'parafield' || type === 'mountain') return [false, false];
+  if (['airport', 'parafield', 'mountain', 'lake'].includes(type)) return [false, false];
   const g = type === 'sea' && glenelg(x);
   if (g && Math.abs(z - g.z) < THEME_HALF * 2) return [z - 30 === g.z && x < g.x + THEME_HALF + 240, false];
-  if (type === 'sea') return [spans(x, z, 0), spans(x, z, 1)];
+  const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
+  if (type === 'sea') return offshore(x, z) ? [false, false] : [highway(z), highway(x)];
   // Every road that meets the river crosses it; the riverside road runs along the west bank.
-  if (type === 'river') return [spans(x, z, 0), x - 30 === RIVER.x0];
-  // The freeway runs along its middle, crossed by the same streets that cross the bridges.
-  if (type === 'freeway') return [onBridge(z - 30), x - 30 === FREEWAY.x];
+  if (type === 'river') return [!inMountains(x - 60, z) && !inMountains(x + 60, z), x - 30 === RIVER.x0];
+  // The freeway runs along its middle, crossed by the same streets that cross the bridges. The other
+  // streets from the river side end on a service road beside it.
+  if (type === 'freeway') return [onBridge(z - 30), x - 30 === FREEWAY.x || x - 30 === FREEWAY.x - 60];
   if (type === 'venice') {   // every other street is a canal
     const t = THEMES.find((v) => v.id === 'venice'), dry = (d) => !(d % 120 === 0 && Math.abs(d) <= 240);
     return [dry(z - 30 - t.z), dry(x - 30 - t.x)];
   }
   if (type !== 'desert') return [true, true];
-  const highway = (v) => (((v - 30) % 240) + 240) % 240 === 0;
   return [highway(z), highway(x)];
 }

@@ -165,9 +165,15 @@ export function createFarCity(scene, built, grounds, road) {
           if (what !== 'oval') put(floors, grounds[what === 'water' ? 'river' : what === 'downtown' || what === 'midtown' ? 'paving' : 'park'], x, 0.12, z, 60, 1, 60);
           type = what;
         }
-        if (type === 'airport' || siteAt(x, z)) continue;
+        if (type === 'airport') {   // only the street round the outside
+          const [low, left] = roadsAt(x, z);
+          if (low) put(floors, road, x, 0.24, z - 30, 60, 1, 16);
+          if (left) put(floors, road, x - 30, 0.23, z, 16, 1, 60);
+          continue;
+        }
+        if (siteAt(x, z)) continue;
         if (grounds[type]) {
-          const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield'].includes(type) ? 60 : 44;
+          const size = themeGround[type] || ['sea', 'desert', 'river', 'freeway', 'mountain', 'danger', 'parafield', 'lake'].includes(type) ? 60 : 44;
           put(floors, grounds[type], x, 0.12, z, size, 1, size);
         }
         const [low, left] = roadsAt(x, z);

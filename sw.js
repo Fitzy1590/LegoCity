@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v254'
+const CACHE = 'legocity-v255'
 const SHELL = [
   './src/net/Validate.js',
   './src/fx/PaintTrail.js',
@@ -272,7 +272,7 @@ const SHELL = [
   './src/world/Pickups.js',
   './src/world/Trex.js',
   './src/world/Layout.js',
-  './src/world/Cities.js', './src/world/Mawson.js', './src/world/Getaways.js', './src/world/Canals.js', './src/world/SanFran.js', './src/world/SanFranHills.js', './src/world/Parafield.js', './src/world/MawsonMap.js', './src/world/Themes.js', './src/world/Townsfolk.js', './src/world/Town.js',
+  './src/world/Cities.js', './src/world/Mawson.js', './src/world/Getaways.js', './src/world/Canals.js', './src/world/SanFran.js', './src/world/SanFranHills.js', './src/world/Parafield.js', './src/world/Themes.js', './src/world/Townsfolk.js', './src/world/Town.js',
   './src/world/Pads.js',
   './src/world/Sky.js', './src/world/Rail.js', './src/world/Map.js', './src/world/Sites.js', './src/world/Places.js', './src/world/Zoo.js',
   './src/world/Train.js',

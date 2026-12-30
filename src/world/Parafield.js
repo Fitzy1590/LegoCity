@@ -1,12 +1,11 @@
-// Parafield Airport, beside Mawson Lakes: the four real runways, to the same scale as the town
-// (world/Mawson.js), with the tower, hangars and rows of little training planes.
-// Runway ends from OpenStreetMap data (© OpenStreetMap contributors, ODbL, openstreetmap.org/copyright).
+// Parafield Airport, beside Mawson Lakes: two straight runways, taxiways at both ends back to the
+// apron, and on it the tower, hangars and rows of little training planes.
 import * as THREE from 'three';
 
-// [x1, z1, x2, z2] on the game's ground: 03R, 08L, 08R, 03L.
-const RUNWAYS = [[4009, 2714, 3773, 3153], [4361, 3087, 3984, 3122], [4414, 2998, 4023, 3033], [4154, 2624, 3894, 3107]];
-// Where you arrive: the east-going end of the south runway, looking along it.
-export const PARAFIELD_START = { x: 4400, z: 2999, heading: Math.atan2(4023 - 4414, 3033 - 2998) };
+// The runways' west and east ends, and how far north each lies.
+const WEST = 3790, EAST = 4370, RUNWAYS = [2700, 2880];
+// Where you arrive: the east end of the south runway, looking west along it (east is -x).
+export const PARAFIELD_START = { x: EAST - 30, z: RUNWAYS[0], heading: -Math.PI / 2 };
 
 const lightPlane = (kit, x, z, colour) => {
   kit.box('white', x, 2, z, 3, 3, 12);
@@ -19,13 +18,10 @@ const lightPlane = (kit, x, z, colour) => {
 };
 
 export function parafield(scene, makeKit, solid) {
-  // Runways lie flat, one mesh for the tarmac and one for the centre dashes.
+  // Everything flat, one mesh a colour: rects of [west, south, width, depth].
   const flat = (rects, colour, y) => {
     const points = [];
-    for (const [ax, az, ux, uz, len, width] of rects) {
-      const h = width / 2, c = [[0, -h], [len, -h], [len, h], [0, h]].map(([u, v]) => [ax + ux * u - uz * v, az + uz * u + ux * v]);
-      for (const i of [0, 2, 1, 0, 3, 2]) points.push(c[i][0], 0, c[i][1]);
-    }
+    for (const [x, z, w, d] of rects) for (const [u, v] of [[0, 0], [w, d], [w, 0], [0, 0], [0, d], [w, d]]) points.push(x + u, 0, z + v);
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85, side: THREE.DoubleSide }));
@@ -34,9 +30,14 @@ export function parafield(scene, makeKit, solid) {
     m.userData.debris = true;
     scene.add(m);
   };
-  const strips = RUNWAYS.map(([ax, az, bx, bz]) => { const len = Math.hypot(bx - ax, bz - az); return [ax, az, (bx - ax) / len, (bz - az) / len, len]; });
-  flat(strips.map((s) => [...s, 30]), 0x3c4046, 0.34);
-  flat(strips.flatMap(([ax, az, ux, uz, len]) => Array.from({ length: Math.floor((len - 20) / 24) }, (_, i) => [ax + ux * (12 + i * 24), az + uz * (12 + i * 24), ux, uz, 12, 1.6])), 0xffffff, 0.4);
+  const ways = [WEST, EAST - 24], north = 3130;
+  flat([[3760, north, 640, 155], ...ways.map((x) => [x, RUNWAYS[0], 24, north - RUNWAYS[0]]), [3998, 3285, 24, 15]], 0x8d9298, 0.3);   // apron, taxiways, the drive in
+  flat(RUNWAYS.map((z) => [WEST - 10, z - 17, EAST - WEST + 20, 34]), 0x3c4046, 0.34);
+  flat(RUNWAYS.flatMap((z) => [
+    ...Array.from({ length: 21 }, (_, i) => [WEST + 40 + i * 24, z - 0.8, 12, 1.6]),
+    ...[WEST - 4, EAST - 20].flatMap((x) => [-13, -8, -3, 2, 7, 12].map((o) => [x, z + o - 1, 24, 2])),   // threshold stripes
+  ]), 0xffffff, 0.4);
+  flat(ways.map((x) => [x + 11.3, RUNWAYS[0], 1.4, north - RUNWAYS[0]]), 0xfacc15, 0.38);
 
   // Terminal and control tower, north of the runways.
   let kit = makeKit();
@@ -66,9 +67,9 @@ export function parafield(scene, makeKit, solid) {
     solid(x, z, 6, 12, 5);
   }
   kit.build();
-  // A sign-sized windsock by the start of the south runway.
+  // A windsock by the start of the south runway.
   kit = makeKit();
-  kit.cyl('grey', 4380, 7, 2968, 0.6, 14);
-  [0, 1, 2].forEach((i) => kit.box(i % 2 ? 'white' : 'orange', 4383 + i * 3.4, 12 - i * 0.6, 2968, 3.4, 3 - i * 0.6, 3 - i * 0.6));
+  kit.cyl('grey', 4400, 7, 2760, 0.6, 14);
+  [0, 1, 2].forEach((i) => kit.box(i % 2 ? 'white' : 'orange', 4403 + i * 3.4, 12 - i * 0.6, 2760, 3.4, 3 - i * 0.6, 3 - i * 0.6));
   kit.build();
 }
