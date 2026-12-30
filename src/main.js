@@ -43,7 +43,7 @@ import { engine, pop, ENGINES } from './fx/Engine.js';
 import { clip, footfalls } from './fx/Clips.js';
 import { createBorrowed } from './fx/Borrowed.js';
 import { JUMPS } from './world/Jumps.js';
-import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
+import { PLANES, FLIERS } from './vehicle/Plane.js';
 import { PARAFIELD_START } from './world/Parafield.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
@@ -390,7 +390,7 @@ const MEGA_AIR = 0.8;
 const HANG_SCALE = 0.6;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
-// Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
+// Garage: its own full screen. Pick a vehicle and a paint colour, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
 // Vehicle buttons show a small picture (made by tools/thumbs.js). The name stays until it has arrived.
@@ -413,7 +413,7 @@ for (const part of Object.keys(PARTS)) if (PARTS[part][saved.build?.[part]] !== 
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
 const ocean = createOcean(scene);
-let ashore = { x: 0, z: 0 };   // where the last land vehicle was, to go back to
+let ashore = { x: 0, z: 0 };   // where the last land vehicle was: WALK at sea steps off there
 const boosters = createBoosters(scene);
 const wash = createCarWash(scene);
 riders.set(driver, sticker, pet);
@@ -495,20 +495,11 @@ garageUI.addEventListener('click', (e) => {
   if (pick || swatch || who || decal || part || friend) choose();
   if (friend) bark();
   if (pick) beep();   // hear the new vehicle
-  if (e.target.closest('[data-honk]')) beep();
-  if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) {
     setGarage(false);
-    const s = car.state, atSea = inOcean(s.x, s.z);
     document.body.classList.toggle('boating', !!BOATS[picked]);
-    // Boats go to the open sea; anything else picked out there comes back to land.
-    if (BOATS[picked]) {
-      if (!atSea && !inCanal(s.x, s.z)) { ashore = { x: s.x, z: s.z }; jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: 0 }, 'THE OCEAN'); }
-    } else if (atSea && picked === 'seaplane') jumpTo({ ...world.waterSpot(ashore.x, ashore.z), heading: 0 }, 'THE SEA');
-    else if (atSea && !PLANES.includes(picked)) jumpTo(world.roadPoint(ashore.x, ashore.z), 'LAND');
-    // The plane starts on the runway, ready to take off.
-    else if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
-    else if (PLANES.includes(picked) && (atSea || !car.state.airborne)) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    landCar = null;
+    driveFromGarage();
     if (picked === 'submarine') setDive(true);   // straight down under the sea
   }
 });
@@ -561,16 +552,15 @@ function quickGo(at) {
 const travelMap = createMap(document.getElementById('travel-map'), car, (x, z, place) => (place ? goTo(place) : quickGo(arrive(x, z))));
 document.getElementById('to-map').addEventListener('click', () => { travelSheet.hidden = false; travelMap.draw(); });
 travelSheet.querySelector('[data-close]').addEventListener('click', () => { travelSheet.hidden = true; });
-document.getElementById('places').addEventListener('click', (e) => {
-  const place = e.target.closest('[data-place]')?.dataset.place;
-  if (!place) return;
+// Where a named place puts the vehicle.
+function placeAt(place) {
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
   const town = THEMES.find((t) => t.id === place);
-  if (town) return quickGo(town.id === 'venice' ? VENICE_START : town.id === 'sanfran' ? SF_START : { x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
+  if (town) return town.id === 'venice' ? VENICE_START : town.id === 'sanfran' ? SF_START : { x: town.x, z: town.z - 60, heading: 0 };   // into the middle, its big sight just ahead
   // Just south of a famous place, on the road in front, looking at it.
-  if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
-  quickGo({
+  if (famous) return { x: famous.x, z: famous.z - 180, heading: 0 };
+  return {
     home: () => ({ x: 0, z: 0, heading: 0 }),
     city: () => world.roadPoint(CITY.x, CITY.z),
     river: () => (boat ? { x: (RIVER.x0 + RIVER.x1) / 2, z: -2400, heading: 0 } : { x: RIVER.x0 - 45, z: -2400, heading: Math.PI / 2 }),
@@ -589,8 +579,37 @@ document.getElementById('places').addEventListener('click', (e) => {
     neon: () => ({ x: (NEON.x0 + NEON.x1) / 2 - 60, z: -120, heading: 0 }),
     mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 60, heading: 0 }),
     danger: () => ({ x: DANGER.x + 30, z: DANGER.z - 90, heading: 0 }),
-  }[place]());
+  }[place]();
+}
+document.getElementById('places').addEventListener('click', (e) => {
+  const place = e.target.closest('[data-place]')?.dataset.place;
+  if (place) quickGo(placeAt(place));
 });
+// GO drops the driver somewhere new each time: any place on the menu, except the canals (which swap the
+// vehicle for a gondola) and the runways (kept for planes).
+const STARTS = [...document.querySelectorAll('#places [data-place]')].map((b) => b.dataset.place)
+  .filter((p) => !['venice', 'airport', 'airport2'].includes(p));
+let lastStart = null, fresh = true;   // fresh: a new game, not yet driven off
+function randomStart() {
+  const rest = STARTS.filter((p) => p !== lastStart);
+  lastStart = rest[Math.floor(Math.random() * rest.length)];
+  return placeAt(lastStart);
+}
+function seaStart() {
+  const a = Math.random() * Math.PI * 2, r = Math.random() * OCEAN.radius * 0.6;
+  return { x: OCEAN.x + Math.cos(a) * r, z: OCEAN.z + Math.sin(a) * r, heading: Math.random() * Math.PI * 2 };
+}
+function driveFromGarage() {
+  const first = fresh;
+  fresh = false;
+  if (!inOcean(car.state.x, car.state.z)) ashore = { x: car.state.x, z: car.state.z };
+  if (BOATS[picked]) jumpTo(seaStart(), 'THE OCEAN');
+  else if (picked === 'seaplane') {
+    const far = () => (Math.random() - 0.5) * 6000;
+    jumpTo({ ...(world.waterSpot(far(), far()) || seaStart()), heading: 0 }, 'THE SEA');
+  } else if (PLANES.includes(picked)) jumpTo(Math.random() < 0.5 ? world.runway : world.runway2, 'AIRPORT');   // ready to take off
+  else if (!first || !onMap(car.state)) jumpTo(randomStart(), '');   // a new game is already somewhere new
+}
 // STUNT button: hop to the next big jump or voted place, turn about.
 let nextStop = 0;
 document.getElementById('stunt').addEventListener('click', () => {
@@ -1550,21 +1569,9 @@ function stroll(dt, raw, now) {
   pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
 
-// Carry on where you were: the spot is noted while free driving and the car starts there next time.
-const WHERE = 'legocity.where';
+// A new game starts somewhere new, so the city behind the garage is built around it.
 const onMap = (p) => Math.abs(p?.x) < world.edge && Math.abs(p?.z) < world.edge && !inOcean(p.x, p.z);
-try {
-  const at = JSON.parse(localStorage.getItem(WHERE));
-  if (onMap(at)) { const road = world.roadPoint(at.x, at.z); car.place(road.x, road.z, road.heading); }
-} catch { /* damaged save: start at home */ }
-function noteWhere() {
-  const s = car.state;
-  if (!garageUI.hidden || walking || railway.driving || moon?.phase || kart.active || dogfight.on || flight.on || !document.getElementById('mission').hidden) return;
-  if (FLIERS[s.type] || BOATS[s.type] || s.airborne || s.y > 3 || !onMap(s)) return;
-  keep(WHERE, JSON.stringify({ x: Math.round(s.x), z: Math.round(s.z) }));
-}
-setInterval(noteWhere, 2000);
-addEventListener('pagehide', noteWhere);
+{ const at = randomStart(); car.place(at.x, at.z, at.heading); camHeading = at.heading; views.snap(); }
 
 // The graphics chip dropped out (a black screen): start again where the player was, once a minute at most.
 const LOST = 'legocity.lost';

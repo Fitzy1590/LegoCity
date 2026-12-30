@@ -69,9 +69,7 @@
     button.slot img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.block { width: min(108px, 28vw); height: min(82px, 22vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
     button.block svg { width: 40px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    button.honk { background: #D9261C; --edge: #8c1209; }
     button.drive { background: #2E9A52; --edge: #1a5c30; }
-    button.spin { background: #D13C8E; --edge: #86215a; }
     button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
     /* The menu: big picture buttons with a word under each. */
     #side { display: grid; grid-template-columns: repeat(3, 96px); gap: 14px; }
@@ -735,9 +733,7 @@
       <button class="btn car" data-sticker="paw">PAW</button>
     </div>
     <div class="blocks">
-      <button class="btn block honk" data-honk aria-label="Horn"><svg viewBox="0 0 40 34"><path d="M6 13h6l18-8v24l-18-8H6z M12 21l3 9"/></svg>HORN</button>
       <button class="btn block drive" data-drive aria-label="Drive"><svg viewBox="0 0 40 34"><path d="M13 6l18 11-18 11z"/></svg>GO</button>
-      <button class="btn block spin" data-spin aria-label="Boost spin"><svg viewBox="0 0 40 34"><path d="M5 27a15 15 0 1 1 30 0 M20 27l8-12"/></svg>BOOST</button>
     </div>
   </div>
   <div id="controls">
