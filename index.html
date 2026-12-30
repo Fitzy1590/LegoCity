@@ -22,6 +22,10 @@
     button.btn { border: 0; color: #fff; font: 800 24px/1 system-ui, sans-serif; box-shadow: 0 6px 0 rgba(0,0,0,.35); cursor: pointer; }
     button.btn:active, button.btn.on { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
     button.small { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.85); color: #1B1D22; font-size: 26px; pointer-events: auto; }
+    #dock { position: fixed; left: calc(50% - 42px); top: 12px; width: 84px; height: 84px; z-index: 6; border: 4px solid #fff; border-radius: 50%; background: #10B981; box-shadow: 0 6px 0 rgba(0,0,0,.45); animation: dock 1s ease-in-out infinite alternate; touch-action: manipulation; }
+    #dock[hidden], body.walking #dock, body.in-garage #dock { display: none; }
+    #dock svg { width: 52px; height: 52px; fill: none; stroke: #0F172A; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    @keyframes dock { to { transform: scale(1.12); } }
     #gold { position: fixed; top: 84px; left: 12px; display: flex; align-items: center; gap: 8px; color: #fff; font: 800 26px/1 system-ui, sans-serif; text-shadow: 0 3px 0 rgba(0,0,0,.55); pointer-events: none; }
     #gold i { width: 26px; height: 26px; border-radius: 50%; background: #ffc928; border: 4px solid #b98900; box-sizing: border-box; }
     body.in-garage #gold { display: none; }
@@ -172,6 +176,7 @@
     #side #play { font-size: 24px; background: #287F46; color: #fff; }
     #mission { position: fixed; top: 124px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 16px; background: rgba(15,23,42,.9); color: #fff; z-index: 6; }
     #mission[hidden] { display: none; }
+    @media (orientation: landscape) and (max-height: 520px) { body.walking #mission { top: 12px; left: 72px; } }   /* clear of the steering */
     #mission img { width: 56px; height: 44px; object-fit: cover; border-radius: 8px; }
     #mission b { font: 800 13px/1.2 system-ui, sans-serif; }
     #mission-gauge { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
@@ -319,6 +324,7 @@
       <button class="btn place" data-place="parafield"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 3v26M16 12L3 19M16 12l13 7M11 28l5-3 5 3"/></svg><span>PARAFIELD</span></button>
       <button class="btn place" data-place="adelaide"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 29s-9-9-9-15a9 9 0 0118 0c0 6-9 15-9 15z"/><circle cx="16" cy="14" r="3"/></svg><span>ADELAIDE</span></button>
       <button class="btn place" data-place="oval"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="16" cy="20" rx="13" ry="8"/><path d="M6 14V4M26 14V4M3 4h6M23 4h6"/></svg><span>OVAL</span></button>
+      <button class="btn place" data-place="pirates"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22h24l-4 7H8zM15 22V3M15 5l10 6-10 5M3 29h26"/></svg><span>PIRATES</span></button>
       <button class="btn place" data-place="home"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15L16 5l12 10M7 14v13h18V14"/></svg><span>HOME</span></button>
       <button class="btn place" data-place="city"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 27V11h8v16M13 27V5h8v22M21 27V15h6v12M3 27h26"/></svg><span>CITY</span></button>
       <button class="btn place" data-place="river"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h26M7 12v8M25 12v8M7 12q9-10 18 0M3 24q4-3 8 0t8 0t8 0"/></svg><span>RIVER</span></button>
@@ -740,6 +746,7 @@
       <button class="btn block spin" data-spin aria-label="Boost spin"><svg viewBox="0 0 40 34"><path d="M5 27a15 15 0 1 1 30 0 M20 27l8-12"/></svg>BOOST</button>
     </div>
   </div>
+  <button id="dock" aria-label="Go ashore" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="3"/><path d="M16 9v19M9 14h14M5 19q1 9 11 9t11-9M3 21l2-3 3 2M29 21l-2-3-3 2"/></svg></button>
   <div id="controls">
     <div class="pad steer">
       <button class="btn arrow" data-action="left" aria-label="Left">&#9664;</button>
@@ -837,6 +844,8 @@
   <link rel="modulepreload" href="src/world/Canals.js">
   <link rel="modulepreload" href="src/world/SanFran.js">
   <link rel="modulepreload" href="src/world/Ocean.js">
+  <link rel="modulepreload" href="src/world/Pirates.js">
+  <link rel="modulepreload" href="src/world/modes/PirateRaid.js">
   <link rel="modulepreload" href="src/fx/Arsenal.js">
   <link rel="modulepreload" href="src/world/Enemies.js">
   <link rel="modulepreload" href="src/world/DangerZone.js">

@@ -20,6 +20,7 @@ import { startCoast } from './modes/CoastGuardMode.js';
 import { startAir } from './modes/AirMode.js';
 import { startBus } from './modes/BusMode.js';
 import { startFarm } from './modes/FarmMode.js';
+import { startPirateRaid } from './modes/PirateRaid.js';
 import { startTaxi, startPigs, startBuild, startBoards } from './modes/TownModes.js';
 
 // Play missions, the markers that lead to them, and the smash boards. Every mission is timed, but
@@ -44,12 +45,13 @@ const LIST = {
   fishing: ['FISHING', 'Fishing time! Sail to the splashing water.', 200, 'CATCH FISH'],
   show: ['TRUCK SHOW', 'Monster truck show! Jump over the cars.', 90, 'JUMP THE CARS'],
   farm: ['FARM', 'Farm time! Pick something to grow.', 600, 'PICK A CROP'],
+  pirate: ['PIRATE RAID', 'Pirate raid!', 100, 'PIRATE RAID'],
   race: ['RACE', 'Ready for a race?', 45, 'RACE TO THE FLAG'],
   air: ['BIG AIR', 'Big air!', 300, 'BIG AIR'],
   bus: ['BUS', 'Bus time! Drive to the bus stop.', 400, 'GO TO THE BUS STOP'],
 };
 
-const OWN_WORDS = ['air', 'pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
+const OWN_WORDS = ['pirate', 'air', 'pigs', 'build', 'boards', 'garbage', 'delivery'];   // these say what turned up today
 
 // Points every 20 units along every road.
 function roadPoints(lanes) {
@@ -64,7 +66,7 @@ function roadPoints(lanes) {
   return out;
 }
 
-export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave, claim, release }) {
+export function createMissions(scene, { world, camera, burst, speak, award, jumpTo, roadPads, input, ride, leave, claim, release, pirates }) {
   let points = [], version = -1;
   function roads() {   // loops come and go as the city is built
     if (version !== world.lanes.version) { points = roadPoints(world.lanes); version = world.lanes.version; }
@@ -251,7 +253,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
 
   // Every mission starts in a vehicle on the nearest road: the one the mode needs, or else the
   // player's own (a plane or boat is swapped for a car). Stopping gives theirs back.
-  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster', bus: 'bendybus', air: 'monster', farm: 'tractor' };
+  const NEEDS = { fire: 'fire', police: 'police', garbage: 'garbage', demolish: 'digger', coast: 'rescue', courier: 'courier', fishing: 'fishing', show: 'monster', bus: 'bendybus', air: 'monster', farm: 'tractor', pirate: 'pirate' };
   let giveBack = null, cleanup = null;
   function mount(type, s) {
     giveBack = ride(type);
@@ -260,7 +262,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   // What the modes in ./modes get to build with.
   const ctx = {
     group, box, spot, beside, figure, vehicle, show, done, speak, gauge, lit, input, world, burst,
-    claim, hold: (on) => { holding = on; }, timer: (sec) => { left = limit = sec; tick(0); },
+    pirates, claim, hold: (on) => { holding = on; }, timer: (sec) => { left = limit = sec; tick(0); },
     tally: (html) => { tally.innerHTML = html; }, onStop: (fn) => { cleanup = fn; }, jumpTo: (at) => jumpTo(at, ''),
     onEnd: (fn) => { tidy = fn; }, swap: (type) => { ride(type); },   // stop() still gives the player's own back
     target: (t) => { target = t; },
@@ -284,6 +286,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
     bus: (s) => startBus(ctx, s),
     air: (s) => startAir(ctx, s),
     farm: (s) => startFarm(ctx, s),
+    pirate: () => startPirateRaid(ctx),
     show: (s) => startShow(ctx, s),
     race(s) {
       // The start line must not sit on a spring or a pad that throws the car.
@@ -423,7 +426,7 @@ export function createMissions(scene, { world, camera, burst, speak, award, jump
   }
   list.replaceChildren();
   const tiles = {};
-  for (const id of ['fire', 'garbage', 'police', 'farm', 'air', 'bus', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
+  for (const id of ['fire', 'garbage', 'police', 'farm', 'air', 'bus', 'pirate', 'delivery', 'courier', 'demolish', 'volcano', 'coast', 'fishing', 'show', 'taxi', 'pigs', 'build', 'boards', 'race']) {
     tiles[id] = tile(LIST[id][0], pictureOf(id), () => start(id, player));
   }
   // A mode of your own: its name, a picture, and what to run when it is picked.

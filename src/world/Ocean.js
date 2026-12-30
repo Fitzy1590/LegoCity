@@ -5,11 +5,14 @@ import { createKit } from '../gfx/Kit.js';
 import { createStudTexture } from '../gfx/Textures.js';
 import { ripple } from '../gfx/Water.js';
 
-export const OCEAN = { x: 14000, z: 0, radius: 1200, surfaceY: 1.8, floorY: -60 };
+export const OCEAN = { x: 14000, z: 0, radius: 1500, surfaceY: 1.8, floorY: -60 };
 export const inOcean = (x, z) => Math.hypot(x - OCEAN.x, z - OCEAN.z) < OCEAN.radius + 200;
 
+// The big islands you can moor at and walk on (world/Pirates.js): [x, z, radius, name].
+export const PORTS = [[0, 920, 170, 'skull'], [-960, -300, 160, 'jungle'], [850, -640, 160, 'fort']];
+
 // Islands, from the middle of the sea: [x, z, radius, what stands on it]. Boats bump off them.
-export const ISLANDS = [
+export const ISLANDS = [...PORTS.map(([x, z, r]) => [x, z, r, 'port']),
   [-90, 190, 34, 'palms'], [60, 300, 26, 'lighthouse'], [-320, -60, 46, 'fort'], [260, -210, 30, 'palms'],
   [40, -430, 40, 'lighthouse'], [-130, -250, 38, 'village'], [330, 430, 48, 'volcano'], [-430, 180, 34, 'village'], [620, -330, 46, 'volcano'], [-260, 480, 30, 'palms'], [520, 160, 44, 'fort'], [-560, -420, 36, 'palms'],
 ].map(([x, z, r, kind]) => ({ x: OCEAN.x + x, z: OCEAN.z + z, r, kind }));
@@ -115,7 +118,7 @@ export function createOcean(scene) {
 
   const land = new THREE.Group();
   const kit = createKit();
-  ISLANDS.forEach((i) => island(kit, i));
+  ISLANDS.filter((i) => i.kind !== 'port').forEach((i) => island(kit, i));
   // A ring of red and white buoys marks the edge of the sea.
   for (let a = 0; a < 90; a++) {
     const bx = OCEAN.x + Math.cos(a / 90 * Math.PI * 2) * OCEAN.radius, bz = OCEAN.z + Math.sin(a / 90 * Math.PI * 2) * OCEAN.radius;
