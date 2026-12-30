@@ -1,5 +1,5 @@
 // Offline cache: app shell plus the pinned Three.js build.
-const CACHE = 'legocity-v252'
+const CACHE = 'legocity-v253'
 const SHELL = [
   './src/net/Validate.js',
   './src/fx/PaintTrail.js',

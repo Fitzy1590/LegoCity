@@ -53,7 +53,10 @@ const loop = (level) => {
   g.connect(out());
   return g;
 };
-let rig = null, name = '', flew = false, screeched = 0, warp = 1;
+// Trucks beep while they are backing up, and at no other time.
+const TRUCKS = new Set([...Object.keys(HAULERS), 'woolies', 'tow', 'flatbed', 'logger', 'tipper', 'mixer', 'tanker', 'garbage', 'fire', 'rockettruck', 'miningtruck', 'transporter']);
+
+let rig = null, name = '', flew = false, screeched = 0, beeped = 0, warp = 1;
 const made = {};   // each voice's two loops, worked out the first time it is driven
 function voice(a, name) {
   return (made[name] ||= loops(name)?.map((data) => {
@@ -115,6 +118,8 @@ export function engine(s, input, time = 1) {
   const boosting = input?.boost && (input.go || FLIERS[s.type]);   // as the flames show
   set(rig.roar.gain, boosting ? (s.airborne || s.y > 2 ? 0.4 : 0.22) * hush : 0);
   set(rig.boost.playbackRate, (1.3 + fast) * warp);
+  // One short beep at a time, so it stops as soon as the truck stops backing up.
+  if (TRUCKS.has(s.type) && s.speed < -1 && !s.airborne && t - beeped >= 0.5) { beeped = t; note(1100, 0, 0.25, 'square', 0.04); }
   if (!input) return;
   if (s.sprung >= 0) boing();
   else if (s.loopEntered || (s.airborne && !flew)) whoosh();

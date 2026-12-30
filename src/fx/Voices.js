@@ -139,8 +139,8 @@ const RECIPES = {
   skydragon: growl(80, 200, 11), firedragon: growl(55, 150, 8), icedragon: growl(150, 320, 14), hydra: growl(70, 190, 17), golddragon: growl(100, 240, 12), lavadragon: growl(40, 110, 7), stormdragon: growl(180, 420, 24), rainbowdragon: growl(220, 440, 10), wyvern: growl(200, 500, 21), nightwyvern: growl(260, 620, 27),
   plane: rush(400, 700, 0.8), prop: motor(130, 48), glider: rush(300, 520, 0.95), jet: rush(700, 2100, 0.6), airliner: rush(260, 520, 0.25), seaplane: motor(105, 39), b737: melody([659, 784, 988, 0, 988, 1175], 0.18), b747: rush(180, 440, 0.15),
   a380: melody([523, 659, 784, 1047, 784, 1047, 1319, 0], 0.14, 0.5), orion: beeps(1760, 0.9, 0.12),
-  police: siren(620, 1350, 1.1), sheriff: siren(480, 1500, 0.55), ambulance: twotone(760, 570, 0.45), tow: beeps(980, 0.55),
-  woolies: beeps(1180, 0.5), flatbed: clunks(210, 0.42), logger: clunks(120, 0.5), tipper: pour(0.12, 23), mixer: motor(62, 7), tractor: pour(0.3, 11), digger: clunks(150, 0.65),
+  police: siren(620, 1350, 1.1), sheriff: siren(480, 1500, 0.55), ambulance: twotone(760, 570, 0.45), tow: motor(70, 11),
+  woolies: melody([784, 988, 1175], 0.16), flatbed: clunks(210, 0.42), logger: clunks(120, 0.5), tipper: pour(0.12, 23), mixer: motor(62, 7), tractor: pour(0.3, 11), digger: clunks(150, 0.65),
   garbage: clunks(330, 0.34), dozer: motor(44, 13), tanker: pour(0.75, 4), fire: pour(0.5, 3), snowplough: pour(0.9, 6), icecream: () => [],
   bus: (t) => [[0, { len: 0.7, noise: 1.5, low: 0.8, fall: 0.5 }], [0.5, note(880, 0.6)], [0.8, note(698, 0.9)], [t - 0.7, { len: 0.7, noise: 1.5, low: 0.8, fall: 0.5 }]],
   bendybus: (t) => [[0, { len: 0.8, noise: 1.5, low: 0.65, fall: 0.6 }], [0.6, note(659, 0.6)], [0.9, note(523, 0.9)], [t - 0.8, { len: 0.8, noise: 1.5, low: 0.65, fall: 0.6 }]],
@@ -185,7 +185,7 @@ const RECIPES = {
     ...[0.7, 2].map((at) => [at, { len: 0.5, f: line(110, 40, 0.3), noise: 3, low: 0.12, rise: 0.004, fall: 0.4, drive: 3.5 }])],
   tank: bang(70, 1.2), jeep: beeps(700, 0.3), rockettruck: fireworks(180, 0.6), armoured: clunks(95, 0.3), amphib: bubbles(200, 0.1), fighter: rush(900, 300, 0.5), gunship: motor(160, 16), battleship: bang(45, 1.8),
 };
-const HAUL = { lights: beeps(900, 0.5), crates: RECIPES.flatbed, hay: RECIPES.tractor, logs: RECIPES.logger, spray: RECIPES.tanker, ore: RECIPES.tipper, grain: pour(0.3, 16),
+const HAUL = { lights: motor(120, 9), crates: RECIPES.flatbed, hay: RECIPES.tractor, logs: RECIPES.logger, spray: RECIPES.tanker, ore: RECIPES.tipper, grain: pour(0.3, 16),
   moo: (t) => every(t, 1.3, (at) => part(at, { len: 0.9, f: arc(120, 165, 0.9), saw: 0.9, noise: 0.3, low: 0.2, rise: 0.15, fall: 0.35, drive: 2 })) };
 for (const [type, spec] of Object.entries(HAULERS)) RECIPES[type] = HAUL[spec.action];
 RECIPES.blackcab = RECIPES.maxitaxi = RECIPES.tuktuk = RECIPES.taxi;
