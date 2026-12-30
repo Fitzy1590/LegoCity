@@ -43,7 +43,7 @@ import { engine, pop, ENGINES } from './fx/Engine.js';
 import { clip, footfalls } from './fx/Clips.js';
 import { createBorrowed } from './fx/Borrowed.js';
 import { JUMPS } from './world/Jumps.js';
-import { RUNWAY, PLANES, FLIERS } from './vehicle/Plane.js';
+import { PLANES, FLIERS } from './vehicle/Plane.js';
 import { PARAFIELD_START } from './world/Parafield.js';
 import { createSkyPlanes } from './world/SkyPlanes.js';
 import { createPickups } from './world/Pickups.js';
@@ -102,6 +102,7 @@ import { createDogfight } from './world/Dogfight.js';
 import { createEject } from './world/Eject.js';
 import { createFlight } from './world/Flight.js';
 import { createKart } from './world/KartRace.js';
+import { createRaceCity } from './world/RaceCity.js';
 import { createMoon } from './world/modes/MoonMode.js';
 import { createMultiplayer } from './net/Multiplayer.js';
 import { ACTION, MISSILE, BOOST } from './net/Ghosts.js';
@@ -228,6 +229,7 @@ input.on('missile', (down) => {
 input.on('action', (down) => {
   if (!down || dogfight.on) return;
   if (kart.active) kart.ability();
+  else if (raceCity.active) raceCity.ability();
   else if (walking) { if (isle) { pirates.swing(walker.state); swung = 0.35; } else if (lifts.busy) lifts.down(walker); else if (inside.room) walker.jump(); else if (horses.near && horses.mount()) label(); else if (heroes.power && !horses.riding && !eject.on) aerial.press(world); else walker.jump(); }
   else if (dive.on) setDive(false);
   else if (claimed.action) claimed.action.press();
@@ -235,6 +237,7 @@ input.on('action', (down) => {
   else if (!(car.state.type in ARMED) && (!(car.state.type in GUNS) || GUNS[car.state.type].side)) { actions.trigger(car); label(); }
 });
 let friends = null;   // made once the world and every mode exist
+let raceCity = null;
 let enemies = null;   // made once the sticker and gold counters exist
 const weapons = createWeapons(scene, {
   baddies: () => enemies,
@@ -315,6 +318,7 @@ function setWalking(on) {
   if (on) dogfight.stop();
   if (on) flight.stop();
   if (on === walking) return;
+  if (on && raceCity?.active) raceCity.leave();   // no walking there: back to the city first
   lifts.leave();
   if (!on && inside.room) leaveRoom(true);   // the car never follows you into a room
   if (on) { kart.stop(); setDive(false); leaveMoon(); }   // nothing else may keep the screen
@@ -423,7 +427,7 @@ const MEGA_AIR = 0.8;
 const HANG_SCALE = 0.6;
 const replay = createReplay(document.getElementById('replay'), car, camera, effects);
 
-// Garage: its own full screen. Pick a vehicle and a paint colour, honk, spin it, then GO.
+// Garage: its own full screen. Pick a vehicle and a paint colour, spin it, then GO.
 // The choice and each vehicle's colour are remembered on the device.
 const garageUI = document.getElementById('garage');
 // Vehicle buttons show a small picture (made by tools/thumbs.js). The name stays until it has arrived.
@@ -446,7 +450,7 @@ for (const part of Object.keys(PARTS)) if (PARTS[part][saved.build?.[part]] !== 
 const riders = createAccessories(scene);
 const boat = createBoat(scene);
 const ocean = createOcean(scene);
-let ashore = { x: 0, z: 0 };   // where the last land vehicle was, to go back to
+let ashore = { x: 0, z: 0 };   // where the last land vehicle was: WALK at sea steps off there
 const boosters = createBoosters(scene);
 const wash = createCarWash(scene);
 riders.set(driver, sticker, pet);
@@ -473,7 +477,7 @@ function setGarage(open) {
   pit?.stop();
   setDive(false);
   replay.cancel();
-  if (open) { railway.quit(); missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
+  if (open) { railway.quit(); missions.stop(); flight.stop(); dogfight.stop(); kart.stop(); raceCity?.stop(); closeEnd(); setWalking(false); if (moon?.phase) leaveMoon(); }
   garageUI.hidden = !open;
   document.body.classList.toggle('in-garage', open);
   showScene(open ? garage.scene : scene, open ? garage.camera : camera);
@@ -528,20 +532,11 @@ garageUI.addEventListener('click', (e) => {
   if (pick || swatch || who || decal || part || friend) choose();
   if (friend) bark();
   if (pick) beep();   // hear the new vehicle
-  if (e.target.closest('[data-honk]')) beep();
-  if (e.target.closest('[data-spin]')) garage.spinFast();
   if (e.target.closest('[data-drive]')) {
     setGarage(false);
-    const s = car.state, atSea = inOcean(s.x, s.z);
     document.body.classList.toggle('boating', !!BOATS[picked]);
-    // Boats go to the open sea; anything else picked out there comes back to land.
-    if (BOATS[picked]) {
-      if (!atSea && !inCanal(s.x, s.z)) { ashore = { x: s.x, z: s.z }; jumpTo({ x: OCEAN.x, z: OCEAN.z, heading: 0 }, 'THE OCEAN'); }
-    } else if (atSea && picked === 'seaplane') jumpTo({ ...world.waterSpot(ashore.x, ashore.z), heading: 0 }, 'THE SEA');
-    else if (atSea && !PLANES.includes(picked)) jumpTo(world.roadPoint(ashore.x, ashore.z), 'LAND');
-    // The plane starts on the runway, ready to take off.
-    else if (picked === 'seaplane' && !car.state.airborne) jumpTo({ ...world.waterSpot(car.state.x, car.state.z), heading: 0 }, 'THE SEA');
-    else if (PLANES.includes(picked) && (atSea || !car.state.airborne)) jumpTo(world.runway || RUNWAY, 'AIRPORT');
+    landCar = null;
+    driveFromGarage();
     if (picked === 'submarine') setDive(true);   // straight down under the sea
   }
 });
@@ -594,16 +589,15 @@ function quickGo(at) {
 const travelMap = createMap(document.getElementById('travel-map'), car, (x, z, place) => (place ? goTo(place) : quickGo(arrive(x, z))));
 document.getElementById('to-map').addEventListener('click', () => { travelSheet.hidden = false; travelMap.draw(); });
 travelSheet.querySelector('[data-close]').addEventListener('click', () => { travelSheet.hidden = true; });
-document.getElementById('places').addEventListener('click', (e) => {
-  const place = e.target.closest('[data-place]')?.dataset.place;
-  if (!place) return;
+// Where a named place puts the vehicle.
+function placeAt(place) {
   const gate = places.zoo.entrance, boat = BOATS[car.state.type];
   const famous = LANDMARKS.find((l) => l.kind === place);
   const town = THEMES.find((t) => t.id === place);
-  if (town) return quickGo(town.id === 'venice' ? VENICE_START : town.id === 'sanfran' ? SF_START : { x: town.x, z: town.z - 60, heading: 0 });   // into the middle, its big sight just ahead
+  if (town) return town.id === 'venice' ? VENICE_START : town.id === 'sanfran' ? SF_START : { x: town.x, z: town.z - 60, heading: 0 };   // into the middle, its big sight just ahead
   // Just south of a famous place, on the road in front, looking at it.
-  if (famous) return quickGo({ x: famous.x, z: famous.z - 180, heading: 0 });
-  quickGo({
+  if (famous) return { x: famous.x, z: famous.z - 180, heading: 0 };
+  return {
     home: () => ({ x: 0, z: 0, heading: 0 }),
     pirates: () => { const i = pirates.isles[0], p = i.at(0, i.r + 170); return { x: p.x, z: p.z, heading: Math.atan2(-i.ux, -i.uz), sail: true }; },
     city: () => world.roadPoint(CITY.x, CITY.z),
@@ -623,8 +617,38 @@ document.getElementById('places').addEventListener('click', (e) => {
     neon: () => ({ x: (NEON.x0 + NEON.x1) / 2 - 60, z: -120, heading: 0 }),
     mansions: () => ({ x: MANSIONS.x + 30, z: MANSIONS.z - 60, heading: 0 }),
     danger: () => ({ x: DANGER.x + 30, z: DANGER.z - 90, heading: 0 }),
-  }[place]());
+  }[place]();
+}
+document.getElementById('places').addEventListener('click', (e) => {
+  const place = e.target.closest('[data-place]')?.dataset.place;
+  if (place === 'raceway') { quickGo(placeAt('home')); raceCity.enter(); }
+  else if (place) quickGo(placeAt(place));
 });
+// GO drops the driver somewhere new each time: any place on the menu, except the canals (which swap the
+// vehicle for a gondola) and the runways (kept for planes).
+const STARTS = [...document.querySelectorAll('#places [data-place]')].map((b) => b.dataset.place)
+  .filter((p) => !['venice', 'airport', 'airport2', 'raceway', 'pirates'].includes(p));
+let lastStart = null, fresh = true;   // fresh: a new game, not yet driven off
+function randomStart() {
+  const rest = STARTS.filter((p) => p !== lastStart);
+  lastStart = rest[Math.floor(Math.random() * rest.length)];
+  return placeAt(lastStart);
+}
+function seaStart() {
+  const a = Math.random() * Math.PI * 2, r = Math.random() * 600;   // short of the big islands
+  return { x: OCEAN.x + Math.cos(a) * r, z: OCEAN.z + Math.sin(a) * r, heading: Math.random() * Math.PI * 2 };
+}
+function driveFromGarage() {
+  const first = fresh;
+  fresh = false;
+  if (!inOcean(car.state.x, car.state.z)) ashore = { x: car.state.x, z: car.state.z };
+  if (BOATS[picked]) jumpTo(seaStart(), 'THE OCEAN');
+  else if (picked === 'seaplane') {
+    const far = () => (Math.random() - 0.5) * 6000;
+    jumpTo({ ...(world.waterSpot(far(), far()) || seaStart()), heading: 0 }, 'THE SEA');
+  } else if (PLANES.includes(picked)) jumpTo(Math.random() < 0.5 ? world.runway : world.runway2, 'AIRPORT');   // ready to take off
+  else if (!first || !onMap(car.state)) jumpTo(randomStart(), '');   // a new game is already somewhere new
+}
 // STUNT button: hop to the next big jump or voted place, turn about.
 let nextStop = 0;
 document.getElementById('stunt').addEventListener('click', () => {
@@ -658,6 +682,7 @@ function jumpTo(at, name) {
   flight.stop();
   dogfight.stop();
   kart.stop();
+  raceCity?.stop();
   setWalking(false);
   canalCraft(at);
   dockButton.hidden = true;
@@ -936,6 +961,26 @@ const kart = createKart(scene, {
 missions.addMode('KART RACE', 'assets/missions/kart.jpg', () => kart.choose());
 // Picking anything from the mode menu ends a race that is still running.
 document.getElementById('play-list').addEventListener('click', () => kart.stop(), true);
+// Race Car City (world/RaceCity.js): the toy stunt tracks, off the map.
+raceCity = createRaceCity(scene, {
+  car, effects, camera, actions, views, follow, riders, boosters, input, sliders,
+  paintOf: (type) => paint[type],
+  onStart() {
+    if (!garageUI.hidden) setGarage(false);
+    setWalking(false);
+    setDive(false);
+    leaveMoon();
+    flight.stop();
+    dogfight.stop();
+    kart.stop();
+    railway.quit();
+    replay.cancel();
+    slowMo.stop();
+  },
+  onExit: (at) => { car.group.visible = true; label(); jumpTo(at, ''); },
+});
+missions.addMode('RACE CITY', 'assets/missions/raceway.jpg', () => { raceCity.enter(); label(); });
+document.getElementById('play-list').addEventListener('click', () => raceCity.stop(), true);
 const buzz = (pattern) => navigator.vibrate?.(pattern);   // phone buzz on crashes
 const trailers = createTrailers(scene, world);
 const dive = createDive({ addGold: pickups.addGold });
@@ -1122,11 +1167,11 @@ friends = createMultiplayer({
     car, walker, walking, driver, sticker, pet, build, paint: paint[car.state.type], sky: weather.pick,
     race: kart.seat, air: dogfight.plane, web: aerial.web, chute: eject.chute,
     fire: walking ? 0 : (input.state.action ? ACTION : 0) | (input.state.missile && !claimed.missile ? MISSILE : 0) | (input.state.boost ? BOOST : 0),
-    away: !garageUI.hidden || !!moon.phase || kart.active || dive.on || (!walking && !dogfight.on && !car.group.visible) || !!dogfight.picking,
+    away: !garageUI.hidden || !!moon.phase || kart.active || raceCity.active || dive.on || (!walking && !dogfight.on && !car.group.visible) || !!dogfight.picking,
   }),
   goTo: (at) => {
     if (!garageUI.hidden) setGarage(false);
-    if (kart.active || dogfight.on) return;
+    if (kart.active || raceCity.active || dogfight.on) return;
     const spot = world.roadPoint(at.x + 14, at.z + 14);
     jumpTo(BOATS[car.state.type] ? { x: at.x + 20, z: at.z, heading: at.h } : spot, '');
   },
@@ -1246,11 +1291,17 @@ function loop(now) {
     extras.frame();
     return;
   }
-  if (walking || dogfight.on || kart.active) { enemies.clear(); danger.clear(); rainbow.stop(); learning.stop(); disasters.stop(); }
+  if (walking || dogfight.on || kart.active || raceCity.active) { enemies.clear(); danger.clear(); rainbow.stop(); learning.stop(); disasters.stop(); }
   if (dive.on) {
     engine(null);
     dive.update(raw, input.state, canvas.clientWidth / canvas.clientHeight);
     update();
+    return;
+  }
+  if (raceCity.active) {
+    raceCity.update(raw);
+    update();
+    extras.frame();
     return;
   }
   if (kart.active) {
@@ -1486,7 +1537,7 @@ function spare(now) {
 // Out of a flying plane (world/Eject.js): on foot in mid air, without moving to a road first.
 const eject = createEject(scene, {
   car, walker, world,
-  allowed: () => !dogfight.on && !flight.on && !kart.active && document.getElementById('mission').hidden,
+  allowed: () => !dogfight.on && !flight.on && !kart.active && !raceCity?.active && document.getElementById('mission').hidden,
   park: (at) => {
     const road = world.roadPoint(at.x, at.z) || { x: at.x, z: at.z, heading: at.heading };
     car.place(road.x, road.z, road.heading);
@@ -1624,21 +1675,9 @@ function stroll(dt, raw, now) {
   pan.apply(raw, walker.group.position, walker.state.speed, views.first);
 }
 
-// Carry on where you were: the spot is noted while free driving and the car starts there next time.
-const WHERE = 'legocity.where';
+// A new game starts somewhere new, so the city behind the garage is built around it.
 const onMap = (p) => Math.abs(p?.x) < world.edge && Math.abs(p?.z) < world.edge && !inOcean(p.x, p.z);
-try {
-  const at = JSON.parse(localStorage.getItem(WHERE));
-  if (onMap(at)) { const road = world.roadPoint(at.x, at.z); car.place(road.x, road.z, road.heading); }
-} catch { /* damaged save: start at home */ }
-function noteWhere() {
-  const s = car.state;
-  if (!garageUI.hidden || walking || railway.driving || moon?.phase || kart.active || dogfight.on || flight.on || !document.getElementById('mission').hidden) return;
-  if (FLIERS[s.type] || BOATS[s.type] || s.airborne || s.y > 3 || !onMap(s)) return;
-  keep(WHERE, JSON.stringify({ x: Math.round(s.x), z: Math.round(s.z) }));
-}
-setInterval(noteWhere, 2000);
-addEventListener('pagehide', noteWhere);
+{ const at = randomStart(); car.place(at.x, at.z, at.heading); camHeading = at.heading; views.snap(); }
 
 // The graphics chip dropped out (a black screen): start again where the player was, once a minute at most.
 const LOST = 'legocity.lost';

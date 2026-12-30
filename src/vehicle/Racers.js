@@ -1,4 +1,4 @@
-// The RACE garage section: fifteen race and sports cars of our own design, all faster than
+// The RACE garage section: twenty-one race, sports and toy stunt cars of our own design, all faster than
 // everything else on the road. +z forward, road at y 0.
 
 const pair = (kit, r, width, x, z) => [-x, x].forEach((s) => kit.wheel(s, r, z, r, width));
@@ -125,7 +125,62 @@ export function racestreak(kit, color = 'yellow') {
   both(3, (s) => { kit.box(color, s, 3.6, 6, 1.8, 0.4, 3.4); kit.box(color, s, 3.6, -6, 1.8, 0.4, 3.4); });
 }
 
-export const RACERS = { racearrow, racecomet, racefalcon, racebolt, raceblaze, racethunder, racebruiser, racerally, racestocker, racezoom, raceslider, racespeedster, racehotrod, racedragster, racestreak };
+// The toy stunt cars of Race Car City: big back wheels, bright paint, something silly on top.
+function toyCar(kit, color, trim, { front = 1.8, rear = 3, len = 16 } = {}) {
+  const half = len / 2;
+  pair(kit, front, 1.6, 4, half - 2.6);
+  pair(kit, rear, 2.8, 4.4, -half + 3.2);
+  kit.box('grey', 0, 1.1, 0, 5.6, 0.7, len);
+  kit.box(color, 0, 1.8, -1.5, 6.4, 2.4, len - 5);
+  kit.box(color, 0, 1.8, half - 2.6, 5, 1.6, 4.4);
+  kit.box(trim, 0, 4.22, -1.5, 1.4, 0.2, len - 5);
+  lights(kit, 1.6, 2.4, half - 0.35, -half + 0.9);
+}
+export function raceflame(kit, color = 'red') {
+  toyCar(kit, color, 'yellow', { rear: 3.4 });
+  kit.box('glass', 0, 4.2, -3, 4.6, 2.2, 4);
+  kit.box(color, 0, 6.4, -3.4, 4.8, 0.5, 3.4);
+  both(3.25, (s) => [['yellow', 3.5, 2.6, 4], ['orange', 1, 2.2, 3.4], ['yellow', -1.4, 1.8, 2.4]].forEach(([c, z, y, l]) => kit.box(c, s, y, z, 0.2, 1.2, l)));
+  [1, 3].forEach((z) => kit.box('grey', 0, 4.2, z, 2.4, 1.3, 1.2));
+}
+export function racejet(kit, color = 'blue') {
+  toyCar(kit, color, 'white', { len: 18 });
+  kit.box('glass', 0, 4.2, 0.5, 3.6, 1.8, 4.5);
+  both(3.6, (s) => { kit.cyl('grey', s, 4.4, -5, 1.5, 7, 'z'); kit.cyl('black', s, 4.4, -8.7, 1.1, 0.5, 'z'); kit.cyl('orange', s, 4.4, -9, 0.7, 0.4, 'z'); });
+  kit.box(color, 0, 4.2, -6, 0.5, 4.4, 3.4);
+  kit.box('red', 0, 2.2, 9.2, 3, 1, 1);
+}
+export function racescorpion(kit, color = 'black') {
+  toyCar(kit, color, 'lime', {});
+  kit.box('glass', 0, 4.2, 1, 4.4, 2, 4);
+  [[4.2, -6], [5.8, -7.2], [7.6, -7.4], [9.2, -6.4], [10, -4.6]].forEach(([y, z], i) => kit.box(i % 2 ? 'lime' : color, 0, y, z, 2.4 - i * 0.2, 1.8, 2));
+  kit.box('red', 0, 9.4, -3.2, 0.9, 0.9, 1.6);
+  both(2.6, (s) => { kit.box(color, s, 2, 9, 1.2, 1, 3.4); kit.box('lime', s * 0.72, 2, 10.4, 1.2, 0.9, 1.2); });
+}
+export function racefang(kit, color = 'green') {
+  toyCar(kit, color, 'yellow', { rear: 3.2, len: 17 });
+  kit.box('glass', 0, 4.2, -4, 4.6, 2, 4);
+  kit.box(color, 0, 3.4, 5.6, 5.6, 1.6, 5);   // the snout
+  both(1.6, (s) => { kit.box('white', s, 5, 6.4, 1.4, 1.4, 1.4); kit.box('black', s, 5.3, 7.2, 0.7, 0.7, 0.3); });
+  [-2, -0.7, 0.7, 2].forEach((x) => kit.box('white', x, 2.4, 8.7, 0.7, 1.1, 0.5));
+  [-1, -3].forEach((z, i) => kit.box('orange', 0, 6.2 - i * 0.4, z - 5, 0.8, 1.4, 1.4));
+}
+export function racebubble(kit, color = 'purple') {
+  toyCar(kit, color, 'white', { front: 2.4, rear: 2.8, len: 14 });
+  kit.cyl('glass', 0, 6, -1.5, 3, 3.6);
+  kit.cyl('glass', 0, 8.1, -1.5, 2, 0.8);
+  kit.box('grey', 0, 8.5, -1.5, 0.4, 2, 0.4);
+  kit.box('red', 0, 10.5, -1.5, 1.2, 1.2, 1.2);
+}
+export function racezap(kit, color = 'yellow') {
+  toyCar(kit, color, 'black', { len: 18 });
+  kit.box('glass', 0, 4.2, 0, 4, 1.8, 4);
+  both(3.3, (s) => [[4, 3], [1.4, 2.2], [-1.2, 1.4]].forEach(([z, y]) => kit.box('black', s, y, z, 0.2, 0.9, 3)));
+  wing(kit, color, 9, 7.6, -7.6, 4);
+  both(4.7, (s) => kit.box('black', s, 6.2, -7.6, 0.3, 2.8, 3));
+}
+
+export const RACERS = { raceflame, racejet, racescorpion, racefang, racebubble, racezap, racearrow, racecomet, racefalcon, racebolt, raceblaze, racethunder, racebruiser, racerally, racestocker, racezoom, raceslider, racespeedster, racehotrod, racedragster, racestreak };
 
 // type: [name, top speed against an ordinary car, length in metres, length in units]
 export const RACE_SPECS = {
@@ -133,4 +188,6 @@ export const RACE_SPECS = {
   raceblaze: ['BLAZE', 1.65, 4.5, 17], racethunder: ['THUNDER', 1.65, 4.6, 18], racebruiser: ['BRUISER', 1.5, 4.9, 18.5], racerally: ['RALLY', 1.45, 4.2, 15],
   racestocker: ['STOCKER', 1.6, 5, 18], racezoom: ['ZOOM', 1.4, 3.8, 13.5], raceslider: ['SLIDER', 1.55, 4.5, 16.5], racespeedster: ['SPEEDSTER', 1.55, 4.4, 16.5],
   racehotrod: ['HOT ROD', 1.5, 4.2, 15.5], racedragster: ['DRAGSTER', 1.9, 7.5, 23], racestreak: ['STREAK', 1.9, 6.5, 22],
+  raceflame: ['FLAME', 1.7, 4.4, 16], racejet: ['TWIN JET', 1.8, 5, 18], racescorpion: ['SCORPION', 1.6, 4.6, 17],
+  racefang: ['FANG', 1.6, 4.7, 17], racebubble: ['BUBBLE', 1.45, 3.9, 14], racezap: ['ZAP', 1.75, 5, 18],
 };

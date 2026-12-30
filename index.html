@@ -73,9 +73,7 @@
     button.slot img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
     button.block { width: min(108px, 28vw); height: min(82px, 22vw); border-radius: 18px; border: 0; border-top: 5px solid rgba(255,255,255,.35); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 9px 0 var(--edge), 0 14px 14px rgba(0,0,0,.45); }
     button.block svg { width: 40px; height: 34px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    button.honk { background: #D9261C; --edge: #8c1209; }
     button.drive { background: #2E9A52; --edge: #1a5c30; }
-    button.spin { background: #D13C8E; --edge: #86215a; }
     button.block:active { transform: translateY(6px); box-shadow: 0 3px 0 var(--edge); }
     /* The menu: big picture buttons with a word under each. */
     #side { display: grid; grid-template-columns: repeat(3, 96px); gap: 14px; }
@@ -325,6 +323,7 @@
       <button class="btn place" data-place="adelaide"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M16 29s-9-9-9-15a9 9 0 0118 0c0 6-9 15-9 15z"/><circle cx="16" cy="14" r="3"/></svg><span>ADELAIDE</span></button>
       <button class="btn place" data-place="oval"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="16" cy="20" rx="13" ry="8"/><path d="M6 14V4M26 14V4M3 4h6M23 4h6"/></svg><span>OVAL</span></button>
       <button class="btn place" data-place="pirates"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22h24l-4 7H8zM15 22V3M15 5l10 6-10 5M3 29h26"/></svg><span>PIRATES</span></button>
+      <button class="btn place" data-place="raceway"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 27h12a9 9 0 1 0-9-9 9 9 0 0 0 9 9h14"/></svg><span>RACE CITY</span></button>
       <button class="btn place" data-place="home"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 15L16 5l12 10M7 14v13h18V14"/></svg><span>HOME</span></button>
       <button class="btn place" data-place="city"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M5 27V11h8v16M13 27V5h8v22M21 27V15h6v12M3 27h26"/></svg><span>CITY</span></button>
       <button class="btn place" data-place="river"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h26M7 12v8M25 12v8M7 12q9-10 18 0M3 24q4-3 8 0t8 0t8 0"/></svg><span>RIVER</span></button>
@@ -358,7 +357,7 @@
       <button class="btn place" data-place="castle"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 29V8h4v4h3V8h4v4M28 29V8h-4v4h-3V8h-4v4M4 29h24M11 14h10M13 29v-6a3 3 0 0 1 6 0v6"/></svg><span>CASTLE</span></button>
       <button class="btn place" data-place="coaster"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 27C7 27 8 6 13 6s5 16 9 16 3-8 7-8M7 29V19M13 29V8M22 29v-8"/></svg><span>COASTER</span></button>
     </div>
-    <small>Adelaide streets and river, and Mawson Lakes, from &copy; OpenStreetMap contributors (openstreetmap.org/copyright)</small>
+    <small>Adelaide streets and river from &copy; OpenStreetMap contributors (openstreetmap.org/copyright)</small>
     <button class="btn wide-btn close" data-close>BACK</button>
   </div>
   <div id="steering" class="sheet" hidden>
@@ -501,6 +500,12 @@
     </div>
     <div class="map" data-list="map" hidden><canvas id="map" width="480" height="480" aria-label="Map of the whole city. Tap a place to go there."></canvas></div>
     <div class="cars" data-list="race" hidden>
+      <button class="btn car" data-car="raceflame">FLAME</button>
+      <button class="btn car" data-car="racejet">TWIN JET</button>
+      <button class="btn car" data-car="racescorpion">SCORPION</button>
+      <button class="btn car" data-car="racefang">FANG</button>
+      <button class="btn car" data-car="racebubble">BUBBLE</button>
+      <button class="btn car" data-car="racezap">ZAP</button>
       <button class="btn car" data-car="racearrow">ARROW</button>
       <button class="btn car" data-car="racecomet">COMET</button>
       <button class="btn car" data-car="racefalcon">FALCON</button>
@@ -741,9 +746,7 @@
       <button class="btn car" data-sticker="paw">PAW</button>
     </div>
     <div class="blocks">
-      <button class="btn block honk" data-honk aria-label="Horn"><svg viewBox="0 0 40 34"><path d="M6 13h6l18-8v24l-18-8H6z M12 21l3 9"/></svg>HORN</button>
       <button class="btn block drive" data-drive aria-label="Drive"><svg viewBox="0 0 40 34"><path d="M13 6l18 11-18 11z"/></svg>GO</button>
-      <button class="btn block spin" data-spin aria-label="Boost spin"><svg viewBox="0 0 40 34"><path d="M5 27a15 15 0 1 1 30 0 M20 27l8-12"/></svg>BOOST</button>
     </div>
   </div>
   <button id="dock" aria-label="Go ashore" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="3"/><path d="M16 9v19M9 14h14M5 19q1 9 11 9t11-9M3 21l2-3 3 2M29 21l-2-3-3 2"/></svg></button>
@@ -878,6 +881,8 @@
   <link rel="modulepreload" href="src/world/Eject.js">
   <link rel="modulepreload" href="src/world/Flight.js">
   <link rel="modulepreload" href="src/world/KartRace.js">
+  <link rel="modulepreload" href="src/world/RaceCity.js">
+  <link rel="modulepreload" href="src/world/RaceTracks.js">
   <link rel="modulepreload" href="src/world/modes/MoonMode.js">
   <link rel="modulepreload" href="src/net/Multiplayer.js">
   <link rel="modulepreload" href="src/net/Ghosts.js">
@@ -967,7 +972,6 @@
   <link rel="modulepreload" href="src/world/Buildings.js">
   <link rel="modulepreload" href="src/world/FarCity.js">
   <link rel="modulepreload" href="src/world/Getaways.js">
-  <link rel="modulepreload" href="src/world/MawsonMap.js">
   <link rel="modulepreload" href="src/world/Castle.js">
   <script>
     // The game did not start: offer a reload instead of an empty screen.

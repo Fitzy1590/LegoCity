@@ -29,6 +29,10 @@ Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
 - **Saved on the device:** `localStorage` keys starting `legocity` (garage, settings, layout, points).
   Every read survives a damaged or blocked store.
 
+## Race Car City
+- `src/world/RaceTracks.js` builds tracks from straights, turns, loops, rolls and jumps (no imports, tested).
+- `src/world/RaceCity.js` is the town and the ride. Cars on a track follow the track, not road physics.
+
 ## Data loading
 - Set models (`assets/models`) load on demand; a failed load is retried the next time it is asked for.
 - Sound samples load on the first touch.

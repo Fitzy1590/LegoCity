@@ -33,7 +33,7 @@ export function createStuntSet(scene) {
   scene.add(flames);
 
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(52, 60),
+    new THREE.PlaneGeometry(44, 104),   // a whole lake, from street to street
     new THREE.MeshPhysicalMaterial({ color: 0x1f8fd0, roughness: 0.05, clearcoat: 1 })
   );
   water.rotation.x = -Math.PI / 2;
