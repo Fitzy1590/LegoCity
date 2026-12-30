@@ -22,7 +22,7 @@ What the game must keep doing. A change that breaks a line here is a regression.
 - Walking with heroes, horses and giants.
 - Dragons (garage DRAGONS tab): ten rideable, wings flap, FIRE breathes flames, BOOM throws a flame ball that explodes.
 - Free roam: rainbow paint behind land vehicles (menu PAINT turns it off) and balloons to drive into.
-- The garage SAVED tab keeps three builds. The car starts next time where it was last driven.
+- The garage SAVED tab keeps three builds. GO, and a new game, start in a random area.
 - Game modes from the GAME MODES chooser; each ends on a shared end screen.
 - Two players on two devices (`src/net/`).
 - On foot: footsteps (stone on roads, grass elsewhere), jump and landing sounds. Car door and engine start on getting in or out. Puppy and kitten bark and meow with the horn.
