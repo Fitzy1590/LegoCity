@@ -523,10 +523,11 @@ garageUI.addEventListener('click', (e) => {
   if (who) driver = who.dataset.driver;
   if (decal) sticker = decal.dataset.sticker;
   if (part) build[part.dataset.part] = (build[part.dataset.part] + 1) % PARTS[part.dataset.part].length;
+  // MAP opens the big map over the garage: a picture on a small one was too easy to miss.
+  if (tab?.dataset.tab === 'map') { travelSheet.hidden = false; travelMap.draw(); return; }
   if (tab) {
     mark('data-tab', tab.dataset.tab);
     garageUI.querySelectorAll('[data-list]').forEach((l) => { l.hidden = l.dataset.list !== tab.dataset.tab; });
-    if (tab.dataset.tab === 'map') map.draw();
     paints(tab.dataset.tab);
   }
   if (pick || swatch || who || decal || part || friend) choose();
@@ -561,13 +562,8 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.
 });
 addEventListener('garage-stick', (e) => garage.stick(e.detail));   // a controller's right stick
 
-// The menu's map: tap anywhere on it to be put on the nearest road there.
 // A picture on the map does what its button does.
 const goTo = (place) => document.querySelector(`#places [data-place="${place}"]`).click();
-const map = createMap(document.getElementById('map'), car, (x, z, place) => {
-  setGarage(false);
-  if (place) goTo(place); else jumpTo(arrive(x, z), '');
-});
 // Where a tap on the map lands. No roads in the mountains: arrive at the foot of them, facing the peaks.
 function arrive(x, z) {
   return inMountains(x, z) ? { x: MOUNTAINS.x, z: MOUNTAINS.z + MOUNTAINS.r - 20, heading: Math.PI } : world.roadPoint(x, z);
@@ -582,8 +578,15 @@ function canalCraft(at) {
 }
 function quickGo(at) {
   travelSheet.hidden = true;
+  if (!garageUI.hidden) setGarage(false);
   missions.stop();
   closeEnd();
+  // A boat cannot go ashore: picking a place on land swaps it for a car, so you get where you chose.
+  if (BOATS[car.state.type] && !at.punt && !at.sail && !world.isWater(at.x, at.z) && !inCanal(at.x, at.z) && !inOcean(at.x, at.z)) {
+    car.setType('red', paint.red);
+    document.body.classList.remove('boating');
+    label();
+  }
   jumpTo(at, '');
 }
 const travelMap = createMap(document.getElementById('travel-map'), car, (x, z, place) => (place ? goTo(place) : quickGo(arrive(x, z))));
@@ -677,6 +680,7 @@ var landCar;   // what a gondola was lent in place of (var: jumpTo may run early
 function jumpTo(at, name) {
   lifts.leave();
   leaveRoom();
+  railway.quit();   // or the train carries you straight off again
   setDive(false);
   if (typeof leaveMoon === 'function') leaveMoon();
   flight.stop();

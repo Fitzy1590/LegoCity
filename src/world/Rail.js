@@ -416,6 +416,7 @@ export function createRailway(scene, effects, { car, world }) {
 
   // The garage: step off beside the track, on the nearest road.
   function quit() {
+    summoned = false;   // asked for but not yet aboard
     if (driving < 0) return;
     const out = world.roadPoint(car.state.x, car.state.z);
     car.place(out.x, out.z, out.heading);

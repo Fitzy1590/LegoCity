@@ -84,7 +84,7 @@ export function createPad(input) {
     if (move === 'ok') {
       at.click();
       // Opening the garage's MAP tab goes straight onto the map.
-      if (at.dataset.tab === 'map') focus(root.querySelector('canvas[tabindex]'));
+      if (at.dataset.tab === 'map') focus(document.querySelector('#travel canvas'));
       return;
     }
     if (at.type === 'range' && (move === 'left' || move === 'right')) {

@@ -1,6 +1,7 @@
 import { AIRPORT, AIRPORT2, DESERT, FREEWAY, LANDMARKS, RIVER, MOUNTAINS, CITY, MANSIONS, DANGER, NEON, THEMES, THEME_HALF } from './Layout.js';
 import { ADELAIDE } from './AdelaideMap.js';
 import { SITES } from './Sites.js';
+import { OCEAN } from './Ocean.js';
 
 // The map in the menu: each area in its own colour, with the same picture as its button and its
 // name. It shows the part of the world where the places are; the few further off sit on the edge,
@@ -48,6 +49,9 @@ export function createMap(canvas, car, travel) {
     ['airport2', 'AIRPORT', AIRPORT2.x, AIRPORT2.z, '#0e7490'],
     ['parafield', 'PARAFIELD', 4080, 2940, '#0e7490'],
     ...(zoo ? [['zoo', 'ZOO', zoo.x, zoo.z, '#047857']] : []),
+    // Off the map itself, so their pictures sit on the edge and point the way.
+    ['pirates', 'PIRATE ISLANDS', OCEAN.x, OCEAN.z, '#1f2937'],
+    ['raceway', 'RACE CITY', 0, 3 * VIEW, '#e11d48'],
     ...LANDMARKS.map((l) => [l.kind, landmark[l.kind], l.x, l.z, '#7e22ce']),
     ['desert', 'DESERT', DESERT.x, DESERT.z, '#a16207'],
     ['river', 'RIVER', (RIVER.x0 + RIVER.x1) / 2, -2400, '#1d4ed8'],
