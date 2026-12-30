@@ -1,18 +1,15 @@
 import * as THREE from 'three';
 import { createKit, S } from '../gfx/Kit.js';
 import { AIRPORT, jumpSite } from './Layout.js';
+import { LEN, H, GRAVITY, SPEED, LANDING, TALL, flight, apex } from './JumpMath.js';
+export { flight, apex };
 
 // Big-air stunt ramps: drive on, get a speed boost, fly through a fire hoop with explosions.
 // dir is [dx, dz], always along an axis. (x, z) is where the ramp starts at road level.
-const LEN = 40, H = 14, HALF_W = 8, GRAVITY = 36, SPEED = 70;
-const LANDING = 260;   // ground kept clear beyond the lip
+const HALF_W = 8;
 
 // Order matters: City.js puts a landmark under each one by its place in this list.
-export const JUMPS = [
-  ['AIRPORT', 44], ['T-REX', 46, 'dino'], ['LONG NECK', 52, 'dino'], ['PYRAMID', 46, 'desert'], ['BIG TOWER', 60, 'midtown'],
-  ['CASTLE', 50, 'kingdom'], ['SHIP', 44, 'harbour'], ['JUMBO', 50], ['BIG WHEEL', 50, 'fair'], ['ROCKET', 60, 'country'],
-  ['SNOWMAN', 48, 'snow'], ['VOLCANO', 50, 'canyon'],
-].map(([name, vy, theme]) => {
+export const JUMPS = TALL.map(([name, vy, theme]) => {
   // The two airport jumps sit on the runway; the rest move every time.
   const spot = theme ? jumpSite(theme)
     : { x: AIRPORT.x + (name === 'JUMBO' ? 420 : -340), z: AIRPORT.z, dir: [name === 'JUMBO' ? -1 : 1, 0] };
@@ -25,10 +22,6 @@ export const local = (j, x, z) => ({
   v: (x - j.x) * j.dir[1] - (z - j.z) * j.dir[0],
 });
 const at = (j, u, v = 0) => [j.x + j.dir[0] * u + j.dir[1] * v, j.z + j.dir[1] * u - j.dir[0] * v];
-// Height of the flight path, d units past the lip.
-export const flight = (j, d) => j.height + (j.vy * d) / j.speed - (j.gravity * d * d) / (2 * j.speed * j.speed);
-export const apex = (j) => (j.vy * j.speed) / j.gravity;
-
 // True when a w x d footprint at (x, z) would sit in a ramp's run-up, flight path or landing.
 export function inJumpLane(x, z, w, d) {
   const pad = Math.max(w, d) / 2;

@@ -42,9 +42,9 @@ What the game must keep doing. A change that breaks a line here is a regression.
   Higgsfield review: its models carry colour in a texture, so smashing and garage paint would need conversion, and a
   published 9,170-triangle example was 3.6 MB against 90 KB for the game's fire engine).
 
-## Proposed, not built: outside framework review (2026-12-30)
+## Outside framework review (2026-12-30)
 
-Nothing in this section is a requirement until Luke picks it. Checked from shallow clones on 2026-12-30.
+Luke picked all three changes; they are built on a branch and not live until he says. Checked from shallow clones on 2026-12-30.
 
 ### Verdicts
 | Repository (commit, licence) | What it really is | Verdict |
@@ -65,32 +65,37 @@ Nothing in this section is a requirement until Luke picks it. Checked from shall
 | `three_js/vfx/vfx-kit.js` | Particle system: a fixed pool and one draw call per system | Borrow the idea (change 1) |
 | `gen_3d_object` | Paid cloud APIs or a local GPU; textured meshes | Skip: against the Art section |
 
-### Change 1: draw a blast in 2 calls instead of about 80
-- `src/fx/Effects.js`: replace `chunks()` (one `Mesh` per piece) with a fixed `InstancedMesh` pool. One for
-  fire cubes with a colour per instance, one for smoke, one for road grit. Same call signature.
-- Draw only live pieces (`mesh.count`), hide an empty pool, set `frustumCulled = false` and
-  `userData.debris = true` (so `Smash.js` does not index it), and warm the shader at start.
-- `sw.js`: cache name goes up.
-- Benefit, counted from the code and not measured: a full-power blast is 65 fire pieces and 18 smoke
-  pieces, so about 83 draw calls become 2. Triangles are unchanged. The phone frame time gain is unknown.
-- Not included: the boost trail and police sprites.
+### Built
+| Change | Measured (headless browser, 412x860) |
+|---|---|
+| Blasts drawn in batches (`src/fx/Effects.js`) | A full blast added 84 draw calls before, 3 now (the third is the shock ring). Triangles unchanged |
+| Jump test (`src/world/JumpMath.js`, `tests/jumps.test.mjs`) | All 12 jumps pass their hoop and land within 260 units at 30 and 60 frames a second |
+| Arm swing for drivers and heroes (`src/vehicle/Walker.js`) | 4 more draw calls while walking, none while driving. A hero's sword moves with the hand |
 
-### Change 2: a test that every big jump lands on clear ground
-- New `src/world/JumpMath.js` with no imports: the jump table (name, speed up, theme), ramp constants,
-  `flight()` and `apex()`. `Jumps.js` imports and re-exports them.
-- New `tests/jumps.test.mjs`: fly each jump with the same steps as `Vehicle.update` at 30 and 60 frames a
-  second; it must pass the hoop height and land within the 260 units kept clear.
-- `sw.js` list and cache name, and the `modulepreload` list in `index.html`.
-- Benefit: no speed change. Today the longest jump (BIG TOWER, ROCKET) lands about 249 units past the lip,
-  11 units inside the clear zone, and nothing checks it.
+Phone frame rate is not measured.
 
-### Change 3: walking drivers swing their arms
-- `src/vehicle/Accessories.js`: `fig()` can leave the arms out and report their colours, as it does for legs.
-- `src/vehicle/Walker.js`: two arm groups pivoted at the shoulder, swinging opposite to the legs.
-- Cost: up to 4 more draw calls while walking (8 with the see-through copy), none while driving.
-- Covers drivers built with `fig()` only, not sword heroes or giants. Held items (sabres) stay still unless
-  moved into the arm group.
+### Animation, sound and effects repositories (researched 2026-12-30)
+Read from their pages and GitHub listings only; none was run or added. Licences can change: check again before copying.
 
-### Each change is done when
-`npm test` and `npm run playtest` pass, draw calls and triangles are recorded before and after, and
-screenshots are checked. Real phone frame rate stays unverified until tried on the phone.
+| Repository | Licence | What it could improve | Verdict |
+|---|---|---|---|
+| `KilledByAPixel/ZzFX` | MIT | New pops, boings and coin sounds from a few numbers, no files to download | Worth trying |
+| `maximilianfeix/plinkfx` | Sounds CC0, code MIT | 300 ready sounds: vehicle, cartoon jump, farm, pickups. Copy only the files used | Worth trying |
+| `grumdrig/jsfxr` | Unlicense | Design one-off effects and export them | Optional tool |
+| `00vchannel/00GameDevs-VFX-Library` | MIT | About 100 effects made in code, one file each: shields, portals, explosions | Try one; its three.js version is not stated |
+| `facebookincubator/Meta-open-sound` | CC0, but the effects pack is CC BY 4.0 (credit needed) | Footsteps on six surfaces, doors, ambience | Only if footsteps matter |
+| `Alchemist0823/three.quarks` | MIT | Particle engine | Skip: needs three 0.182, the game is on r160 |
+| `maxliebscher/animaJS` | MIT | 151 animated animals for the zoo | Skip: a cat is 42,000 triangles at standard detail, on three r185, not brick style |
+| `PabloMesquida/three-procedural-locomotion` | MIT | Natural walking | Skip: needs a skinned skeleton, figures are boxes |
+| `tweenjs/tween.js` | MIT | Easing for menus and pickups | Not needed |
+
+### `Bndrwe/bob` (59e8bde, MIT), asked for by Luke
+A small program that an AI agent drives with scripts to model, animate and render 3D, exporting GLB and other
+formats. Created 2026-12-18; its speed figures are its own. Read only, not installed or run.
+
+- It does nothing at run time in the game: no sound, no live effects.
+- It could make offline pictures, or rounded models such as zoo animals or street props. The game has no GLB
+  loader, so models would need a new bake step like `tools/bake_ldraw.py`, and smashing and paint would need
+  testing. That also goes against the Art section above unless Luke changes it.
+- Verdict: nothing to add now. Worth a one-model trial if Luke wants smoother, non-brick props.
+- Its installer downloads a program and writes a skill into `~/.claude`; run it only on purpose.

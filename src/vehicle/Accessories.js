@@ -15,7 +15,8 @@ export function fig(kit, { legs, torso, head = 'yellow', hands = head, extra }) 
   kit.legColor = legs;   // the walker (Walker.js) builds its own swinging legs
   if (!kit.noLegs) [-0.55, 0.55].forEach((x) => box(kit, legs, x, 0, 0, 1, 1.8, 1.1));
   box(kit, torso, 0, 1.8, 0, 2.4, 2.1, 1.3);
-  [-1.5, 1.5].forEach((x) => { box(kit, torso, x, 2.1, 0, 0.6, 1.7, 0.8); box(kit, hands, x, 1.6, 0.2, 0.6, 0.6, 0.6); });
+  kit.armColors = { torso, hands };   // and its own swinging arms
+  if (!kit.noArms) [-1.5, 1.5].forEach((x) => { box(kit, torso, x, 2.1, 0, 0.6, 1.7, 0.8); box(kit, hands, x, 1.6, 0.2, 0.6, 0.6, 0.6); });
   kit.cyl(head, 0, 4.7, 0, 0.95, 1.6);
   eyes(kit);
   extra?.(kit);

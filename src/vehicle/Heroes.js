@@ -70,7 +70,6 @@ export function createHeroes(scene, walker, burst) {
   let who = saved.who === 'driver' || HEROES[saved.who] || GIANTS[saved.who] ? saved.who : 'nova';
   let colour = SWORDS[saved.colour] ? saved.colour : 'cyan';
   const held = makeSword(false), view = makeSword(true);
-  held.position.set(-1.6, 2.1, 0.4);
   held.scale.setScalar(1.3);
   view.visible = false;
   scene.add(view);
@@ -109,8 +108,12 @@ export function createHeroes(scene, walker, burst) {
     giants.clear();
     walker.dress(hero || giant ? who : driver, hero?.draw, giant);
     const armed = hero && !hero.power;
-    if (armed) walker.group.add(held);
-    else walker.group.remove(held);
+    held.removeFromParent();
+    if (armed) {   // in the hand, so it swings with the arm
+      const hand = walker.hand;
+      (hand || walker.group).add(held);
+      held.position.set(hand ? -0.1 : -1.6, hand ? -1.7 : 2.1, 0.4);
+    }
     // The second round button swings a sword, or does a giant's special move.
     document.body.classList.toggle('sword', !!(armed || giant));
     act.textContent = giant ? giant.special : 'SWING';
