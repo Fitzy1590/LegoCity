@@ -32,3 +32,13 @@ Plain ES modules and vendored three.js (`src/vendor/three`). No build step.
 ## Data loading
 - Set models (`assets/models`) load on demand; a failed load is retried the next time it is asked for.
 - Sound samples load on the first touch.
+
+## Proposed, not built (2026-12-30)
+Outside frameworks stay outside the game: no new dependency, build step or runtime download. The three
+changes in `SPEC.md` would touch:
+
+| Change | Files | Contract |
+|---|---|---|
+| Batched blasts | `src/fx/Effects.js` | `explode`, `drive` and `update` unchanged |
+| Jump test | new `src/world/JumpMath.js`, `src/world/Jumps.js`, new `tests/jumps.test.mjs` | `Jumps.js` exports unchanged |
+| Arm swing | `src/vehicle/Accessories.js`, `src/vehicle/Walker.js` | Walker state unchanged; seated drivers unchanged |
